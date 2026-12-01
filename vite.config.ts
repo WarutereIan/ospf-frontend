@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from "path"
+import fs from "fs"
 import tailwindcss from "@tailwindcss/vite"
 
 /**
@@ -21,6 +22,16 @@ function requireApiBaseUrl(mode: string, env: Record<string, string>): Plugin {
       }
       if (!/^https:\/\//.test(url)) {
         throw new Error(`[ofsp] VITE_API_BASE_URL must be an https:// URL in production (got "${url}").`)
+      }
+      // The CSP in vercel.json must allow the API origin, or every API call is blocked.
+      const origin = new URL(url).origin
+      const vercel = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'vercel.json'), 'utf8'))
+      const csp: string =
+        vercel.headers?.flatMap((h: { headers: { key: string; value: string }[] }) => h.headers)
+          .find((h: { key: string }) => h.key === 'Content-Security-Policy')?.value ?? ''
+      const connectSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('connect-src')) ?? ''
+      if (!connectSrc.split(/\s+/).includes(origin)) {
+        throw new Error(`[ofsp] vercel.json CSP connect-src does not allow the API origin ${origin}. Add it.`)
       }
     },
   }
