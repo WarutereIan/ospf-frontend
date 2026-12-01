@@ -151,7 +151,7 @@ export default function CompletedDeliveries() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{deliveries.length}</div>
-            <p className="text-xs text-muted-foreground">All time deliveries</p>
+            <p className="text-sm text-muted-foreground">All time deliveries</p>
           </CardContent>
         </Card>
         <Card>
@@ -160,7 +160,7 @@ export default function CompletedDeliveries() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">KES {totalEarnings.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">Paid deliveries</p>
+            <p className="text-sm text-muted-foreground">Paid deliveries</p>
           </CardContent>
         </Card>
         <Card>
@@ -169,7 +169,7 @@ export default function CompletedDeliveries() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">KES {pendingEarnings.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">Awaiting payment</p>
+            <p className="text-sm text-muted-foreground">Awaiting payment</p>
           </CardContent>
         </Card>
         <Card>
@@ -181,7 +181,7 @@ export default function CompletedDeliveries() {
               <div className="text-2xl font-bold">{averageRating.toFixed(1)}</div>
               <IconStar className="h-5 w-5 text-yellow-500 fill-yellow-500" />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {deliveries.filter((d) => d.rating).length} reviews
             </p>
           </CardContent>
@@ -282,7 +282,7 @@ export default function CompletedDeliveries() {
                       <div className="text-sm">
                         <div className="font-medium">{delivery.from}</div>
                         <div className="text-muted-foreground">→ {delivery.to}</div>
-                        <div className="text-xs text-muted-foreground flex items-center gap-1">
+                        <div className="text-sm text-muted-foreground flex items-center gap-1">
                           <IconMapPin className="h-3 w-3" />
                           {delivery.distance} km
                         </div>
@@ -301,7 +301,7 @@ export default function CompletedDeliveries() {
                     </TableCell>
                     <TableCell>
                       <div className="font-bold">KES {delivery.amount.toLocaleString()}</div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-1">
+                      <div className="text-sm text-muted-foreground flex items-center gap-1">
                         <IconWeight className="h-3 w-3" />
                         {delivery.weight} kg
                       </div>
@@ -385,7 +385,7 @@ export default function CompletedDeliveries() {
                       <span className="font-medium">{selectedDelivery.from}</span>
                     </div>
                     {selectedDelivery.pickupAt && (
-                      <div className="mt-2 text-xs text-muted-foreground">
+                      <div className="mt-2 text-sm text-muted-foreground">
                         Collected: {formatDate(selectedDelivery.pickupAt)}
                       </div>
                     )}
@@ -401,7 +401,7 @@ export default function CompletedDeliveries() {
                       <span className="font-medium">{selectedDelivery.to}</span>
                     </div>
                     {selectedDelivery.deliveredAt && (
-                      <div className="mt-2 text-xs text-muted-foreground">
+                      <div className="mt-2 text-sm text-muted-foreground">
                         Delivered: {formatDate(selectedDelivery.deliveredAt)}
                       </div>
                     )}

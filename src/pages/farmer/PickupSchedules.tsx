@@ -180,7 +180,7 @@ export function PickupSchedules() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">Farm Pickup Schedules</h1>
-          <p className="text-stone-500 mt-1">
+          <p className="text-muted-foreground mt-1">
             Browse and book scheduled pickup slots for delivering produce to aggregation centers
           </p>
         </div>
@@ -190,7 +190,7 @@ export function PickupSchedules() {
       <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-4">
         <div className="flex flex-col lg:flex-row gap-4">
           <div className="relative flex-1">
-            <IconSearch className="absolute left-3 top-2.5 h-[18px] w-[18px] text-stone-400" />
+            <IconSearch className="absolute left-3 top-2.5 h-[18px] w-[18px] text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search by route, center, or provider..."
@@ -257,7 +257,7 @@ export function PickupSchedules() {
                       </CardDescription>
                     </div>
                     <Badge variant="outline" className={cn(
-                      "text-xs",
+                      "text-sm",
                       schedule.status === "published" && "bg-blue-50 text-blue-700 border-blue-200",
                       schedule.status === "active" && "bg-green-50 text-green-700 border-green-200"
                     )}>
@@ -305,9 +305,9 @@ export function PickupSchedules() {
                         style={{ width: `${(schedule.usedCapacity / schedule.totalCapacity) * 100}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-sm">
                       <span className={cn(
-                        isUrgent ? "text-red-600 font-semibold" : "text-green-600"
+                        isUrgent ? "text-destructive font-semibold" : "text-success"
                       )}>
                         {schedule.availableCapacity.toLocaleString()} kg available
                       </span>
@@ -319,16 +319,16 @@ export function PickupSchedules() {
                     <div className="space-y-2 p-3 bg-blue-50 rounded-lg border border-blue-100">
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-blue-700 font-medium">Center Storage:</span>
-                        <Badge variant="outline" className={cn("text-xs", capacityStatus.className)}>
+                        <Badge variant="outline" className={cn("text-sm", capacityStatus.className)}>
                           {capacityStatus.label}
                         </Badge>
                       </div>
-                      <div className="flex items-center justify-between text-xs text-blue-600">
+                      <div className="flex items-center justify-between text-sm text-info">
                         <span>Available: {centerCapacity.availableCapacity.toLocaleString()} kg</span>
                         <span>{capacityPercentage}% used</span>
                       </div>
                       {centerCapacity.status === "full" && (
-                        <div className="flex items-center gap-1 text-xs text-red-600">
+                        <div className="flex items-center gap-1 text-sm text-destructive">
                           <IconAlertCircle className="h-3 w-3" />
                           <span>Center is full - consider alternative centers</span>
                         </div>
@@ -339,19 +339,19 @@ export function PickupSchedules() {
                   {/* Pickup Locations */}
                   {schedule.pickupLocations && schedule.pickupLocations.length > 0 && (
                     <div className="space-y-1">
-                      <p className="text-xs font-semibold text-stone-500 uppercase">Pickup Locations:</p>
+                      <p className="text-sm font-semibold text-muted-foreground uppercase">Pickup Locations:</p>
                       <div className="space-y-1">
                         {schedule.pickupLocations.slice(0, 3).map((location, idx) => (
-                          <div key={location.id} className="flex items-center gap-2 text-xs text-stone-600">
+                          <div key={location.id} className="flex items-center gap-2 text-sm text-stone-600">
                             <IconMapPin className="h-3 w-3" />
                             <span>{location.location}</span>
                             {location.estimatedPickupTime && (
-                              <span className="text-stone-400">({formatTime(location.estimatedPickupTime)})</span>
+                              <span className="text-muted-foreground">({formatTime(location.estimatedPickupTime)})</span>
                             )}
                           </div>
                         ))}
                         {schedule.pickupLocations.length > 3 && (
-                          <p className="text-xs text-stone-400">
+                          <p className="text-sm text-muted-foreground">
                             +{schedule.pickupLocations.length - 3} more locations
                           </p>
                         )}
@@ -381,7 +381,7 @@ export function PickupSchedules() {
                       Book Pickup Slot
                     </Button>
                     {schedule.availableCapacity <= 0 && (
-                      <p className="text-xs text-red-600 mt-2 text-center">Fully booked</p>
+                      <p className="text-sm text-destructive mt-2 text-center">Fully booked</p>
                     )}
                   </div>
                 </CardContent>
@@ -392,9 +392,9 @@ export function PickupSchedules() {
       ) : (
         <Card>
           <CardContent className="py-12 text-center">
-            <IconTruck className="h-12 w-12 text-stone-400 mx-auto mb-4" />
-            <p className="text-lg font-medium text-stone-500">No pickup schedules available</p>
-            <p className="text-sm text-stone-500 mt-1">
+            <IconTruck className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-muted-foreground">No pickup schedules available</p>
+            <p className="text-sm text-muted-foreground mt-1">
               {searchQuery || selectedCenter !== "all"
                 ? "Try adjusting your filters"
                 : "Check back later for new pickup schedules"}
@@ -449,7 +449,7 @@ export function PickupSchedules() {
                     max={selectedSchedule.availableCapacity}
                     step={0.1}
                   />
-                  <p className="text-xs text-stone-500">
+                  <p className="text-sm text-muted-foreground">
                     Maximum: {selectedSchedule.availableCapacity.toLocaleString()} kg
                   </p>
                 </div>

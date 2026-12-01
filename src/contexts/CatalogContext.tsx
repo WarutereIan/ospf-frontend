@@ -34,7 +34,7 @@ const FALLBACK_QUALITY_GRADES: QualityGradeConfig[] = [
 export const GRADE_COLOR_MAP: Record<string, string> = {
   A: "bg-green-100 text-green-800",
   B: "bg-yellow-100 text-yellow-800",
-  C: "bg-orange-100 text-orange-800",
+  C: "bg-orange-100 text-primary",
 };
 
 export interface CatalogContextType {

@@ -343,12 +343,12 @@ export function NegotiationDialog({
                   >
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <span className="font-medium text-sm">{msg.senderName}</span>
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className="text-sm">
                         {msg.senderType}
                       </Badge>
                       {isOffer && (
                         <Badge variant="outline" className={cn(
-                          "text-xs",
+                          "text-sm",
                           msg.isCounterOffer ? "bg-blue-100 text-blue-700" : "bg-yellow-100 text-yellow-700"
                         )}>
                           {msg.isCounterOffer ? "Counter Offer" : "Offer"}
@@ -383,7 +383,7 @@ export function NegotiationDialog({
                         </CardContent>
                       </Card>
                     )}
-                    <div className="flex items-center gap-2 mt-2 text-xs opacity-70">
+                    <div className="flex items-center gap-2 mt-2 text-sm opacity-70">
                       <IconClock className="h-3 w-3" />
                       <span>{formatTimestamp(msg.createdAt)}</span>
                       {msg.readAt && <span className="opacity-50">• Read</span>}
@@ -445,7 +445,7 @@ export function NegotiationDialog({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs">Price per kg (KES)</Label>
+                  <Label className="text-sm">Price per kg (KES)</Label>
                   <Input
                     type="number"
                     value={offerPrice}
@@ -456,7 +456,7 @@ export function NegotiationDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Quantity (kg)</Label>
+                  <Label className="text-sm">Quantity (kg)</Label>
                   <Input
                     type="number"
                     value={offerQuantity}
@@ -468,7 +468,7 @@ export function NegotiationDialog({
                 </div>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Message (Optional)</Label>
+                <Label className="text-sm">Message (Optional)</Label>
                 <Textarea
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
@@ -524,6 +524,7 @@ export function NegotiationDialog({
                   onClick={handleSendMessage}
                   disabled={!messageText.trim() || isSending}
                   size="icon"
+                  aria-label="Send message"
                 >
                   {isSending ? (
                     <IconLoader2 className="h-4 w-4 animate-spin" />
@@ -536,6 +537,7 @@ export function NegotiationDialog({
                   size="icon"
                   onClick={() => setShowOfferForm(true)}
                   title="Make an offer"
+                  aria-label="Make an offer"
                 >
                   <IconMessageCircle className="h-4 w-4" />
                 </Button>

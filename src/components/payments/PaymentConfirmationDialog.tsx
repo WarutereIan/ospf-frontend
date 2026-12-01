@@ -268,7 +268,7 @@ export function PaymentConfirmationDialog({
                         <p className="font-medium">{method.label}</p>
                         {isSelected && <IconCheck className="h-5 w-5 text-primary" />}
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">{method.description}</p>
+                      <p className="text-sm text-muted-foreground mt-1">{method.description}</p>
                     </div>
                   </button>
                 );
@@ -290,7 +290,7 @@ export function PaymentConfirmationDialog({
                 onChange={(e) => setTransactionReference(e.target.value)}
                 disabled={isSubmitting}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Enter the transaction reference number, M-Pesa code, or receipt number
               </p>
             </div>
@@ -368,7 +368,7 @@ export function PaymentConfirmationDialog({
                     </Button>
                   </div>
                 )}
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Upload a receipt, screenshot, or proof of payment (max 5MB, image only)
                 </p>
               </div>
@@ -394,7 +394,7 @@ export function PaymentConfirmationDialog({
           {/* Info Message */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <div className="flex items-start gap-2">
-              <IconAlertCircle className="h-5 w-5 text-blue-600 mt-0.5" />
+              <IconAlertCircle className="h-5 w-5 text-info mt-0.5" />
               <div className="text-sm text-blue-800">
                 <p className="font-medium mb-1">Payment Confirmation</p>
                 <p>

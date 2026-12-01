@@ -93,7 +93,7 @@ export function QualityChecksList() {
       case "B":
         return "bg-yellow-100 text-yellow-800";
       case "C":
-        return "bg-orange-100 text-orange-800";
+        return "bg-orange-100 text-primary";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -137,9 +137,9 @@ export function QualityChecksList() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Pending</p>
-                <p className="text-2xl font-bold text-yellow-600">{pendingCount}</p>
+                <p className="text-2xl font-bold text-warning">{pendingCount}</p>
               </div>
-              <IconClock className="h-8 w-8 text-yellow-600" />
+              <IconClock className="h-8 w-8 text-warning" />
             </div>
           </CardContent>
         </Card>
@@ -148,11 +148,11 @@ export function QualityChecksList() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Approved</p>
-                <p className="text-2xl font-bold text-green-600">
+                <p className="text-2xl font-bold text-success">
                   {qualityChecks.filter((c) => c.status === "approved" || (c.passed && !c.failed)).length}
                 </p>
               </div>
-              <IconCheck className="h-8 w-8 text-green-600" />
+              <IconCheck className="h-8 w-8 text-success" />
             </div>
           </CardContent>
         </Card>
@@ -161,11 +161,11 @@ export function QualityChecksList() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Rejected</p>
-                <p className="text-2xl font-bold text-red-600">
+                <p className="text-2xl font-bold text-destructive">
                   {qualityChecks.filter((c) => c.status === "rejected" || (c.failed && !c.passed)).length}
                 </p>
               </div>
-              <IconX className="h-8 w-8 text-red-600" />
+              <IconX className="h-8 w-8 text-destructive" />
             </div>
           </CardContent>
         </Card>
@@ -251,7 +251,7 @@ export function QualityChecksList() {
                           <div>
                             <div className="text-sm">{check.checkedBy}</div>
                             {check.checkedAt && (
-                              <div className="text-xs text-muted-foreground">
+                              <div className="text-sm text-muted-foreground">
                                 {new Date(check.checkedAt).toLocaleDateString()}
                               </div>
                             )}

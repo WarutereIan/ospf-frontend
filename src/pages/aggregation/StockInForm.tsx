@@ -17,7 +17,7 @@ import {
   IconInfoCircle,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { ReceiptGenerator } from "@/components/receipts/ReceiptGenerator";
+import { ReceiptGenerator } from "@/components/lazy-heavy";
 import { GradingMatrixGuide } from "@/components/quality/GradingMatrixGuide";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -700,7 +700,7 @@ export function StockInForm() {
                         </div>
                       </div>
                       {transaction.notes && (
-                        <p className="text-xs text-muted-foreground mt-2">{transaction.notes}</p>
+                        <p className="text-sm text-muted-foreground mt-2">{transaction.notes}</p>
                       )}
                     </div>
                     <div className="flex gap-2 ml-4">
@@ -782,7 +782,7 @@ export function StockInForm() {
                         width: `${dropdownPosition.width}px`,
                       }}
                     >
-                      <div className="p-2 text-xs font-semibold text-muted-foreground border-b">
+                      <div className="p-2 text-sm font-semibold text-muted-foreground border-b">
                         Select a batch to auto-fill form:
                       </div>
                       {batchSearchResults.map((batch) => (
@@ -799,17 +799,17 @@ export function StockInForm() {
                                   {batch.batchId}
                                 </span>
                                 {batch.status === "PENDING_CONFIRMATION" && (
-                                  <Badge variant="outline" className="bg-yellow-100 text-yellow-800 text-xs">
+                                  <Badge variant="outline" className="bg-yellow-100 text-yellow-800 text-sm">
                                     Pending
                                   </Badge>
                                 )}
                               </div>
                               {batch.farmerName && (
-                                <p className="text-xs text-muted-foreground mb-1">
+                                <p className="text-sm text-muted-foreground mb-1">
                                   Farmer: {batch.farmerName}
                                 </p>
                               )}
-                              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                              <div className="flex items-center gap-3 text-sm text-muted-foreground">
                                 <span>Variety: {batch.variety}</span>
                                 <span>•</span>
                                 <span>Quantity: {batch.quantity} kg</span>
@@ -819,7 +819,7 @@ export function StockInForm() {
                                 </Badge>
                               </div>
                               {batch.orderId && (
-                                <p className="text-xs text-muted-foreground mt-1">
+                                <p className="text-sm text-muted-foreground mt-1">
                                   Order: {batch.orderId}
                                 </p>
                               )}
@@ -894,7 +894,7 @@ export function StockInForm() {
                         <p className="font-medium text-sm">
                           Order {selectedOrder.orderNumber}
                         </p>
-                        <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
+                        <div className="text-sm text-muted-foreground mt-1 space-y-0.5">
                           <p>Buyer: {selectedOrder.buyerName}{selectedOrder.buyerPhone ? ` (${selectedOrder.buyerPhone})` : ""}</p>
                           <p>Variety: {selectedOrder.variety} · Quantity: {selectedOrder.quantity} kg · Grade {selectedOrder.qualityGrade}</p>
                           <p>Amount: KES {selectedOrder.totalAmount.toLocaleString()}</p>
@@ -928,7 +928,7 @@ export function StockInForm() {
                       </div>
                     )}
                     {orderSearchTerm.length >= 2 && !isSearchingOrders && orderSearchResults.length === 0 && (
-                      <p className="text-xs text-muted-foreground">No matching orders found.</p>
+                      <p className="text-sm text-muted-foreground">No matching orders found.</p>
                     )}
                   </div>
                 )}
@@ -943,7 +943,7 @@ export function StockInForm() {
                       width: `${orderDropdownPosition.width}px`,
                     }}
                   >
-                    <div className="p-2 text-xs font-semibold text-muted-foreground border-b">
+                    <div className="p-2 text-sm font-semibold text-muted-foreground border-b">
                       Select an order to link:
                     </div>
                     {orderSearchResults.map((order) => (
@@ -959,14 +959,14 @@ export function StockInForm() {
                               <span className="font-mono text-sm font-medium text-primary">
                                 {order.orderNumber}
                               </span>
-                              <Badge variant="outline" className="text-xs">
+                              <Badge variant="outline" className="text-sm">
                                 {order.status}
                               </Badge>
                             </div>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-sm text-muted-foreground">
                               Buyer: {order.buyerName}
                             </p>
-                            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-3 text-sm text-muted-foreground">
                               <span>{order.variety}</span>
                               <span>·</span>
                               <span>{order.quantity} kg</span>
@@ -998,7 +998,7 @@ export function StockInForm() {
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="font-medium text-sm">{formData.farmerName}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="text-sm text-muted-foreground mt-0.5">
                           A listing will be created and the farmer notified.
                         </p>
                       </div>
@@ -1032,13 +1032,13 @@ export function StockInForm() {
                       />
                     </div>
                     {isSearchingFarmers && (
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <IconLoader2 className="h-3 w-3 animate-spin" />
                         Searching farmers...
                       </div>
                     )}
                     {farmerSearchTerm.length >= 2 && !isSearchingFarmers && farmerSearchResults.length === 0 && (
-                      <p className="text-xs text-muted-foreground">No matching farmers found.</p>
+                      <p className="text-sm text-muted-foreground">No matching farmers found.</p>
                     )}
                   </div>
                 )}
@@ -1053,7 +1053,7 @@ export function StockInForm() {
                       width: `${farmerDropdownPosition.width}px`,
                     }}
                   >
-                    <div className="p-2 text-xs font-semibold text-muted-foreground border-b">
+                    <div className="p-2 text-sm font-semibold text-muted-foreground border-b">
                       Select a farmer ({farmerSearchResults.length} match{farmerSearchResults.length !== 1 ? "es" : ""}):
                     </div>
                     {farmerSearchResults.map((f) => (
@@ -1067,10 +1067,10 @@ export function StockInForm() {
                             <div>
                               <span className="text-sm font-medium">{f.name}</span>
                               {f.phone && (
-                                <span className="text-xs text-muted-foreground ml-2">{f.phone}</span>
+                                <span className="text-sm text-muted-foreground ml-2">{f.phone}</span>
                               )}
                               {f.ward && (
-                                <span className="text-xs text-muted-foreground ml-2">({f.ward})</span>
+                                <span className="text-sm text-muted-foreground ml-2">({f.ward})</span>
                               )}
                             </div>
                             <IconCheck className="h-4 w-4 text-primary ml-2 flex-shrink-0" />
@@ -1177,7 +1177,7 @@ export function StockInForm() {
                         }
                         className="w-full"
                       />
-                      <div className="flex justify-between text-xs text-muted-foreground">
+                      <div className="flex justify-between text-sm text-muted-foreground">
                         <span>Very Pale (1)</span>
                         <span className="font-semibold">
                           {colorIntensityDefinitions.find((c) => c.score === (formData.colorIntensity || 5))?.label || formData.colorIntensity}
@@ -1264,7 +1264,7 @@ export function StockInForm() {
                                   "text-base px-3 py-1",
                                   recommendation.recommendedGrade === "A" && "bg-green-100 text-green-800",
                                   recommendation.recommendedGrade === "B" && "bg-yellow-100 text-yellow-800",
-                                  recommendation.recommendedGrade === "C" && "bg-orange-100 text-orange-800"
+                                  recommendation.recommendedGrade === "C" && "bg-orange-100 text-primary"
                                 )}
                               >
                                 Grade {recommendation.recommendedGrade}
@@ -1273,7 +1273,7 @@ export function StockInForm() {
                             <p className="text-sm text-blue-700">
                               Confidence: <span className="font-semibold">{recommendation.confidence}</span>
                             </p>
-                            <p className="text-xs text-blue-600 mt-2">{recommendation.explanation}</p>
+                            <p className="text-sm text-info mt-2">{recommendation.explanation}</p>
                             <Button
                               type="button"
                               variant="outline"
@@ -1348,7 +1348,7 @@ export function StockInForm() {
                   >
                     <IconPhoto className="h-8 w-8 text-muted-foreground" />
                     <span className="text-sm font-medium">Click to upload photos</span>
-                    <span className="text-xs text-muted-foreground">PNG, JPG up to 10MB each</span>
+                    <span className="text-sm text-muted-foreground">PNG, JPG up to 10MB each</span>
                   </label>
                 </div>
                 {uploadingPhotos && (
@@ -1369,7 +1369,7 @@ export function StockInForm() {
                         <button
                           type="button"
                           onClick={() => handleRemovePhoto(index)}
-                          className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-2 right-2 p-1 bg-destructive text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <IconX className="h-4 w-4" />
                         </button>
@@ -1391,14 +1391,14 @@ export function StockInForm() {
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Batch ID</span>
-                    <span className="font-medium font-mono text-xs">
+                    <span className="font-medium font-mono text-sm">
                       {formData.batchId || (foundBatch?.batchId) || "Will be generated"}
                     </span>
                   </div>
                   {selectedOrder && (
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Order</span>
-                      <span className="font-medium font-mono text-xs">{selectedOrder.orderNumber}</span>
+                      <span className="font-medium font-mono text-sm">{selectedOrder.orderNumber}</span>
                     </div>
                   )}
                   {(formData.farmerName || foundBatch?.farmerName) && (
@@ -1436,14 +1436,14 @@ export function StockInForm() {
                       <div className="border-t pt-4 mt-4 space-y-2">
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Generated Batch ID:</span>
-                          <span className="font-mono font-medium text-xs">{generatedBatchId}</span>
+                          <span className="font-mono font-medium text-sm">{generatedBatchId}</span>
                         </div>
                         {generatedQRCode && (
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">QR Code:</span>
                             <div className="flex items-center gap-2">
                               <IconQrcode className="h-4 w-4" />
-                              <span className="font-mono text-xs">{generatedQRCode}</span>
+                              <span className="font-mono text-sm">{generatedQRCode}</span>
                             </div>
                           </div>
                         )}
@@ -1486,7 +1486,7 @@ export function StockInForm() {
                 <CardTitle className="text-sm">Instructions</CardTitle>
               </CardHeader>
               <CardContent>
-                <ul className="text-xs text-muted-foreground space-y-2">
+                <ul className="text-sm text-muted-foreground space-y-2">
                   <li>• Search for existing batch ID or farmer name if available</li>
                   <li>• New batch ID will be generated automatically if not found</li>
                   <li>• Weigh the produce before recording</li>

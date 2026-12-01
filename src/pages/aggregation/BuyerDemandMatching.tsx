@@ -123,7 +123,7 @@ export function BuyerDemandMatching() {
     const colors: Record<string, string> = {
       A: "bg-green-100 text-green-800",
       B: "bg-yellow-100 text-yellow-800",
-      C: "bg-orange-100 text-orange-800",
+      C: "bg-orange-100 text-primary",
     };
     return <Badge className={colors[grade] ?? "bg-gray-100 text-gray-800"}>Grade {grade}</Badge>;
   };
@@ -157,7 +157,7 @@ export function BuyerDemandMatching() {
             <div className="text-2xl font-bold">
               {filteredStock.reduce((sum, s) => sum + s.quantity, 0).toLocaleString()} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               {filteredStock.length} batch{filteredStock.length !== 1 ? "es" : ""}
             </p>
           </CardContent>
@@ -168,7 +168,7 @@ export function BuyerDemandMatching() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{filteredDemands.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Buyer requests</p>
+            <p className="text-sm text-muted-foreground mt-1">Buyer requests</p>
           </CardContent>
         </Card>
         <Card>
@@ -177,7 +177,7 @@ export function BuyerDemandMatching() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{selectedMatches.size}</div>
-            <p className="text-xs text-muted-foreground mt-1">Pending confirmation</p>
+            <p className="text-sm text-muted-foreground mt-1">Pending confirmation</p>
           </CardContent>
         </Card>
       </div>
@@ -263,7 +263,7 @@ export function BuyerDemandMatching() {
                               <span className="font-medium">{demand.deliveryLocation || "N/A"}</span>
                             </div>
                             {demand.deliveryDate && (
-                              <div className="text-xs text-muted-foreground">
+                              <div className="text-sm text-muted-foreground">
                                 Delivery Date: {new Date(demand.deliveryDate).toLocaleDateString()}
                               </div>
                             )}
@@ -273,7 +273,7 @@ export function BuyerDemandMatching() {
 
                       {matchingStock.length > 0 ? (
                         <div className="space-y-2">
-                          <div className="text-xs font-medium text-green-600">
+                          <div className="text-sm font-medium text-success">
                             ✓ {matchingStock.length} matching batch{matchingStock.length !== 1 ? "es" : ""} available
                           </div>
                           {isMatched ? (
@@ -314,8 +314,8 @@ export function BuyerDemandMatching() {
                         </div>
                       ) : (
                         <div className="flex items-center gap-2 p-2 bg-yellow-50 rounded border border-yellow-200">
-                          <IconAlertCircle className="h-4 w-4 text-yellow-600" />
-                          <span className="text-xs text-yellow-800">
+                          <IconAlertCircle className="h-4 w-4 text-warning" />
+                          <span className="text-sm text-yellow-800">
                             No matching stock available
                           </span>
                         </div>
@@ -362,7 +362,7 @@ export function BuyerDemandMatching() {
                       <TableCell>{getGradeBadge(stock.qualityGrade)}</TableCell>
                       <TableCell className="font-medium">{stock.quantity} kg</TableCell>
                       <TableCell>
-                        <span className={(stock.storageDuration || 0) > 5 ? "text-orange-600" : "text-muted-foreground"}>
+                        <span className={(stock.storageDuration || 0) > 5 ? "text-primary" : "text-muted-foreground"}>
                           {stock.storageDuration || 0} day{(stock.storageDuration || 0) !== 1 ? "s" : ""}
                         </span>
                       </TableCell>

@@ -82,7 +82,7 @@ export function ProgressBar({
         </ResponsiveContainer>
       </div>
       {showValue && !label && (
-        <div className="mt-1 text-xs text-muted-foreground text-right">
+        <div className="mt-1 text-sm text-muted-foreground text-right">
           {percentage.toFixed(0)}%
         </div>
       )}

@@ -860,7 +860,7 @@ function CreateDialog({
               placeholder="e.g. ORANGE_FLESHED_SWEET_POTATO"
               className="font-mono"
             />
-            <p className="text-xs text-muted-foreground">Alphanumeric, underscore, hyphen. Auto-filled from label.</p>
+            <p className="text-sm text-muted-foreground">Alphanumeric, underscore, hyphen. Auto-filled from label.</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="create-desc">Description (optional)</Label>

@@ -159,7 +159,7 @@ export function RFQComparisonView({
                       <div>
                         <p className="font-medium">{response.supplierName}</p>
                         {response.supplierRating && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
                             <IconStar className="h-3 w-3 fill-yellow-400 text-yellow-400" />
                             <span>{response.supplierRating}</span>
                           </div>
@@ -178,7 +178,7 @@ export function RFQComparisonView({
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className="text-sm">
                         Grade {response.qualityGrade}
                       </Badge>
                     </TableCell>
@@ -189,7 +189,7 @@ export function RFQComparisonView({
                       <Badge
                         variant="outline"
                         className={cn(
-                          "text-xs",
+                          "text-sm",
                           response.status === "awarded" && "bg-green-50 text-green-700 border-green-200",
                           response.status === "shortlisted" && "bg-purple-50 text-purple-700 border-purple-200",
                           response.status === "submitted" && "bg-blue-50 text-blue-700 border-blue-200"

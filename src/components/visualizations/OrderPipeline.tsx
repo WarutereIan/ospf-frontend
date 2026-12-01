@@ -29,7 +29,7 @@ export function OrderPipeline({
   const stepItems: StepsProps["items"] = stages.map((stage, index) => ({
     title: (
       <div className="flex flex-col items-center gap-1">
-        <span className="text-xs font-medium text-muted-foreground">{stage.name}</span>
+        <span className="text-sm font-medium text-muted-foreground">{stage.name}</span>
         <span className="text-sm font-bold">{stage.count}</span>
       </div>
     ),

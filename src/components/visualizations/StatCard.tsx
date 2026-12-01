@@ -31,7 +31,7 @@ export function StatCard({ label, value, description, trend, icon, isLoading }: 
                 <p className="text-2xl font-bold">{value}</p>
                 {trend && <TrendArrow value={trend.value} direction={trend.direction} />}
               </div>
-              {description && <p className="text-xs text-muted-foreground">{description}</p>}
+              {description && <p className="text-sm text-muted-foreground">{description}</p>}
             </div>
             {icon && <div className="rounded-full p-3 bg-primary/10">{icon}</div>}
           </div>

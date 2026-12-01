@@ -70,7 +70,7 @@ export function OnFarmSortingGuide() {
     },
     {
       grade: "C",
-      color: "bg-orange-100 text-orange-800 border-orange-300",
+      color: "bg-orange-100 text-primary border-orange-300",
       description: "Processing Quality",
       criteria: ["Some damage acceptable", "Variable sizes", "Suitable for processing"],
     },
@@ -102,7 +102,7 @@ export function OnFarmSortingGuide() {
                   <h3 className="font-semibold text-lg mb-1">{item.title}</h3>
                   <p className="text-muted-foreground mb-2">{item.description}</p>
                   <div className="flex items-center gap-2 text-sm">
-                    <IconCheck className="h-4 w-4 text-green-600" />
+                    <IconCheck className="h-4 w-4 text-success" />
                     <span className="font-medium">{item.action}</span>
                   </div>
                 </div>
@@ -132,7 +132,7 @@ export function OnFarmSortingGuide() {
                 <ul className="space-y-2">
                   {grade.criteria.map((criterion, index) => (
                     <li key={index} className="flex items-start gap-2 text-sm">
-                      <IconCheck className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                      <IconCheck className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
                       <span>{criterion}</span>
                     </li>
                   ))}
@@ -146,24 +146,24 @@ export function OnFarmSortingGuide() {
       <Card className="border-orange-200 bg-orange-50">
         <CardContent className="pt-6">
           <div className="flex gap-3">
-            <IconAlertTriangle className="h-6 w-6 text-orange-600 flex-shrink-0" />
+            <IconAlertTriangle className="h-6 w-6 text-primary flex-shrink-0" />
             <div>
               <h3 className="font-semibold text-lg mb-2">Important Reminders</h3>
               <ul className="space-y-2 text-sm">
                 <li className="flex items-start gap-2">
-                  <IconX className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
+                  <IconX className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
                   <span>Do not wash roots with water - only remove loose soil</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <IconX className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
+                  <IconX className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
                   <span>Handle roots gently to avoid bruising</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <IconCheck className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                  <IconCheck className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
                   <span>Sort in a clean, dry area</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <IconCheck className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                  <IconCheck className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
                   <span>Complete sorting before loading for transport</span>
                 </li>
               </ul>

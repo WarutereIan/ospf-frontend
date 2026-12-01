@@ -35,7 +35,7 @@ import { AdvanceOrderForm, type AdvanceOrderData } from "@/components/buyer/Adva
 import { useAggregationCenterOptions } from "@/hooks/useAggregationCenterOptions";
 import { BatchTraceabilityDialog } from "@/components/buyer/BatchTraceabilityDialog";
 import { getBatchTraceability } from "@/services/traceabilityService";
-import { LocationPicker } from "@/components/marketplace/LocationPicker";
+import { LocationPicker } from "@/components/lazy-heavy";
 import type { ProduceListing } from "@/types/marketplace";
 import { useCatalog } from "@/contexts/CatalogContext";
 
@@ -295,13 +295,13 @@ export function MarketplacePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">Marketplace</h1>
-          <p className="text-stone-500 mt-1">Browse and order OFSP produce directly from verified farmers.</p>
+          <p className="text-muted-foreground mt-1">Browse and order OFSP produce directly from verified farmers.</p>
         </div>
         {/* {role === "buyer" && (
           <Button
             variant="outline"
             onClick={() => setAdvanceOrderOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-stone-200 hover:border-orange-500 hover:text-orange-500 text-stone-700 rounded-lg text-sm font-medium shadow-sm transition-all"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-stone-200 hover:border-orange-500 hover:text-primary-hover text-stone-700 rounded-lg text-sm font-medium shadow-sm transition-all"
           >
             <IconCalendar className="h-4 w-4" />
             Place Advance Order
@@ -315,11 +315,11 @@ export function MarketplacePage() {
           {/* Search */}
           <div className="flex-1 p-2">
             <div className="relative group">
-              <IconSearch className="absolute left-3 top-2.5 h-[18px] w-[18px] text-stone-400 group-focus-within:text-orange-500 transition-colors" />
+              <IconSearch className="absolute left-3 top-2.5 h-[18px] w-[18px] text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input
                 type="text"
                 placeholder="Search by variety, farmer name, or location..."
-                className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition-all placeholder:text-stone-400"
+                className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition-all placeholder:text-muted-foreground"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -332,7 +332,7 @@ export function MarketplacePage() {
             <Select value={selectedVariety} onValueChange={(value) => setSelectedVariety(value || "all")}>
               <SelectTrigger className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-stone-600 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 hover:border-stone-300 transition-all min-w-[100px] justify-between h-auto">
                 <SelectValue />
-                <IconChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                <IconChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </SelectTrigger>
               <SelectContent>
                 {varietyFilterOptions.map((v) => (
@@ -347,7 +347,7 @@ export function MarketplacePage() {
             <Select value={selectedGrade} onValueChange={(value) => setSelectedGrade(value || "all")}>
               <SelectTrigger className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-stone-600 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 hover:border-stone-300 transition-all min-w-[120px] justify-between h-auto">
                 <SelectValue />
-                <IconChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                <IconChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </SelectTrigger>
               <SelectContent>
                 {gradeFilterOptions.map((g) => (
@@ -362,7 +362,7 @@ export function MarketplacePage() {
             <Select value={selectedLocation} onValueChange={(value) => setSelectedLocation(value || "all")}>
               <SelectTrigger className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-stone-600 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 hover:border-stone-300 transition-all min-w-[110px] justify-between h-auto">
                 <SelectValue />
-                <IconChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                <IconChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </SelectTrigger>
               <SelectContent>
                 {subCounties.map((s) => (
@@ -388,7 +388,7 @@ export function MarketplacePage() {
 
           {/* Sort */}
           <div className="p-2 flex items-center justify-end min-w-[180px]">
-            <span className="text-xs font-medium text-stone-400 mr-2 uppercase tracking-wide">Sort by:</span>
+            <span className="text-sm font-medium text-muted-foreground mr-2 uppercase tracking-wide">Sort by:</span>
             <Select value={sortBy} onValueChange={(value) => setSortBy(value || "date_desc")}>
               <SelectTrigger className="bg-transparent text-sm font-medium text-stone-800 focus:outline-none cursor-pointer border-0 shadow-none h-auto p-0">
                 <SelectValue />
@@ -408,10 +408,10 @@ export function MarketplacePage() {
         <div className="px-4 pb-4 pt-2 border-t border-stone-100 bg-stone-50/50 rounded-b-xl grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Price Range */}
           <div className="col-span-2">
-            <label className="text-xs font-semibold text-stone-500 uppercase mb-2 block">Price Range (KES/kg)</label>
+            <label className="text-sm font-semibold text-muted-foreground uppercase mb-2 block">Price Range (KES/kg)</label>
             <div className="flex items-center gap-4">
               <div className="relative w-full max-w-[100px]">
-                <span className="absolute left-3 top-2 text-xs text-stone-400">Min</span>
+                <span className="absolute left-3 top-2 text-sm text-muted-foreground">Min</span>
                 <Input
                   type="number"
                   value={minPrice}
@@ -420,10 +420,10 @@ export function MarketplacePage() {
                 />
               </div>
               <div className="flex-1 h-1 bg-stone-200 rounded-full relative">
-                <div className="absolute left-[10%] right-[30%] top-0 bottom-0 bg-orange-500 rounded-full" />
+                <div className="absolute left-[10%] right-[30%] top-0 bottom-0 bg-primary rounded-full" />
               </div>
               <div className="relative w-full max-w-[100px]">
-                <span className="absolute left-3 top-2 text-xs text-stone-400">Max</span>
+                <span className="absolute left-3 top-2 text-sm text-muted-foreground">Max</span>
                 <Input
                   type="number"
                   value={maxPrice}
@@ -435,7 +435,7 @@ export function MarketplacePage() {
           </div>
           {/* Quantity */}
           <div>
-            <label className="text-xs font-semibold text-stone-500 uppercase mb-2 block">Min Quantity (kg)</label>
+            <label className="text-sm font-semibold text-muted-foreground uppercase mb-2 block">Min Quantity (kg)</label>
             <div className="relative">
               <Input
                 type="number"
@@ -444,7 +444,7 @@ export function MarketplacePage() {
                 onChange={(e) => setMinQuantity(e.target.value)}
                 className="w-full pl-3 pr-10 py-1.5 text-sm border border-stone-200 rounded-md focus:ring-1 focus:ring-orange-500 focus:border-orange-500 outline-none"
               />
-              <span className="absolute right-3 top-1.5 text-xs text-stone-400 font-medium pt-0.5">KG</span>
+              <span className="absolute right-3 top-1.5 text-sm text-muted-foreground font-medium pt-0.5">KG</span>
             </div>
           </div>
         </div>
@@ -452,7 +452,7 @@ export function MarketplacePage() {
 
       {/* Results Info */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-stone-500 font-medium">
+        <p className="text-sm text-muted-foreground font-medium">
           Showing <span className="text-stone-900 font-bold">{filteredListings.length}</span> of{" "}
           <span className="text-stone-900">
             {listings.filter((l) => l.availableQuantity != null && Number(l.availableQuantity) > 0).length}
@@ -465,7 +465,7 @@ export function MarketplacePage() {
             className={`p-1.5 rounded ${
               viewMode === "grid"
                 ? "text-stone-800 bg-white border border-stone-200 shadow-sm"
-                : "text-stone-400 hover:text-stone-600"
+                : "text-muted-foreground hover:text-stone-600"
             }`}
           >
             <IconLayoutGrid className="h-4 w-4" />
@@ -475,7 +475,7 @@ export function MarketplacePage() {
             className={`p-1.5 rounded ${
               viewMode === "list"
                 ? "text-stone-800 bg-white border border-stone-200 shadow-sm"
-                : "text-stone-400 hover:text-stone-600"
+                : "text-muted-foreground hover:text-stone-600"
             }`}
           >
             <IconList className="h-4 w-4" />
@@ -486,10 +486,10 @@ export function MarketplacePage() {
       {/* Error Banner */}
       {marketplaceError && !isLoading && (
         <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-          <IconPackage className="h-5 w-5 text-red-500 shrink-0" />
+          <IconPackage className="h-5 w-5 text-destructive shrink-0" />
           <div className="flex-1">
             <p className="text-sm font-medium text-red-800">Failed to load listings</p>
-            <p className="text-xs text-red-600 mt-0.5">{marketplaceError}</p>
+            <p className="text-sm text-destructive mt-0.5">{marketplaceError}</p>
           </div>
           <Button variant="outline" size="sm" onClick={() => fetchListings()}>
             Retry
@@ -538,12 +538,12 @@ export function MarketplacePage() {
                   {/* Grade Badge */}
                   <div className="absolute top-3 right-3 z-10">
                     <Badge
-                      className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border shadow-sm backdrop-blur-sm ${
+                      className={`inline-flex items-center px-2.5 py-1 rounded-full text-sm font-semibold border shadow-sm backdrop-blur-sm ${
                         listing.qualityGrade === "A"
                           ? "bg-green-100 text-green-700 border-green-200/50"
                           : listing.qualityGrade === "B"
                           ? "bg-yellow-100 text-yellow-800 border-yellow-200/50"
-                          : "bg-orange-100 text-orange-800 border-orange-200/50"
+                          : "bg-orange-100 text-primary border-orange-200/50"
                       }`}
                     >
                       Grade {listing.qualityGrade}
@@ -558,7 +558,7 @@ export function MarketplacePage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="absolute inset-0 flex items-center justify-center text-stone-300">
+                    <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
                       <div className="opacity-50">{getVarietyIcon()}</div>
                     </div>
                   )}
@@ -570,7 +570,7 @@ export function MarketplacePage() {
                     if (isAdvanceOrder) {
                       return (
                         <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/50 to-transparent">
-                          <div className="flex items-center gap-1 text-white/90 text-xs font-medium">
+                          <div className="flex items-center gap-1 text-white/90 text-sm font-medium">
                             <IconClock className="h-3 w-3" />
                             <span>Advance order – ready by {readyAt.toLocaleDateString(undefined, { dateStyle: "medium" })}</span>
                           </div>
@@ -580,7 +580,7 @@ export function MarketplacePage() {
                     if (isHarvestedThisWeek) {
                       return (
                         <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/50 to-transparent">
-                          <div className="flex items-center gap-1 text-white/90 text-xs font-medium">
+                          <div className="flex items-center gap-1 text-white/90 text-sm font-medium">
                             <IconClock className="h-3 w-3" />
                             <span>Harvested this week</span>
                           </div>
@@ -595,10 +595,10 @@ export function MarketplacePage() {
                 <div className="p-5 flex-1 flex flex-col">
                   <div className="flex justify-between items-start mb-2">
                     <div>
-                      <h3 className="font-bold text-stone-900 text-lg leading-tight group-hover:text-orange-500 transition-colors">
+                      <h3 className="font-bold text-stone-900 text-lg leading-tight group-hover:text-primary transition-colors">
                         {listing.variety} - Grade {listing.qualityGrade}
                       </h3>
-                      <div className="flex items-center gap-1.5 mt-1 text-xs text-stone-500">
+                      <div className="flex items-center gap-1.5 mt-1 text-sm text-muted-foreground">
                         <span className="font-medium text-stone-700">{listing.farmerName}</span>
                         <span className="w-1 h-1 rounded-full bg-stone-300" />
                         <span>{listing.location}</span>
@@ -607,28 +607,28 @@ export function MarketplacePage() {
                     <div className="text-right">
                       <div className="text-lg font-bold text-stone-900">
                         KES {listing.pricePerKg}
-                        <span className="text-xs font-normal text-stone-500">/kg</span>
+                        <span className="text-sm font-normal text-muted-foreground">/kg</span>
                       </div>
                     </div>
                   </div>
 
                   {listing.description && (
-                    <p className="text-sm text-stone-500 line-clamp-2 mb-4 leading-relaxed">
+                    <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
                       {listing.description}
                     </p>
                   )}
 
                   {/* Advance order: ready-by date */}
                   {listing.expectedReadyAt && new Date(listing.expectedReadyAt).getTime() > Date.now() && (
-                    <p className="text-xs text-amber-600 font-medium mb-2 flex items-center gap-1">
+                    <p className="text-sm text-warning font-medium mb-2 flex items-center gap-1">
                       <IconClock className="h-3.5 w-3.5" />
                       Available from {new Date(listing.expectedReadyAt).toLocaleDateString(undefined, { dateStyle: "medium" })} – advance orders welcome
                     </p>
                   )}
 
                   {/* Meta Stats */}
-                  <div className="flex items-center gap-4 mb-5 text-xs font-medium text-stone-500 border-t border-b border-stone-50 py-3">
-                    <div className="flex items-center gap-1 text-yellow-500">
+                  <div className="flex items-center gap-4 mb-5 text-sm font-medium text-muted-foreground border-t border-b border-stone-50 py-3">
+                    <div className="flex items-center gap-1 text-warning">
                       <IconStar className="h-3.5 w-3.5 fill-yellow-500" />
                       <span className="text-stone-700">{listing.farmerRating}</span>
                     </div>
@@ -674,7 +674,7 @@ export function MarketplacePage() {
                       </div>
                       <Button
                         variant="outline"
-                        className="w-full text-xs font-medium text-stone-600 hover:text-orange-600 hover:border-orange-500 border-stone-200 py-2"
+                        className="w-full text-sm font-medium text-stone-600 hover:text-primary-hover hover:border-orange-500 border-stone-200 py-2"
                         onClick={() => {
                           setSelectedBatchId(listing.batchId);
                           setTraceabilityDialogOpen(true);
@@ -698,9 +698,9 @@ export function MarketplacePage() {
       ) : (
         <Card className="bg-white border-stone-200">
           <CardContent className="py-12 text-center">
-            <IconPackage className="h-12 w-12 text-stone-400 mx-auto mb-4" />
-            <p className="text-lg font-medium text-stone-500">No listings found</p>
-            <p className="text-sm text-stone-500 mt-1">
+            <IconPackage className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-muted-foreground">No listings found</p>
+            <p className="text-sm text-muted-foreground mt-1">
               Try adjusting your filters or search terms
             </p>
           </CardContent>
@@ -732,8 +732,8 @@ export function MarketplacePage() {
             <div className="space-y-4">
               {selectedListing.expectedReadyAt && new Date(selectedListing.expectedReadyAt).getTime() > Date.now() && (
                 <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                  <IconClock className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
-                  <p className="text-xs text-amber-700">
+                  <IconClock className="h-4 w-4 text-warning mt-0.5 shrink-0" />
+                  <p className="text-sm text-amber-700">
                     This produce will be ready by{" "}
                     <strong>{new Date(selectedListing.expectedReadyAt).toLocaleDateString(undefined, { dateStyle: "long" })}</strong>.
                     You can book this order now and payment will be required once the produce is available.

@@ -117,13 +117,13 @@ export function FarmerPaymentConfirmationDialog({
             
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Payment Amount</p>
+                <p className="text-sm text-muted-foreground mb-1">Payment Amount</p>
                 <p className="text-lg font-bold">KES {paymentAmount.toLocaleString()}</p>
               </div>
               
               {paymentMethod && (
                 <div>
-                  <p className="text-xs text-muted-foreground mb-1">Payment Method</p>
+                  <p className="text-sm text-muted-foreground mb-1">Payment Method</p>
                   <p className="font-medium">
                     {paymentMethod === "MPESA" ? "M-PESA" : 
                      paymentMethod === "BANK_TRANSFER" ? "Bank Transfer" :
@@ -137,14 +137,14 @@ export function FarmerPaymentConfirmationDialog({
 
             {transactionReference && (
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Transaction Reference</p>
+                <p className="text-sm text-muted-foreground mb-1">Transaction Reference</p>
                 <p className="font-mono text-sm">{transactionReference}</p>
               </div>
             )}
 
             {paymentEvidence && (
               <div>
-                <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1">
+                <p className="text-sm text-muted-foreground mb-2 flex items-center gap-1">
                   <IconReceipt className="h-3 w-3" />
                   Payment Evidence
                 </p>
@@ -168,7 +168,7 @@ export function FarmerPaymentConfirmationDialog({
               rows={3}
               disabled={isSubmitting}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Optional: Add any notes about how you received the payment
             </p>
           </div>
@@ -192,7 +192,7 @@ export function FarmerPaymentConfirmationDialog({
           {/* Info Message */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <div className="flex items-start gap-2">
-              <IconAlertCircle className="h-5 w-5 text-blue-600 mt-0.5" />
+              <IconAlertCircle className="h-5 w-5 text-info mt-0.5" />
               <div className="text-sm text-blue-800">
                 <p className="font-medium mb-1">Payment Confirmation</p>
                 <p>

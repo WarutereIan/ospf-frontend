@@ -16,7 +16,7 @@ import {
   IconInfoCircle,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { ReceiptGenerator } from "@/components/receipts/ReceiptGenerator";
+import { ReceiptGenerator } from "@/components/lazy-heavy";
 import { GradingMatrixGuide } from "@/components/quality/GradingMatrixGuide";
 import { calculateGradeFromMatrix } from "@/data/gradingMatrix";
 import {
@@ -280,7 +280,7 @@ export function ReceiveFromWard() {
                         <SelectItem key={center.id} value={center.id}>
                           <div className="flex flex-col">
                             <span>{center.name}</span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-sm text-muted-foreground">
                               {center.ward || ""} • {center.subCounty}
                             </span>
                           </div>
@@ -292,7 +292,7 @@ export function ReceiveFromWard() {
                     <div className="p-3 bg-muted rounded-lg">
                       <div className="text-sm">
                         <div className="font-medium">{selectedCenter.name}</div>
-                        <div className="text-muted-foreground text-xs mt-1">
+                        <div className="text-muted-foreground text-sm mt-1">
                           {selectedCenter.ward} • {selectedCenter.subCounty} Subcounty
                         </div>
                       </div>
@@ -427,7 +427,7 @@ export function ReceiveFromWard() {
                         }
                         className="w-full"
                       />
-                      <div className="flex justify-between text-xs text-muted-foreground">
+                      <div className="flex justify-between text-sm text-muted-foreground">
                         <span>Very Pale (1)</span>
                         <span className="font-semibold">
                           {colorIntensityDefinitions.find((c) => c.score === (formData.colorIntensity || 5))?.label || formData.colorIntensity}
@@ -514,7 +514,7 @@ export function ReceiveFromWard() {
                                   "text-base px-3 py-1",
                                   recommendation.recommendedGrade === "A" && "bg-green-100 text-green-800",
                                   recommendation.recommendedGrade === "B" && "bg-yellow-100 text-yellow-800",
-                                  recommendation.recommendedGrade === "C" && "bg-orange-100 text-orange-800"
+                                  recommendation.recommendedGrade === "C" && "bg-orange-100 text-primary"
                                 )}
                               >
                                 Grade {recommendation.recommendedGrade}
@@ -523,7 +523,7 @@ export function ReceiveFromWard() {
                             <p className="text-sm text-blue-700">
                               Confidence: <span className="font-semibold">{recommendation.confidence}</span>
                             </p>
-                            <p className="text-xs text-blue-600 mt-2">{recommendation.explanation}</p>
+                            <p className="text-sm text-info mt-2">{recommendation.explanation}</p>
                             <Button
                               type="button"
                               variant="outline"
@@ -616,7 +616,7 @@ export function ReceiveFromWard() {
                   >
                     <IconPhoto className="h-8 w-8 text-muted-foreground" />
                     <span className="text-sm font-medium">Click to upload photos</span>
-                    <span className="text-xs text-muted-foreground">PNG, JPG up to 10MB each</span>
+                    <span className="text-sm text-muted-foreground">PNG, JPG up to 10MB each</span>
                   </label>
                 </div>
                 {uploadingPhotos && (
@@ -637,7 +637,7 @@ export function ReceiveFromWard() {
                         <button
                           type="button"
                           onClick={() => handleRemovePhoto(index)}
-                          className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-2 right-2 p-1 bg-destructive text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <IconX className="h-4 w-4" />
                         </button>
@@ -674,7 +674,7 @@ export function ReceiveFromWard() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Batch ID</span>
-                    <span className="font-mono text-xs">{formData.batchId || "Not entered"}</span>
+                    <span className="font-mono text-sm">{formData.batchId || "Not entered"}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Variety</span>
@@ -700,7 +700,7 @@ export function ReceiveFromWard() {
                     <div className="border-t pt-4 mt-4 space-y-2">
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">QR Code:</span>
-                        <span className="font-mono text-xs">{generatedQRCode}</span>
+                        <span className="font-mono text-sm">{generatedQRCode}</span>
                       </div>
                     </div>
                   )}
@@ -743,7 +743,7 @@ export function ReceiveFromWard() {
                 <CardTitle className="text-sm">Instructions</CardTitle>
               </CardHeader>
               <CardContent>
-                <ul className="text-xs text-muted-foreground space-y-2">
+                <ul className="text-sm text-muted-foreground space-y-2">
                   <li>• Verify batch ID from satellite center</li>
                   <li>• Conduct secondary quality verification</li>
                   <li>• Weigh and verify quantity</li>

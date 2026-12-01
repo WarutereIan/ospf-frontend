@@ -193,7 +193,7 @@ export function SupplierOfferForm({ sourcingRequest, onSubmit, onCancel }: Suppl
           {/* Request Summary */}
           <div className="p-3 bg-muted rounded-lg">
             <p className="font-medium text-sm mb-1">{sourcingRequest.title}</p>
-            <div className="text-xs text-muted-foreground space-y-0.5">
+            <div className="text-sm text-muted-foreground space-y-0.5">
               <p>Required: {sourcingRequest.total} {sourcingRequest.unit}</p>
               {sourcingRequest.priceRange && (
                 <p>Price Range: KES {sourcingRequest.priceRange.min} - {sourcingRequest.priceRange.max}/{sourcingRequest.priceUnit}</p>
@@ -217,7 +217,7 @@ export function SupplierOfferForm({ sourcingRequest, onSubmit, onCancel }: Suppl
                 required
               />
               {selectedBatch && quantity && parseFloat(quantity) > 0 && (
-                <p className={`text-xs ${convertToKg(parseFloat(quantity), quantityUnit) > selectedBatch.quantity ? "text-destructive" : "text-muted-foreground"}`}>
+                <p className={`text-sm ${convertToKg(parseFloat(quantity), quantityUnit) > selectedBatch.quantity ? "text-destructive" : "text-muted-foreground"}`}>
                   {convertToKg(parseFloat(quantity), quantityUnit) > selectedBatch.quantity
                     ? `Exceeds available batch quantity (${selectedBatch.quantity.toLocaleString()} kg)`
                     : `Within available batch quantity (${selectedBatch.quantity.toLocaleString()} kg)`}
@@ -255,7 +255,7 @@ export function SupplierOfferForm({ sourcingRequest, onSubmit, onCancel }: Suppl
                 required
               />
               {sourcingRequest.priceRange && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Suggested range: KES {sourcingRequest.priceRange.min} - {sourcingRequest.priceRange.max}
                 </p>
               )}
@@ -279,7 +279,7 @@ export function SupplierOfferForm({ sourcingRequest, onSubmit, onCancel }: Suppl
 
           <div className="space-y-2">
             <Label htmlFor="batchId">Link to Batch (Optional)</Label>
-            <p className="text-xs text-muted-foreground mb-2">
+            <p className="text-sm text-muted-foreground mb-2">
               Optionally link your offer to a batch checked in at an aggregation center. Only batches matching Grade {qualityGrade} are shown.
             </p>
             {isLoadingBatches ? (
@@ -309,7 +309,7 @@ export function SupplierOfferForm({ sourcingRequest, onSubmit, onCancel }: Suppl
                         <SelectItem key={batch.batchId} value={batch.batchId || ""}>
                           <div className="flex flex-col w-full min-w-0 pr-4">
                             <span className="font-mono text-sm break-words">{batch.batchId}</span>
-                            <span className="text-xs text-muted-foreground break-words">
+                            <span className="text-sm text-muted-foreground break-words">
                               Available: {batch.quantity.toLocaleString()} kg • {batch.variety}
                               {batch.center && ` • ${batch.center.name} (${batch.center.location})`}
                             </span>
@@ -320,7 +320,7 @@ export function SupplierOfferForm({ sourcingRequest, onSubmit, onCancel }: Suppl
                   </Select>
                 </div>
                 {selectedBatch && (
-                  <div className="p-2 bg-muted rounded-lg text-xs">
+                  <div className="p-2 bg-muted rounded-lg text-sm">
                     <p className="font-medium text-foreground mb-1">Selected Batch Information:</p>
                     <p className="text-muted-foreground">
                       Batch ID: <span className="font-mono">{selectedBatch.batchId}</span>
@@ -348,7 +348,7 @@ export function SupplierOfferForm({ sourcingRequest, onSubmit, onCancel }: Suppl
             ) : (
               <div className="border border-dashed rounded-lg p-3 text-center">
                 <IconPackage className="h-5 w-5 text-muted-foreground mx-auto mb-1" />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   No batches found for Grade {qualityGrade}. You can still submit your offer without linking a batch.
                 </p>
               </div>

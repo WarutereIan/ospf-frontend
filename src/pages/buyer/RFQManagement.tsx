@@ -107,11 +107,11 @@ export function RFQManagement() {
   const getProductIcon = (type: RFQ["productType"]) => {
     switch (type) {
       case "fresh_roots":
-        return <IconCarrot className="h-5 w-5 text-orange-600" />;
+        return <IconCarrot className="h-5 w-5 text-primary" />;
       case "process_grade":
-        return <IconPackage className="h-5 w-5 text-blue-600" />;
+        return <IconPackage className="h-5 w-5 text-info" />;
       case "planting_vines":
-        return <IconSeeding className="h-5 w-5 text-green-600" />;
+        return <IconSeeding className="h-5 w-5 text-success" />;
       default:
         return null;
     }
@@ -129,7 +129,7 @@ export function RFQManagement() {
 
     const variant = variants[status];
     return (
-      <Badge variant="outline" className={cn("text-xs", variant.className)}>
+      <Badge variant="outline" className={cn("text-sm", variant.className)}>
         {variant.label}
       </Badge>
     );

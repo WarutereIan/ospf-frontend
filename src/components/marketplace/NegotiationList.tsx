@@ -60,7 +60,7 @@ export function NegotiationList() {
 
     const variant = variants[status];
     return (
-      <Badge variant="outline" className={cn("text-xs", variant.className)}>
+      <Badge variant="outline" className={cn("text-sm", variant.className)}>
         {variant.label}
       </Badge>
     );
@@ -170,7 +170,7 @@ export function NegotiationList() {
                         </span>
                       </div>
                       {lastMessage && (
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <IconClock className="h-3 w-3" />
                           <span>Last message: {formatDate(lastMessage.createdAt)}</span>
                         </div>

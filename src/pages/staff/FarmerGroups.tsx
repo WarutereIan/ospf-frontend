@@ -249,7 +249,7 @@ export function FarmerGroups() {
                   <TableRow key={group.id}>
                     <TableCell className="font-medium">{group.name}</TableCell>
                     <TableCell>
-                      <code className="text-xs bg-muted px-2 py-1 rounded">{group.code}</code>
+                      <code className="text-sm bg-muted px-2 py-1 rounded">{group.code}</code>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1 text-sm">
@@ -359,7 +359,7 @@ export function FarmerGroups() {
                 value={formData.ward}
                 onChange={(e) => setFormData({ ...formData, ward: e.target.value })}
               />
-              <p className="text-xs text-muted-foreground">Ward assignment is optional</p>
+              <p className="text-sm text-muted-foreground">Ward assignment is optional</p>
             </div>
             <div className="flex items-center space-x-2">
               <input
@@ -438,7 +438,7 @@ export function FarmerGroups() {
                 value={formData.ward}
                 onChange={(e) => setFormData({ ...formData, ward: e.target.value })}
               />
-              <p className="text-xs text-muted-foreground">Ward assignment is optional</p>
+              <p className="text-sm text-muted-foreground">Ward assignment is optional</p>
             </div>
             <div className="flex items-center space-x-2">
               <input

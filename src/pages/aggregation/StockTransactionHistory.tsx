@@ -111,13 +111,13 @@ export function StockTransactionHistory() {
   const getTypeIcon = (type: string) => {
     switch (type) {
       case "stock_in":
-        return <IconTrendingUp className="h-4 w-4 text-green-600" />;
+        return <IconTrendingUp className="h-4 w-4 text-success" />;
       case "stock_out":
-        return <IconTrendingDown className="h-4 w-4 text-orange-600" />;
+        return <IconTrendingDown className="h-4 w-4 text-primary" />;
       case "quality_check":
-        return <IconClipboardCheck className="h-4 w-4 text-blue-600" />;
+        return <IconClipboardCheck className="h-4 w-4 text-info" />;
       case "wastage":
-        return <IconTrash className="h-4 w-4 text-red-600" />;
+        return <IconTrash className="h-4 w-4 text-destructive" />;
       default:
         return null;
     }
@@ -143,7 +143,7 @@ export function StockTransactionHistory() {
       case "stock_in":
         return "bg-green-100 text-green-800";
       case "stock_out":
-        return "bg-orange-100 text-orange-800";
+        return "bg-orange-100 text-primary";
       case "quality_check":
         return "bg-blue-100 text-blue-800";
       case "wastage":
@@ -197,7 +197,7 @@ export function StockTransactionHistory() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{transactions.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">All time</p>
+            <p className="text-sm text-muted-foreground mt-1">All time</p>
           </CardContent>
         </Card>
         <Card>
@@ -205,8 +205,8 @@ export function StockTransactionHistory() {
             <CardTitle className="text-sm font-medium">Total Stock In</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{totalStockIn} kg</div>
-            <p className="text-xs text-muted-foreground mt-1">From farmers</p>
+            <div className="text-2xl font-bold text-success">{totalStockIn} kg</div>
+            <p className="text-sm text-muted-foreground mt-1">From farmers</p>
           </CardContent>
         </Card>
         <Card>
@@ -214,8 +214,8 @@ export function StockTransactionHistory() {
             <CardTitle className="text-sm font-medium">Total Stock Out</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{totalStockOut} kg</div>
-            <p className="text-xs text-muted-foreground mt-1">To buyers</p>
+            <div className="text-2xl font-bold text-primary">{totalStockOut} kg</div>
+            <p className="text-sm text-muted-foreground mt-1">To buyers</p>
           </CardContent>
         </Card>
         <Card>
@@ -223,8 +223,8 @@ export function StockTransactionHistory() {
             <CardTitle className="text-sm font-medium">Total Wastage</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{totalWastage} kg</div>
-            <p className="text-xs text-muted-foreground mt-1">Post-harvest loss</p>
+            <div className="text-2xl font-bold text-destructive">{totalWastage} kg</div>
+            <p className="text-sm text-muted-foreground mt-1">Post-harvest loss</p>
           </CardContent>
         </Card>
       </div>
@@ -320,7 +320,7 @@ export function StockTransactionHistory() {
                       <TableCell className="text-sm">
                         {new Date(txn.createdAt).toLocaleDateString()}
                         <br />
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground">
                           {new Date(txn.createdAt).toLocaleTimeString()}
                         </span>
                       </TableCell>
@@ -335,14 +335,14 @@ export function StockTransactionHistory() {
                       <TableCell>
                         <div className="text-sm">
                           <p className="font-medium">{txn.farmerName}</p>
-                          <p className="text-xs text-muted-foreground">{txn.farmerId}</p>
+                          <p className="text-sm text-muted-foreground">{txn.farmerId}</p>
                         </div>
                       </TableCell>
                       <TableCell>
                         {txn.buyerName ? (
                           <div className="text-sm">
                             <p className="font-medium">{txn.buyerName}</p>
-                            <p className="text-xs text-muted-foreground">{txn.buyerId}</p>
+                            <p className="text-sm text-muted-foreground">{txn.buyerId}</p>
                           </div>
                         ) : (
                           <span className="text-sm text-muted-foreground">-</span>
@@ -471,7 +471,7 @@ export function StockTransactionHistory() {
                 </div>
               )}
               <div className="border-t pt-4">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Recorded by: {selectedTransaction.createdBy}
                 </p>
               </div>

@@ -16,11 +16,9 @@ import {
   IconAlertCircle,
   IconRefresh
 } from "@tabler/icons-react";
-import {
-  PriceCard,
-  LineChart,
-  AlertCard,
-} from "@/components/visualizations";
+import { PriceCard } from "@/components/visualizations/PriceCard";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
+import { AlertCard } from "@/components/visualizations/AlertCard";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import { cn } from "@/lib/utils";
 
@@ -282,7 +280,7 @@ export function MarketInfo() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-xl">
-                <IconFlame className="h-6 w-6 text-orange-500" />
+                <IconFlame className="h-6 w-6 text-primary" />
                 Buyer Demand Insights
               </CardTitle>
               <CardDescription className="mt-1">
@@ -315,21 +313,21 @@ export function MarketInfo() {
                     border: "border-red-300",
                     text: "text-red-900",
                     badge: "bg-red-200 text-red-900 border-red-400",
-                    icon: "text-red-600",
+                    icon: "text-destructive",
                   },
                   medium: {
                     bg: "bg-gradient-to-br from-orange-50 to-orange-100",
                     border: "border-orange-300",
-                    text: "text-orange-900",
-                    badge: "bg-orange-200 text-orange-900 border-orange-400",
-                    icon: "text-orange-600",
+                    text: "text-primary",
+                    badge: "bg-orange-200 text-primary border-orange-400",
+                    icon: "text-primary",
                   },
                   low: {
                     bg: "bg-gradient-to-br from-green-50 to-green-100",
                     border: "border-green-300",
                     text: "text-green-900",
                     badge: "bg-green-200 text-green-900 border-green-400",
-                    icon: "text-green-600",
+                    icon: "text-success",
                   },
                 };
 
@@ -391,7 +389,7 @@ export function MarketInfo() {
                         <div className="pt-2">
                           <Badge
                             variant="outline"
-                            className={cn("text-xs font-semibold w-full justify-center", style.badge)}
+                            className={cn("text-sm font-semibold w-full justify-center", style.badge)}
                           >
                             {demand.demandLevel.toUpperCase()} DEMAND
                           </Badge>
@@ -585,7 +583,7 @@ export function MarketInfo() {
                             ? "bg-green-100 text-green-800 border-green-300"
                             : price.grade === "B"
                             ? "bg-yellow-100 text-yellow-800 border-yellow-300"
-                            : "bg-orange-100 text-orange-800 border-orange-300"
+                            : "bg-orange-100 text-primary border-orange-300"
                         }
                       >
                         {price.grade}
@@ -595,7 +593,7 @@ export function MarketInfo() {
                       <span>📍</span>
                       {price.location}
                       {price.listingCount !== undefined && price.listingCount > 0 && (
-                        <span className="ml-2 text-xs">
+                        <span className="ml-2 text-sm">
                           ({price.listingCount} {price.listingCount === 1 ? "listing" : "listings"})
                         </span>
                       )}
@@ -607,14 +605,14 @@ export function MarketInfo() {
                         <p className="text-3xl font-bold">KES {price.currentPrice.toFixed(2)}/kg</p>
                         <div className="flex items-center gap-2 mt-2">
                           {price.change >= 0 ? (
-                            <IconTrendingUp className="h-4 w-4 text-green-600" />
+                            <IconTrendingUp className="h-4 w-4 text-success" />
                           ) : (
-                            <IconTrendingDown className="h-4 w-4 text-red-600" />
+                            <IconTrendingDown className="h-4 w-4 text-destructive" />
                           )}
                           <span
                             className={cn(
                               "text-sm font-medium",
-                              price.change >= 0 ? "text-green-600" : "text-red-600"
+                              price.change >= 0 ? "text-success" : "text-destructive"
                             )}
                           >
                             {price.change >= 0 ? "+" : ""}
@@ -630,7 +628,7 @@ export function MarketInfo() {
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">Last Updated</span>
-                          <span className="text-xs">{formatDate(price.lastUpdated)}</span>
+                          <span className="text-sm">{formatDate(price.lastUpdated)}</span>
                         </div>
                       </div>
                     </div>
@@ -732,7 +730,7 @@ export function MarketInfo() {
                 {marketInsights.qualityPremium > 0 && (
                   <div className="p-3 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200">
                     <p className="text-sm font-medium mb-1">Quality Premium</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Grade A commands {marketInsights.qualityPremium}% premium over Grade B
                       {marketInsights.avgGradeA > 0 && marketInsights.avgGradeB > 0 && (
                         <span className="block mt-1">
@@ -745,7 +743,7 @@ export function MarketInfo() {
                 {marketInsights.highestDemand && (
                   <div className="p-3 bg-gradient-to-r from-orange-50 to-red-50 rounded-lg border border-orange-200">
                     <p className="text-sm font-medium mb-1">Highest Demand Opportunity</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {marketInsights.highestDemand.variety} Grade {marketInsights.highestDemand.grade}
                       <span className="block mt-1">
                         {marketInsights.highestDemand.buyerCount} buyers seeking{" "}
@@ -757,7 +755,7 @@ export function MarketInfo() {
                 {marketPrices.length > 0 && (
                   <div className="p-3 bg-muted rounded-lg">
                     <p className="text-sm font-medium mb-1">Market Coverage</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {marketPrices.length} price points across {availableLocations.length} locations
                       {availableVarieties.length > 0 && (
                         <span> and {availableVarieties.length} varieties</span>

@@ -131,11 +131,11 @@ export function SourcingRequests() {
   const getProductIcon = (type: SourcingRequest["productType"]) => {
     switch (type) {
       case "fresh_roots":
-        return <IconCarrot className="h-5 w-5 text-orange-600" />;
+        return <IconCarrot className="h-5 w-5 text-primary" />;
       case "process_grade":
-        return <IconPackage className="h-5 w-5 text-blue-600" />;
+        return <IconPackage className="h-5 w-5 text-info" />;
       case "planting_vines":
-        return <IconSeeding className="h-5 w-5 text-green-600" />;
+        return <IconSeeding className="h-5 w-5 text-success" />;
       default:
         return null;
     }
@@ -158,25 +158,25 @@ export function SourcingRequests() {
     switch (status) {
       case "open":
         return (
-          <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-100 text-[10px] font-medium px-2 py-1">
+          <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-100 text-sm font-medium px-2 py-1">
             Open
           </Badge>
         );
       case "urgent":
         return (
-          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-100 text-[10px] font-medium px-2 py-1">
+          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-100 text-sm font-medium px-2 py-1">
             Urgent
           </Badge>
         );
       case "draft":
         return (
-          <Badge variant="outline" className="bg-stone-50 text-stone-700 border-stone-100 text-[10px] font-medium px-2 py-1">
+          <Badge variant="outline" className="bg-stone-50 text-stone-700 border-stone-100 text-sm font-medium px-2 py-1">
             Draft
           </Badge>
         );
       case "closed":
         return (
-          <Badge variant="outline" className="bg-stone-50 text-stone-700 border-stone-100 text-[10px] font-medium px-2 py-1">
+          <Badge variant="outline" className="bg-stone-50 text-stone-700 border-stone-100 text-sm font-medium px-2 py-1">
             Closed
           </Badge>
         );
@@ -190,26 +190,26 @@ export function SourcingRequests() {
     switch (status.toLowerCase()) {
       case "accepted":
         return (
-          <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-100 text-[10px] font-medium px-2 py-1">
+          <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-100 text-sm font-medium px-2 py-1">
             Accepted
           </Badge>
         );
       case "rejected":
         return (
-          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-100 text-[10px] font-medium px-2 py-1">
+          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-100 text-sm font-medium px-2 py-1">
             Rejected
           </Badge>
         );
       case "converted":
         return (
-          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-medium px-2 py-1">
+          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 text-sm font-medium px-2 py-1">
             Converted
           </Badge>
         );
       case "pending":
       default:
         return (
-          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-100 text-[10px] font-medium px-2 py-1">
+          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-100 text-sm font-medium px-2 py-1">
             Pending
           </Badge>
         );
@@ -224,9 +224,9 @@ export function SourcingRequests() {
       return "bg-green-500";
     }
     if (percentage >= 50) {
-      return "bg-orange-500";
+      return "bg-primary";
     }
-    return "bg-orange-500";
+    return "bg-primary";
   };
 
   const formatQuantity = (value: number | undefined | null, unit?: string) => {
@@ -641,7 +641,7 @@ export function SourcingRequests() {
         case "B":
           return "bg-yellow-100 text-yellow-700";
         case "C":
-          return "bg-orange-100 text-orange-700";
+          return "bg-orange-100 text-primary";
         default:
           return "bg-stone-100 text-stone-700";
       }
@@ -655,8 +655,9 @@ export function SourcingRequests() {
             <Button
               variant="ghost"
               size="icon"
+              aria-label="Back"
               onClick={handleBackToList}
-              className="p-2 hover:bg-stone-100 rounded-full text-stone-500"
+              className="p-2 hover:bg-stone-100 rounded-full text-muted-foreground"
             >
               <IconArrowLeft className="h-5 w-5" />
             </Button>
@@ -665,16 +666,16 @@ export function SourcingRequests() {
                 <h1 className="text-2xl font-bold tracking-tight text-stone-900">{selectedSourcingRequest.title}</h1>
                 {getStatusBadge(selectedSourcingRequest.status)}
                 {selectedSourcingRequest.isRecurring && (
-                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-medium px-2 py-1 flex items-center gap-1">
+                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 text-sm font-medium px-2 py-1 flex items-center gap-1">
                     <IconRepeat className="h-3 w-3" />
                     Recurring
                   </Badge>
                 )}
               </div>
-              <p className="text-stone-500 text-sm mt-0.5 font-mono">
+              <p className="text-muted-foreground text-sm mt-0.5 font-mono">
                 {selectedSourcingRequest.requestId} • Created {formatRelativeTime(selectedSourcingRequest.createdAt)}
                 {selectedSourcingRequest.isRecurring && selectedSourcingRequest.recurringFrequency && (
-                  <span className="ml-2 text-stone-400">
+                  <span className="ml-2 text-muted-foreground">
                     • {selectedSourcingRequest.recurringFrequency.charAt(0).toUpperCase() + selectedSourcingRequest.recurringFrequency.slice(1)}
                   </span>
                 )}
@@ -687,7 +688,7 @@ export function SourcingRequests() {
                 onClick={() => handlePublishDraft(selectedSourcingRequest.id)}
                 disabled={publishingRequestId === selectedSourcingRequest.id || isLoading}
                 size="sm"
-                className="px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white"
+                className="px-3 py-2 bg-primary hover:bg-primary-hover text-white"
               >
                 {publishingRequestId === selectedSourcingRequest.id ? (
                   <>
@@ -713,7 +714,7 @@ export function SourcingRequests() {
             <Button
               variant="outline"
               size="sm"
-              className="px-3 py-2 bg-white border-red-200 text-red-600 hover:bg-red-50"
+              className="px-3 py-2 bg-white border-red-200 text-destructive hover:bg-red-50"
               onClick={() => setCloseConfirmDialogOpen(true)}
               disabled={selectedSourcingRequest.status === "closed" || selectedSourcingRequest.status === "fulfilled"}
             >
@@ -727,14 +728,14 @@ export function SourcingRequests() {
           {/* Fulfillment Status */}
           <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
             <CardContent className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                 Fulfillment Status
               </p>
               <div className="flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-stone-900">
                   {formatQuantity(selectedSourcingRequest.fulfilled, selectedSourcingRequest.unit).split(" ")[0]}
                 </span>
-                <span className="text-sm text-stone-500">
+                <span className="text-sm text-muted-foreground">
                   / {formatQuantity(selectedSourcingRequest.total, selectedSourcingRequest.unit)}
                 </span>
               </div>
@@ -750,18 +751,18 @@ export function SourcingRequests() {
           {/* Offers Received */}
           <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
             <CardContent className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                 Offers Received
               </p>
               <div className="flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-stone-900">{supplierOffers.length}</span>
-                <span className="text-sm text-stone-500">suppliers</span>
+                <span className="text-sm text-muted-foreground">suppliers</span>
               </div>
               <div className="flex -space-x-2 mt-3">
                 {supplierOffers.slice(0, 2).map((offer) => (
                   <div
                     key={offer.id}
-                    className="w-6 h-6 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center text-[10px] font-bold text-stone-600"
+                    className="w-6 h-6 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center text-sm font-bold text-stone-600"
                   >
                     {offer.supplierName
                       .split(" ")
@@ -772,7 +773,7 @@ export function SourcingRequests() {
                   </div>
                 ))}
                 {supplierOffers.length > 2 && (
-                  <div className="w-6 h-6 rounded-full bg-stone-400 border-2 border-white flex items-center justify-center text-[10px] font-bold text-white">
+                  <div className="w-6 h-6 rounded-full bg-stone-400 border-2 border-white flex items-center justify-center text-sm font-bold text-white">
                     +{supplierOffers.length - 2}
                   </div>
                 )}
@@ -783,17 +784,17 @@ export function SourcingRequests() {
           {/* Avg Offer Price */}
           <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
             <CardContent className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                 Avg Offer Price
               </p>
               <div className="flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-stone-900">
                   {supplierOffers.length > 0 ? `KES ${avgOfferPrice.toFixed(2)}` : "—"}
                 </span>
-                {supplierOffers.length > 0 && <span className="text-sm text-stone-500">/ kg</span>}
+                {supplierOffers.length > 0 && <span className="text-sm text-muted-foreground">/ kg</span>}
               </div>
               {supplierOffers.length > 0 && (
-                <p className="text-xs text-emerald-600 mt-2">Within budget range</p>
+                <p className="text-sm text-success mt-2">Within budget range</p>
               )}
             </CardContent>
           </Card>
@@ -806,7 +807,7 @@ export function SourcingRequests() {
             <Button
               variant="ghost"
               size="sm"
-              className="text-sm text-orange-600 font-medium hover:text-orange-700"
+              className="text-sm text-primary font-medium hover:text-primary-hover"
             >
               <IconDownload className="h-4 w-4 mr-2" />
               Download CSV
@@ -814,7 +815,7 @@ export function SourcingRequests() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-stone-50 text-stone-500 font-medium">
+              <thead className="bg-stone-50 text-muted-foreground font-medium">
                 <tr>
                   <th className="px-6 py-3">Supplier</th>
                   <th className="px-6 py-3">Quantity</th>
@@ -827,7 +828,7 @@ export function SourcingRequests() {
               <tbody className="divide-y divide-stone-100">
                 {supplierOffers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-stone-500 text-sm">
+                    <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground text-sm">
                       No supplier offers yet
                     </td>
                   </tr>
@@ -837,12 +838,12 @@ export function SourcingRequests() {
                       <td className="px-6 py-4">
                         <div className="font-medium text-stone-900">{offer.supplierName}</div>
                         {offer.rating != null ? (
-                          <div className="text-xs text-stone-500 flex items-center gap-1">
+                          <div className="text-sm text-muted-foreground flex items-center gap-1">
                             <IconStar className="h-3 w-3 fill-yellow-400 text-yellow-400" />
                             {offer.rating} Rating
                           </div>
                         ) : offer.isNewSupplier ? (
-                          <div className="text-xs text-stone-500">New Supplier</div>
+                          <div className="text-sm text-muted-foreground">New Supplier</div>
                         ) : null}
                       </td>
                       <td className="px-6 py-4">{formatQuantity(offer.quantity, offer.quantityUnit)}</td>
@@ -850,7 +851,7 @@ export function SourcingRequests() {
                       <td className="px-6 py-4">
                         <Badge
                           variant="outline"
-                          className={`px-2 py-1 rounded text-xs font-bold ${getGradeColor(offer.grade)} border-0`}
+                          className={`px-2 py-1 rounded text-sm font-bold ${getGradeColor(offer.grade)} border-0`}
                         >
                           {offer.grade}
                         </Badge>
@@ -863,7 +864,7 @@ export function SourcingRequests() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleReviewOffer(offer)}
-                          className="text-stone-500 hover:text-orange-600 font-medium text-xs border-stone-200 rounded px-3 py-1.5 bg-white hover:bg-orange-50"
+                          className="text-muted-foreground hover:text-primary-hover font-medium text-sm border-stone-200 rounded px-3 py-1.5 bg-white hover:bg-orange-50"
                         >
                           Review
                         </Button>
@@ -900,12 +901,12 @@ export function SourcingRequests() {
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-stone-900 text-sm sm:text-base truncate">{selectedOffer.supplierName}</h3>
                         {selectedOffer.rating ? (
-                          <div className="flex items-center gap-1 text-xs sm:text-sm text-stone-600">
+                          <div className="flex items-center gap-1 text-sm text-stone-600">
                             <IconStar className="h-3 w-3 sm:h-4 sm:w-4 fill-yellow-400 text-yellow-400" />
                             <span>{selectedOffer.rating} Rating</span>
                           </div>
                         ) : selectedOffer.isNewSupplier ? (
-                          <span className="text-xs sm:text-sm text-stone-500">New Supplier</span>
+                          <span className="text-sm text-muted-foreground">New Supplier</span>
                         ) : null}
                       </div>
                     </div>
@@ -916,9 +917,9 @@ export function SourcingRequests() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <Card>
                     <CardContent className="p-3 sm:p-4 space-y-2">
-                      <div className="flex items-center gap-2 text-stone-500">
+                      <div className="flex items-center gap-2 text-muted-foreground">
                         <IconPackage className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                        <span className="text-xs font-semibold uppercase tracking-wider">Quantity</span>
+                        <span className="text-sm font-semibold uppercase tracking-wider">Quantity</span>
                       </div>
                       <p className="text-base sm:text-lg font-bold text-stone-900">
                         {formatQuantity(selectedOffer.quantity, selectedOffer.quantityUnit)}
@@ -928,9 +929,9 @@ export function SourcingRequests() {
 
                   <Card>
                     <CardContent className="p-3 sm:p-4 space-y-2">
-                      <div className="flex items-center gap-2 text-stone-500">
+                      <div className="flex items-center gap-2 text-muted-foreground">
                         <IconCurrency className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                        <span className="text-xs font-semibold uppercase tracking-wider">Price/Kg</span>
+                        <span className="text-sm font-semibold uppercase tracking-wider">Price/Kg</span>
                       </div>
                       <p className="text-base sm:text-lg font-bold text-stone-900">KES {selectedOffer.pricePerKg.toFixed(2)}</p>
                     </CardContent>
@@ -938,12 +939,12 @@ export function SourcingRequests() {
 
                   <Card>
                     <CardContent className="p-3 sm:p-4 space-y-2">
-                      <div className="flex items-center gap-2 text-stone-500">
-                        <span className="text-xs font-semibold uppercase tracking-wider">Quality Grade</span>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <span className="text-sm font-semibold uppercase tracking-wider">Quality Grade</span>
                       </div>
                       <Badge
                         variant="outline"
-                        className={`px-2 py-1 sm:px-3 sm:py-1.5 rounded text-xs sm:text-sm font-bold ${getGradeColor(selectedOffer.grade)} border-0`}
+                        className={`px-2 py-1 sm:px-3 sm:py-1.5 rounded text-sm font-bold ${getGradeColor(selectedOffer.grade)} border-0`}
                       >
                         Grade {selectedOffer.grade}
                       </Badge>
@@ -952,8 +953,8 @@ export function SourcingRequests() {
 
                   <Card>
                     <CardContent className="p-3 sm:p-4 space-y-2">
-                      <div className="flex items-center gap-2 text-stone-500">
-                        <span className="text-xs font-semibold uppercase tracking-wider">Total Amount</span>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <span className="text-sm font-semibold uppercase tracking-wider">Total Amount</span>
                       </div>
                       <p className="text-base sm:text-lg font-bold text-stone-900 break-words">
                         KES {(() => {
@@ -974,12 +975,12 @@ export function SourcingRequests() {
 
                 {/* Additional Info */}
                 <div className="space-y-2">
-                  <Label className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  <Label className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     Additional Information
                   </Label>
                   <Card className="bg-stone-50 border-stone-200">
                     <CardContent className="p-3 sm:p-4">
-                      <p className="text-xs sm:text-sm text-stone-600">
+                      <p className="text-sm text-stone-600">
                         This offer meets the quality requirements and is within the specified price range.
                       </p>
                     </CardContent>
@@ -989,17 +990,17 @@ export function SourcingRequests() {
                 {/* Batch Traceability */}
                 {selectedOffer.batchId && (
                   <div className="space-y-2">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                    <Label className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                       Batch Traceability
                     </Label>
                     <Card className="bg-stone-50 border-stone-200">
                       <CardContent className="p-3 sm:p-4">
                         <div className="flex items-center justify-between">
                           <div>
-                            <p className="text-xs text-stone-500 mb-1">Batch ID</p>
+                            <p className="text-sm text-muted-foreground mb-1">Batch ID</p>
                             <p className="text-sm font-mono font-semibold text-stone-900">{selectedOffer.batchId}</p>
                             {selectedOffer.qrCode && (
-                              <p className="text-xs text-stone-500 mt-1">QR: {selectedOffer.qrCode}</p>
+                              <p className="text-sm text-muted-foreground mt-1">QR: {selectedOffer.qrCode}</p>
                             )}
                           </div>
                           <Button
@@ -1009,7 +1010,7 @@ export function SourcingRequests() {
                               setSelectedBatchId(selectedOffer.batchId);
                               setTraceabilityDialogOpen(true);
                             }}
-                            className="text-xs font-medium"
+                            className="text-sm font-medium"
                           >
                             <IconQrcode className="h-3.5 w-3.5 mr-2" />
                             View History
@@ -1035,7 +1036,7 @@ export function SourcingRequests() {
                       disabled={isAcceptingOffer || isRejected || isAccepted}
                       className={`w-full sm:w-auto ${
                         isRejected || isAccepted 
-                          ? 'bg-stone-100 text-stone-400 cursor-not-allowed border-stone-200' 
+                          ? 'bg-stone-100 text-muted-foreground cursor-not-allowed border-stone-200' 
                           : ''
                       }`}
                     >
@@ -1048,7 +1049,7 @@ export function SourcingRequests() {
                       className={`w-full sm:w-auto ${
                         isAccepted || isRejected
                           ? 'bg-stone-400 text-white cursor-not-allowed' 
-                          : 'bg-orange-500 hover:bg-orange-600 text-white'
+                          : 'bg-primary hover:bg-primary-hover text-white'
                       }`}
                     >
                       {isAcceptingOffer ? (
@@ -1088,7 +1089,7 @@ export function SourcingRequests() {
             </DialogHeader>
             {selectedSourcingRequest && (() => {
               const isPublishedRequest = selectedSourcingRequest.status === "open" || selectedSourcingRequest.status === "urgent";
-              const disabledClassName = isPublishedRequest ? "bg-stone-50 text-stone-400 cursor-not-allowed border-stone-200" : "";
+              const disabledClassName = isPublishedRequest ? "bg-stone-50 text-muted-foreground cursor-not-allowed border-stone-200" : "";
               
               return (
                 <>
@@ -1096,7 +1097,7 @@ export function SourcingRequests() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Product Type */}
                     <div className="space-y-2">
-                      <Label htmlFor="edit-productType" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                      <Label htmlFor="edit-productType" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                         Product Type
                       </Label>
                       <Select
@@ -1127,7 +1128,7 @@ export function SourcingRequests() {
 
                     {/* Variety */}
                     <div className="space-y-2">
-                      <Label htmlFor="edit-variety" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                      <Label htmlFor="edit-variety" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                         Variety
                       </Label>
                       <Select
@@ -1153,7 +1154,7 @@ export function SourcingRequests() {
 
                     {/* Required Quantity */}
                     <div className="space-y-2">
-                      <Label htmlFor="edit-quantity" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                      <Label htmlFor="edit-quantity" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                         Required Quantity
                       </Label>
                       <div className="flex gap-2">
@@ -1187,7 +1188,7 @@ export function SourcingRequests() {
 
                     {/* Quality Grade */}
                     <div className="space-y-2">
-                      <Label htmlFor="edit-qualityGrade" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                      <Label htmlFor="edit-qualityGrade" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                         Quality Grade
                       </Label>
                       <Select
@@ -1213,7 +1214,7 @@ export function SourcingRequests() {
 
                     {/* Target Price */}
                     <div className="space-y-2">
-                      <Label className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                      <Label className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                         Target Price (KES/unit)
                       </Label>
                       <div className="flex items-center gap-2">
@@ -1225,7 +1226,7 @@ export function SourcingRequests() {
                           disabled={isPublishedRequest}
                           className={`rounded-lg border text-sm py-2.5 h-auto focus:ring-2 focus:ring-orange-500 focus:border-orange-500 ${isPublishedRequest ? disabledClassName : "border-stone-200"}`}
                         />
-                        <span className="text-stone-400">-</span>
+                        <span className="text-muted-foreground">-</span>
                         <Input
                           type="number"
                           placeholder="Max"
@@ -1239,7 +1240,7 @@ export function SourcingRequests() {
 
                     {/* Deadline */}
                     <div className="space-y-2">
-                      <Label htmlFor="edit-deadline" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                      <Label htmlFor="edit-deadline" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                         Deadline
                       </Label>
                       <Input
@@ -1253,7 +1254,7 @@ export function SourcingRequests() {
 
                     {/* Delivery Location */}
                     <div className="space-y-2">
-                      <Label htmlFor="edit-deliveryLocation" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                      <Label htmlFor="edit-deliveryLocation" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                         Delivery Location
                       </Label>
                       <Input
@@ -1269,7 +1270,7 @@ export function SourcingRequests() {
 
                   {/* Additional Requirements */}
                   <div className="space-y-2">
-                    <Label htmlFor="edit-additionalRequirements" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                    <Label htmlFor="edit-additionalRequirements" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                       Additional Requirements
                     </Label>
                     <Textarea
@@ -1289,7 +1290,7 @@ export function SourcingRequests() {
                     id="edit-isRecurring"
                     checked={formData.isRecurring}
                     onChange={(e) => setFormData({ ...formData, isRecurring: e.target.checked })}
-                    className="w-4 h-4 rounded border-stone-300 text-orange-600 focus:ring-orange-500 focus:ring-2"
+                    className="w-4 h-4 rounded border-stone-300 text-primary focus:ring-orange-500 focus:ring-2"
                   />
                   <Label htmlFor="edit-isRecurring" className="text-sm font-semibold text-stone-900 cursor-pointer">
                     Make this a recurring order
@@ -1299,7 +1300,7 @@ export function SourcingRequests() {
                 {formData.isRecurring && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-6">
                     <div className="space-y-2">
-                      <Label htmlFor="edit-recurringFrequency" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                      <Label htmlFor="edit-recurringFrequency" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                         Frequency
                       </Label>
                       <Select
@@ -1325,7 +1326,7 @@ export function SourcingRequests() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="edit-recurringEndDate" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                      <Label htmlFor="edit-recurringEndDate" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                         End Date (Optional)
                       </Label>
                       <Input
@@ -1389,7 +1390,7 @@ export function SourcingRequests() {
               <Button
                 onClick={handleCloseRequest}
                 disabled={isClosingRequest}
-                className="bg-red-600 hover:bg-red-700 text-white"
+                className="bg-destructive hover:bg-red-700 text-white"
               >
                 {isClosingRequest ? (
                   <>
@@ -1426,9 +1427,9 @@ export function SourcingRequests() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-stone-900">Create Sourcing Request</h1>
-            <p className="text-stone-500 mt-1 text-sm">Define your requirements to receive offers from suppliers.</p>
+            <p className="text-muted-foreground mt-1 text-sm">Define your requirements to receive offers from suppliers.</p>
           </div>
-          <Button variant="ghost" onClick={handleCancel} className="text-stone-500 hover:text-stone-700">
+          <Button variant="ghost" onClick={handleCancel} className="text-muted-foreground hover:text-stone-700">
             <IconX className="h-4 w-4 mr-2" />
             Cancel
           </Button>
@@ -1441,7 +1442,7 @@ export function SourcingRequests() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Product Type */}
                 <div className="space-y-2">
-                  <Label htmlFor="productType" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                  <Label htmlFor="productType" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                     Product Type
                   </Label>
                   <Select
@@ -1471,7 +1472,7 @@ export function SourcingRequests() {
 
                 {/* Variety */}
                 <div className="space-y-2">
-                  <Label htmlFor="variety" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                  <Label htmlFor="variety" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                     Variety
                   </Label>
                   <Select
@@ -1496,7 +1497,7 @@ export function SourcingRequests() {
 
                 {/* Required Quantity */}
                 <div className="space-y-2">
-                  <Label htmlFor="quantity" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                  <Label htmlFor="quantity" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                     Required Quantity
                   </Label>
                   <div className="flex gap-2">
@@ -1528,7 +1529,7 @@ export function SourcingRequests() {
 
                 {/* Quality Grade */}
                 <div className="space-y-2">
-                  <Label htmlFor="qualityGrade" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                  <Label htmlFor="qualityGrade" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                     Quality Grade
                   </Label>
                   <Select
@@ -1553,7 +1554,7 @@ export function SourcingRequests() {
 
                 {/* Target Price */}
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                  <Label className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                     Target Price (KES/unit)
                   </Label>
                   <div className="flex items-center gap-2">
@@ -1564,7 +1565,7 @@ export function SourcingRequests() {
                       onChange={(e) => setFormData({ ...formData, priceMin: e.target.value })}
                       className="rounded-lg border border-stone-200 text-sm py-2.5 h-auto focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                     />
-                    <span className="text-stone-400">-</span>
+                    <span className="text-muted-foreground">-</span>
                     <Input
                       type="number"
                       placeholder="Max"
@@ -1577,7 +1578,7 @@ export function SourcingRequests() {
 
                 {/* Deadline */}
                 <div className="space-y-2">
-                  <Label htmlFor="deadline" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                  <Label htmlFor="deadline" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                     Deadline
                   </Label>
                   <Input
@@ -1591,7 +1592,7 @@ export function SourcingRequests() {
 
                 {/* Delivery Location */}
                 <div className="space-y-2">
-                  <Label htmlFor="deliveryLocation" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                  <Label htmlFor="deliveryLocation" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                     Delivery Location
                   </Label>
                   <Input
@@ -1607,7 +1608,7 @@ export function SourcingRequests() {
 
               {/* Additional Requirements */}
               <div className="space-y-2">
-                <Label htmlFor="additionalRequirements" className="text-xs font-bold text-stone-500 uppercase tracking-wider">
+                <Label htmlFor="additionalRequirements" className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
                   Additional Requirements
                 </Label>
                 <Textarea
@@ -1659,7 +1660,7 @@ export function SourcingRequests() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">Sourcing Requests</h1>
-          <p className="text-stone-500 mt-1 text-sm">Manage your open tenders and aggregate orders.</p>
+          <p className="text-muted-foreground mt-1 text-sm">Manage your open tenders and aggregate orders.</p>
         </div>
         <Button
           className="bg-stone-900 hover:bg-stone-800 text-white"
@@ -1676,8 +1677,8 @@ export function SourcingRequests() {
           onClick={() => setActiveTab("active")}
           className={`px-4 py-2 text-sm font-medium transition-colors ${
             activeTab === "active"
-              ? "text-orange-600 border-b-2 border-orange-500"
-              : "text-stone-500 hover:text-stone-700"
+              ? "text-primary border-b-2 border-orange-500"
+              : "text-muted-foreground hover:text-stone-700"
           }`}
         >
           Active ({activeCount})
@@ -1686,8 +1687,8 @@ export function SourcingRequests() {
           onClick={() => setActiveTab("drafts")}
           className={`px-4 py-2 text-sm font-medium transition-colors ${
             activeTab === "drafts"
-              ? "text-orange-600 border-b-2 border-orange-500"
-              : "text-stone-500 hover:text-stone-700"
+              ? "text-primary border-b-2 border-orange-500"
+              : "text-muted-foreground hover:text-stone-700"
           }`}
         >
           Drafts ({draftsCount})
@@ -1696,8 +1697,8 @@ export function SourcingRequests() {
           onClick={() => setActiveTab("completed")}
           className={`px-4 py-2 text-sm font-medium transition-colors ${
             activeTab === "completed"
-              ? "text-orange-600 border-b-2 border-orange-500"
-              : "text-stone-500 hover:text-stone-700"
+              ? "text-primary border-b-2 border-orange-500"
+              : "text-muted-foreground hover:text-stone-700"
           }`}
         >
           Completed ({completedCount})
@@ -1785,20 +1786,20 @@ export function SourcingRequests() {
                               <div className="flex items-center gap-2">
                                 <p className="font-medium text-stone-900 truncate">{request.title}</p>
                                 {request.isRecurring && (
-                                  <IconRepeat className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" title="Recurring Order" />
+                                  <IconRepeat className="h-3.5 w-3.5 text-info flex-shrink-0" title="Recurring Order" />
                                 )}
                               </div>
                               <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-xs text-stone-500 font-mono">{request.requestId}</span>
+                                <span className="text-sm text-muted-foreground font-mono">{request.requestId}</span>
                                 {request.isRecurring && request.recurringFrequency && (
-                                  <span className="text-xs text-blue-600">
+                                  <span className="text-sm text-info">
                                     {request.recurringFrequency.charAt(0).toUpperCase() + request.recurringFrequency.slice(1)}
                                   </span>
                                 )}
                               </div>
                               <div className="mt-1.5">
-                                <div className="flex justify-between text-xs mb-1">
-                                  <span className="text-stone-500">Fulfilled</span>
+                                <div className="flex justify-between text-sm mb-1">
+                                  <span className="text-muted-foreground">Fulfilled</span>
                                   <span className="font-medium text-stone-900">
                                     {formatQuantity(fulfilled, request.unit)} / {formatQuantity(total, request.unit)}
                                   </span>
@@ -1817,7 +1818,7 @@ export function SourcingRequests() {
                           <div className="text-sm">
                             <p className="font-medium">{formatQuantity(total, request.unit)}</p>
                             {fulfilled > 0 && (
-                              <p className="text-xs text-stone-500 mt-0.5">
+                              <p className="text-sm text-muted-foreground mt-0.5">
                                 {formatQuantity(fulfilled, request.unit)} fulfilled
                               </p>
                             )}
@@ -1826,7 +1827,7 @@ export function SourcingRequests() {
                         <TableCell>
                           <div className="text-sm">
                             <p className="font-medium">{formatPrice(request)}</p>
-                            <p className="text-xs text-stone-500 mt-0.5">
+                            <p className="text-sm text-muted-foreground mt-0.5">
                               per {request.priceUnit === "unit" ? "Unit" : "Kg"}
                             </p>
                           </div>
@@ -1834,7 +1835,7 @@ export function SourcingRequests() {
                         <TableCell>
                           <p
                             className={`text-sm font-medium ${
-                              request.isPastDue || request.status === "urgent" ? "text-red-600" : "text-stone-700"
+                              request.isPastDue || request.status === "urgent" ? "text-destructive" : "text-stone-700"
                             }`}
                           >
                             {formatDeadline(request.deadline)}
@@ -1842,24 +1843,24 @@ export function SourcingRequests() {
                         </TableCell>
                         <TableCell>
                           {request.status === "draft" ? (
-                            <span className="text-xs text-stone-400 italic">—</span>
+                            <span className="text-sm text-muted-foreground italic">—</span>
                           ) : supplierRefs.length > 0 ? (
                             <div className="flex items-center gap-2">
                               <div className="flex -space-x-2">
                                 {supplierRefs.slice(0, 3).map((supplier, idx) => (
                                   <div
                                     key={supplier.id || idx}
-                                    className={`w-6 h-6 rounded-full ${supplier.color} border-2 border-white flex items-center justify-center text-[10px] font-bold ${
+                                    className={`w-6 h-6 rounded-full ${supplier.color} border-2 border-white flex items-center justify-center text-sm font-bold ${
                                       supplier.initials.startsWith("+")
-                                        ? "text-stone-400 bg-stone-50"
+                                        ? "text-muted-foreground bg-stone-50"
                                         : supplier.color?.includes("blue")
-                                        ? "text-blue-600"
+                                        ? "text-info"
                                         : supplier.color?.includes("purple")
                                         ? "text-purple-600"
                                         : supplier.color?.includes("yellow")
-                                        ? "text-yellow-600"
+                                        ? "text-warning"
                                         : supplier.color?.includes("green")
-                                        ? "text-green-600"
+                                        ? "text-success"
                                         : "text-stone-600"
                                     }`}
                                   >
@@ -1867,19 +1868,19 @@ export function SourcingRequests() {
                                   </div>
                                 ))}
                                 {displayCount > 3 && (
-                                  <div className="w-6 h-6 rounded-full bg-stone-400 border-2 border-white flex items-center justify-center text-[10px] font-bold text-white">
+                                  <div className="w-6 h-6 rounded-full bg-stone-400 border-2 border-white flex items-center justify-center text-sm font-bold text-white">
                                     +{displayCount - 3}
                                   </div>
                                 )}
                               </div>
                               {displayCount > 3 && (
-                                <span className="text-xs text-stone-500">{displayCount}</span>
+                                <span className="text-sm text-muted-foreground">{displayCount}</span>
                               )}
                             </div>
                           ) : displayCount > 0 ? (
-                            <span className="text-xs text-stone-500">{displayCount} supplier{displayCount !== 1 ? "s" : ""}</span>
+                            <span className="text-sm text-muted-foreground">{displayCount} supplier{displayCount !== 1 ? "s" : ""}</span>
                           ) : (
-                            <span className="text-xs text-stone-400 italic">No suppliers yet</span>
+                            <span className="text-sm text-muted-foreground italic">No suppliers yet</span>
                           )}
                         </TableCell>
                         <TableCell>
@@ -1895,7 +1896,7 @@ export function SourcingRequests() {
                                 }}
                                 disabled={publishingRequestId === request.id || isLoading}
                                 size="sm"
-                                className="text-xs px-3 py-1.5 h-auto bg-orange-500 hover:bg-orange-600 text-white"
+                                className="text-sm px-3 py-1.5 h-auto bg-primary hover:bg-primary-hover text-white"
                               >
                                 {publishingRequestId === request.id ? (
                                   <>
@@ -1917,7 +1918,7 @@ export function SourcingRequests() {
                                 e.stopPropagation();
                                 handleManage(request);
                               }}
-                              className="text-xs"
+                              className="text-sm"
                             >
                               Manage
                               <IconArrowRight className="h-3 w-3 ml-1" />
@@ -1935,8 +1936,8 @@ export function SourcingRequests() {
       ) : (
         <Card className="bg-white border-stone-200">
           <CardContent className="p-12 text-center">
-            <p className="text-lg font-medium text-stone-500">No {activeTab} requests</p>
-            <p className="text-sm text-stone-400 mt-1">
+            <p className="text-lg font-medium text-muted-foreground">No {activeTab} requests</p>
+            <p className="text-sm text-muted-foreground mt-1">
               {activeTab === "active"
                 ? "Create a new sourcing request to get started"
                 : activeTab === "drafts"

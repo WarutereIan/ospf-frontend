@@ -297,7 +297,7 @@ export function ProfileSettingsPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <IconShieldCheck className="h-5 w-5 text-amber-600" />
+            <IconShieldCheck className="h-5 w-5 text-warning" />
             <CardTitle className="text-lg">Account Security</CardTitle>
           </div>
           <CardDescription>Phone and email changes require verification via a one-time code</CardDescription>
@@ -383,8 +383,8 @@ export function ProfileSettingsPage() {
               ) : (
                 <>
                   <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-lg p-3">
-                    <IconShieldCheck className="h-4 w-4 text-blue-600 mt-0.5 shrink-0" />
-                    <p className="text-xs text-blue-700">
+                    <IconShieldCheck className="h-4 w-4 text-info mt-0.5 shrink-0" />
+                    <p className="text-sm text-blue-700">
                       A 6-digit code has been sent via <strong>{otpChannel}</strong> to <strong>{otpMaskedTarget}</strong>.
                       Enter it below to confirm the change.
                     </p>
@@ -422,7 +422,7 @@ export function ProfileSettingsPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <IconCreditCard className="h-5 w-5 text-green-600" />
+                <IconCreditCard className="h-5 w-5 text-success" />
                 <CardTitle className="text-lg">Payment Details</CardTitle>
               </div>
               {!editingPayment ? (
@@ -442,9 +442,9 @@ export function ProfileSettingsPage() {
               <div className="space-y-4">
                 <div className="border rounded-lg p-4 space-y-3">
                   <div className="flex items-center gap-2">
-                    <IconDeviceMobile className="h-4 w-4 text-green-600" />
+                    <IconDeviceMobile className="h-4 w-4 text-success" />
                     <p className="text-sm font-semibold">M-PESA</p>
-                    <Badge variant="outline" className="text-xs">Recommended</Badge>
+                    <Badge variant="outline" className="text-sm">Recommended</Badge>
                   </div>
                   <div>
                     <Label htmlFor="mpesaNumber">M-PESA phone number</Label>
@@ -458,7 +458,7 @@ export function ProfileSettingsPage() {
                 </div>
                 <div className="border rounded-lg p-4 space-y-3">
                   <div className="flex items-center gap-2">
-                    <IconBuildingBank className="h-4 w-4 text-blue-600" />
+                    <IconBuildingBank className="h-4 w-4 text-info" />
                     <p className="text-sm font-semibold">Bank Transfer</p>
                   </div>
                   <div>
@@ -488,7 +488,7 @@ export function ProfileSettingsPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between py-2">
                   <div className="flex items-center gap-3">
-                    <IconDeviceMobile className="h-4 w-4 text-green-600" />
+                    <IconDeviceMobile className="h-4 w-4 text-success" />
                     <div>
                       <p className="text-sm font-medium">M-PESA</p>
                       <p className="text-sm text-muted-foreground">{profile.mpesaNumber || "Not configured"}</p>
@@ -499,7 +499,7 @@ export function ProfileSettingsPage() {
                 <div className="border-t" />
                 <div className="flex items-center justify-between py-2">
                   <div className="flex items-center gap-3">
-                    <IconBuildingBank className="h-4 w-4 text-blue-600" />
+                    <IconBuildingBank className="h-4 w-4 text-info" />
                     <div>
                       <p className="text-sm font-medium">Bank Transfer</p>
                       <p className="text-sm text-muted-foreground">

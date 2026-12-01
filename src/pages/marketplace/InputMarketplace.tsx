@@ -365,14 +365,14 @@ export default function InputMarketplace() {
                   return qty > (selectedInput?.stock || 0) ? "border-destructive" : "";
                 })()}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Available: {selectedInput?.stock} {selectedInput?.unit}s
               </p>
               {(() => {
                 const qty = parseInt(quantity || "0");
                 if (qty > (selectedInput?.stock || 0)) {
                   return (
-                    <p className="text-xs text-destructive font-medium">
+                    <p className="text-sm text-destructive font-medium">
                       Quantity exceeds available stock. Maximum: {selectedInput?.stock} {selectedInput?.unit}s
                     </p>
                   );
@@ -396,7 +396,7 @@ export default function InputMarketplace() {
                 </Label>
               </div>
               {needsTransport && (
-                <p className="text-xs text-muted-foreground pl-6">
+                <p className="text-sm text-muted-foreground pl-6">
                   A transport provider will deliver to your location
                 </p>
               )}
@@ -420,7 +420,7 @@ export default function InputMarketplace() {
                 <span>KES {calculateTotal().toFixed(2)}</span>
               </div>
               {needsTransport && (
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   The final transport fee is set by the platform when the order is placed.
                 </p>
               )}

@@ -23,7 +23,7 @@ import type { ProduceListing } from "@/types/marketplace";
 interface InitiateNegotiationButtonProps {
   listing: ProduceListing;
   variant?: "default" | "outline" | "ghost" | "secondary";
-  size?: "default" | "sm" | "lg" | "icon";
+  size?: "default" | "sm" | "lg";
   className?: string;
 }
 

@@ -22,7 +22,7 @@ import {
   IconTrendingUp,
   IconFileText,
 } from "@tabler/icons-react";
-import { StatCard } from "@/components/visualizations";
+import { StatCard } from "@/components/visualizations/StatCard";
 import { useInput } from "@/contexts/InputContext";
 import type { InputCustomer } from "@/types/input";
 
@@ -79,21 +79,21 @@ export default function InputCustomers() {
           label="Active Customers"
           value={(stats?.active ?? 0).toString()}
           description="Regular buyers"
-          icon={<IconTrendingUp className="h-5 w-5 text-green-600" />}
+          icon={<IconTrendingUp className="h-5 w-5 text-success" />}
           isLoading={isLoading}
         />
         <StatCard
           label="New Customers"
           value={(stats?.new ?? 0).toString()}
           description="This month"
-          icon={<IconUser className="h-5 w-5 text-blue-600" />}
+          icon={<IconUser className="h-5 w-5 text-info" />}
           isLoading={isLoading}
         />
         <StatCard
           label="Total Revenue"
           value={`KES ${stats?.totalRevenue ? (stats.totalRevenue / 1000).toFixed(0) : "0"}K`}
           description={`Avg: KES ${stats?.averageOrderValue ? stats.averageOrderValue.toFixed(0) : "0"}`}
-          icon={<IconCurrency className="h-5 w-5 text-green-600" />}
+          icon={<IconCurrency className="h-5 w-5 text-success" />}
           isLoading={isLoading}
         />
       </div>
@@ -152,7 +152,7 @@ export default function InputCustomers() {
                       <TableCell>
                         <div>
                           <div className="font-medium">{customer.farmerName}</div>
-                          <div className="text-xs text-muted-foreground flex items-center gap-1">
+                          <div className="text-sm text-muted-foreground flex items-center gap-1">
                             <IconPhone className="h-3 w-3" />
                             {customer.farmerPhone}
                           </div>

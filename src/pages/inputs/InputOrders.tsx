@@ -38,7 +38,7 @@ import {
   IconCalendar,
   IconFileText,
 } from "@tabler/icons-react";
-import { StatCard } from "@/components/visualizations";
+import { StatCard } from "@/components/visualizations/StatCard";
 import { useInput } from "@/contexts/InputContext";
 import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
@@ -206,21 +206,21 @@ export default function InputOrders() {
           label="Pending"
           value={stats.pending.toString()}
           description="Awaiting approval"
-          icon={<IconAlertCircle className="h-5 w-5 text-yellow-600" />}
+          icon={<IconAlertCircle className="h-5 w-5 text-warning" />}
           isLoading={isLoading}
         />
         <StatCard
           label="Processing"
           value={stats.processing.toString()}
           description="In progress"
-          icon={<IconLoader2 className="h-5 w-5 text-blue-600" />}
+          icon={<IconLoader2 className="h-5 w-5 text-info" />}
           isLoading={isLoading}
         />
         <StatCard
           label="Total Revenue"
           value={`KES ${(stats.totalRevenue / 1000).toFixed(0)}K`}
           description="From completed orders"
-          icon={<IconCurrency className="h-5 w-5 text-green-600" />}
+          icon={<IconCurrency className="h-5 w-5 text-success" />}
           isLoading={isLoading}
         />
       </div>
@@ -309,13 +309,13 @@ export default function InputOrders() {
                       <TableCell>
                         <div>
                           <div className="font-medium">{order.farmerName}</div>
-                          <div className="text-xs text-muted-foreground">{order.farmerLocation}</div>
+                          <div className="text-sm text-muted-foreground">{order.farmerLocation}</div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div>
                           <div className="font-medium">{order.inputName}</div>
-                          <div className="text-xs text-muted-foreground">{order.inputCategory}</div>
+                          <div className="text-sm text-muted-foreground">{order.inputCategory}</div>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -324,7 +324,7 @@ export default function InputOrders() {
                       <TableCell>
                         <div className="font-medium">KES {order.totalAmount.toLocaleString()}</div>
                         {order.transportFee > 0 && (
-                          <div className="text-xs text-muted-foreground">
+                          <div className="text-sm text-muted-foreground">
                             +KES {order.transportFee} transport
                           </div>
                         )}

@@ -14,7 +14,7 @@ import {
 } from "@tabler/icons-react";
 import { AchievementBadges } from "@/components/leaderboard/AchievementBadges";
 import { GrowthChart } from "@/components/leaderboard/GrowthChart";
-import { ProgressBar } from "@/components/visualizations";
+import { ProgressBar } from "@/components/visualizations/ProgressBar";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -289,7 +289,7 @@ export function PeerLeaderboard() {
         name: "First Sale",
         description: "Made your first sale",
         icon: IconTrophy,
-        color: "text-yellow-600",
+        color: "text-warning",
         bgColor: "bg-yellow-100",
         earned: true,
         earnedDate: new Date().toISOString(), // Would need actual first sale date from backend
@@ -305,7 +305,7 @@ export function PeerLeaderboard() {
         name: "100kg Milestone",
         description: "Sold 100kg of OFSP",
         icon: IconTrophy,
-        color: "text-blue-600",
+        color: "text-info",
         bgColor: "bg-blue-100",
         earned: true,
         earnedDate: new Date().toISOString(),
@@ -317,7 +317,7 @@ export function PeerLeaderboard() {
         name: "100kg Milestone",
         description: "Sold 100kg of OFSP",
         icon: IconTrophy,
-        color: "text-blue-600",
+        color: "text-info",
         bgColor: "bg-blue-100",
         earned: false,
         progress: Math.min(100, (totalSales / 100) * 100),
@@ -334,7 +334,7 @@ export function PeerLeaderboard() {
         name: "500kg Milestone",
         description: "Sold 500kg of OFSP",
         icon: IconTrophy,
-        color: "text-green-600",
+        color: "text-success",
         bgColor: "bg-green-100",
         earned: true,
         earnedDate: new Date().toISOString(),
@@ -346,7 +346,7 @@ export function PeerLeaderboard() {
         name: "500kg Milestone",
         description: "Sold 500kg of OFSP",
         icon: IconTrophy,
-        color: "text-green-600",
+        color: "text-success",
         bgColor: "bg-green-100",
         earned: false,
         progress: Math.min(100, (totalSales / 500) * 100),
@@ -399,7 +399,7 @@ export function PeerLeaderboard() {
   const getRankColor = (rank: number) => {
     if (rank === 1) return "bg-yellow-100 text-yellow-800 border-yellow-300";
     if (rank === 2) return "bg-gray-100 text-gray-800 border-gray-300";
-    if (rank === 3) return "bg-orange-100 text-orange-800 border-orange-300";
+    if (rank === 3) return "bg-orange-100 text-primary border-orange-300";
     return "bg-muted text-muted-foreground";
   };
 
@@ -470,12 +470,12 @@ export function PeerLeaderboard() {
             ) : userRank ? (
               <>
                 <div className="text-3xl font-bold">#{userRank}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Out of {totalFarmers} farmers
                 </p>
                 {percentile !== null && (
                   <div className="mt-4">
-                    <div className="flex justify-between text-xs mb-1">
+                    <div className="flex justify-between text-sm mb-1">
                       <span>Top {percentile}%</span>
                       <span>You are here</span>
                     </div>
@@ -509,14 +509,14 @@ export function PeerLeaderboard() {
                 <div className="text-3xl font-bold">
                   {growthPotential.growthPercent > 0 ? `+${growthPotential.growthPercent}%` : "Top 10!"}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {growthPotential.growthPercent > 0 
                     ? `To reach top 10 (KES ${growthPotential.top10MinRevenue.toLocaleString()})`
                     : "You're in the top 10!"
                   }
                 </p>
                 {growthPotential.revenueNeeded > 0 && (
-                  <p className="text-xs text-muted-foreground mt-2">
+                  <p className="text-sm text-muted-foreground mt-2">
                     You need KES {growthPotential.revenueNeeded.toLocaleString()} more revenue
                   </p>
                 )}
@@ -540,10 +540,10 @@ export function PeerLeaderboard() {
             ) : subCountyRank && totalSubCountyFarmers ? (
               <>
                 <div className="text-3xl font-bold">#{subCountyRank}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {userSubCounty ? `In ${userSubCounty}` : "In your sub-county"}
                 </p>
-                <p className="text-xs text-muted-foreground mt-2">
+                <p className="text-sm text-muted-foreground mt-2">
                   Out of {totalSubCountyFarmers} farmers in your sub-county
                 </p>
               </>
@@ -639,21 +639,21 @@ export function PeerLeaderboard() {
 
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
                         <div>
-                          <p className="text-xs text-muted-foreground">Revenue</p>
+                          <p className="text-sm text-muted-foreground">Revenue</p>
                           <p className="font-semibold">
                             KES {(entry.totalRevenue || 0).toLocaleString()}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Sales</p>
+                          <p className="text-sm text-muted-foreground">Sales</p>
                           <p className="font-semibold">{entry.totalSales || 0} kg</p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Orders</p>
+                          <p className="text-sm text-muted-foreground">Orders</p>
                           <p className="font-semibold">{entry.orderCount || 0}</p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Rating</p>
+                          <p className="text-sm text-muted-foreground">Rating</p>
                           <p className="font-semibold">
                             {(entry.avgRating || 0).toFixed(1)} ⭐
                           </p>

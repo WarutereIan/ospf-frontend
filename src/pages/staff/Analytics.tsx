@@ -12,7 +12,7 @@ import {
   IconCurrency,
   IconDownload,
 } from "@tabler/icons-react";
-import { LineChart } from "@/components/visualizations";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import type { TimeRange } from "@/types/analytics";
 
@@ -113,13 +113,13 @@ export function Analytics() {
                 <div className="flex items-center gap-1 mt-1">
                   {data && data.growthRate.users > 0 ? (
                     <>
-                      <IconTrendingUp className="h-4 w-4 text-green-600" />
-                      <span className="text-xs text-green-600">+{data.growthRate.users}%</span>
+                      <IconTrendingUp className="h-4 w-4 text-success" />
+                      <span className="text-sm text-success">+{data.growthRate.users}%</span>
                     </>
                   ) : (
                     <>
-                      <IconTrendingDown className="h-4 w-4 text-red-600" />
-                      <span className="text-xs text-red-600">
+                      <IconTrendingDown className="h-4 w-4 text-destructive" />
+                      <span className="text-sm text-destructive">
                         {data ? data.growthRate.users : 0}%
                       </span>
                     </>
@@ -139,20 +139,20 @@ export function Analytics() {
                 <div className="flex items-center gap-1 mt-1">
                   {data && data.growthRate.orders > 0 ? (
                     <>
-                      <IconTrendingUp className="h-4 w-4 text-green-600" />
-                      <span className="text-xs text-green-600">+{data.growthRate.orders}%</span>
+                      <IconTrendingUp className="h-4 w-4 text-success" />
+                      <span className="text-sm text-success">+{data.growthRate.orders}%</span>
                     </>
                   ) : (
                     <>
-                      <IconTrendingDown className="h-4 w-4 text-red-600" />
-                      <span className="text-xs text-red-600">
+                      <IconTrendingDown className="h-4 w-4 text-destructive" />
+                      <span className="text-sm text-destructive">
                         {data ? data.growthRate.orders : 0}%
                       </span>
                     </>
                   )}
                 </div>
               </div>
-              <IconPackage className="h-8 w-8 text-blue-600" />
+              <IconPackage className="h-8 w-8 text-info" />
             </div>
           </CardContent>
         </Card>
@@ -167,20 +167,20 @@ export function Analytics() {
                 <div className="flex items-center gap-1 mt-1">
                   {data && data.growthRate.revenue > 0 ? (
                     <>
-                      <IconTrendingUp className="h-4 w-4 text-green-600" />
-                      <span className="text-xs text-green-600">+{data.growthRate.revenue}%</span>
+                      <IconTrendingUp className="h-4 w-4 text-success" />
+                      <span className="text-sm text-success">+{data.growthRate.revenue}%</span>
                     </>
                   ) : (
                     <>
-                      <IconTrendingDown className="h-4 w-4 text-red-600" />
-                      <span className="text-xs text-red-600">
+                      <IconTrendingDown className="h-4 w-4 text-destructive" />
+                      <span className="text-sm text-destructive">
                         {data ? data.growthRate.revenue : 0}%
                       </span>
                     </>
                   )}
                 </div>
               </div>
-              <IconCurrency className="h-8 w-8 text-green-600" />
+              <IconCurrency className="h-8 w-8 text-success" />
             </div>
           </CardContent>
         </Card>

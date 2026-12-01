@@ -11,6 +11,7 @@ import {
   IconRefresh,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
+import { formatMoney } from "@/lib/format";
 
 export type EscrowStatus =
   | "pending"
@@ -156,7 +157,7 @@ export function EscrowStatus({
             <CardDescription>Order #{orderId}</CardDescription>
           </div>
           {onRefresh && (
-            <Button variant="ghost" size="icon" onClick={onRefresh}>
+            <Button variant="ghost" size="icon" onClick={onRefresh} aria-label="Refresh">
               <IconRefresh className="h-4 w-4" />
             </Button>
           )}
@@ -177,18 +178,11 @@ export function EscrowStatus({
         </div>
 
         {/* Amount */}
+        {/* No platform fee is charged or shown (UX_API_CONTRACT §10). */}
         <div className="border-t pt-4">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-muted-foreground">Order Amount</span>
-            <span className="font-semibold">KES {amount.toLocaleString()}</span>
-          </div>
           <div className="flex justify-between items-center">
-            <span className="text-sm text-muted-foreground">Platform Fee (2%)</span>
-            <span className="font-semibold">KES {(amount * 0.02).toLocaleString()}</span>
-          </div>
-          <div className="flex justify-between items-center pt-2 border-t mt-2">
             <span className="font-semibold">Total Amount</span>
-            <span className="text-xl font-bold">KES {amount.toLocaleString()}</span>
+            <span className="text-xl font-bold tabular-nums">{formatMoney(amount)}</span>
           </div>
         </div>
 

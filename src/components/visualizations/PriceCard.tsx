@@ -64,7 +64,7 @@ export function PriceCard({
                     style={{ width: `${config.fillPercent}%` }}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground mt-1 text-right">
+                <p className="text-sm text-muted-foreground mt-1 text-right">
                   ({config.label})
                 </p>
               </div>

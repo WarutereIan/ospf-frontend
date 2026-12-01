@@ -202,8 +202,8 @@ export function PickupScheduleDetails() {
       <div className="max-w-7xl mx-auto space-y-8">
         <Card>
           <CardContent className="py-12 text-center">
-            <IconAlertCircle className="h-12 w-12 text-stone-400 mx-auto mb-4" />
-            <p className="text-lg font-medium text-stone-500">Schedule not found</p>
+            <IconAlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-muted-foreground">Schedule not found</p>
             <Button
               variant="outline"
               className="mt-4"
@@ -239,7 +239,7 @@ export function PickupScheduleDetails() {
           </Button>
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-stone-900">{schedule.route}</h1>
-            <p className="text-stone-500 mt-1">
+            <p className="text-muted-foreground mt-1">
               Schedule #{schedule.scheduleNumber || schedule.id.slice(0, 8)}
             </p>
           </div>
@@ -277,7 +277,7 @@ export function PickupScheduleDetails() {
       {/* Show warning if scheduled time has passed */}
       {hasScheduledTimePassed(schedule) && schedule.status !== "completed" && schedule.status !== "cancelled" && (
         <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
-          <div className="flex items-center gap-2 text-orange-800">
+          <div className="flex items-center gap-2 text-primary">
             <IconClock className="h-4 w-4" />
             <p className="text-sm font-medium">Scheduled time has passed - cancellation disabled</p>
           </div>
@@ -293,32 +293,32 @@ export function PickupScheduleDetails() {
           <CardContent className="space-y-4">
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm">
-                <IconMapPin className="h-4 w-4 text-stone-400" />
+                <IconMapPin className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="font-medium">{schedule.aggregationCenterName}</p>
-                  <p className="text-xs text-stone-500">Aggregation Center</p>
+                  <p className="text-sm text-muted-foreground">Aggregation Center</p>
                 </div>
               </div>
               <div className="flex items-center gap-2 text-sm">
-                <IconCalendar className="h-4 w-4 text-stone-400" />
+                <IconCalendar className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="font-medium">{formatDate(schedule.scheduledDate)}</p>
-                  <p className="text-xs text-stone-500">Scheduled Date</p>
+                  <p className="text-sm text-muted-foreground">Scheduled Date</p>
                 </div>
               </div>
               <div className="flex items-center gap-2 text-sm">
-                <IconClock className="h-4 w-4 text-stone-400" />
+                <IconClock className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="font-medium">{formatTime(schedule.scheduledTime)}</p>
-                  <p className="text-xs text-stone-500">Pickup Time</p>
+                  <p className="text-sm text-muted-foreground">Pickup Time</p>
                 </div>
               </div>
               {schedule.estimatedArrivalTime && (
                 <div className="flex items-center gap-2 text-sm">
-                  <IconTruck className="h-4 w-4 text-stone-400" />
+                  <IconTruck className="h-4 w-4 text-muted-foreground" />
                   <div>
                     <p className="font-medium">{formatTime(schedule.estimatedArrivalTime)}</p>
-                    <p className="text-xs text-stone-500">Estimated Arrival</p>
+                    <p className="text-sm text-muted-foreground">Estimated Arrival</p>
                   </div>
                 </div>
               )}
@@ -326,7 +326,7 @@ export function PickupScheduleDetails() {
 
             <div className="pt-4 border-t space-y-3">
               <div>
-                <p className="text-xs text-stone-500 mb-1">Capacity Utilization</p>
+                <p className="text-sm text-muted-foreground mb-1">Capacity Utilization</p>
                 <div className="flex items-center justify-between text-sm mb-1">
                   <span className="text-stone-600">
                     {schedule.usedCapacity.toLocaleString()} / {schedule.totalCapacity.toLocaleString()} kg
@@ -339,27 +339,27 @@ export function PickupScheduleDetails() {
                     style={{ width: `${utilization}%` }}
                   />
                 </div>
-                <p className="text-xs text-stone-500 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {schedule.availableCapacity.toLocaleString()} kg available
                 </p>
               </div>
 
               {schedule.vehicleType && (
                 <div>
-                  <p className="text-xs text-stone-500 mb-1">Vehicle</p>
+                  <p className="text-sm text-muted-foreground mb-1">Vehicle</p>
                   <p className="text-sm font-medium">{schedule.vehicleType}</p>
                 </div>
               )}
 
               {schedule.driverName && (
                 <div>
-                  <p className="text-xs text-stone-500 mb-1">Driver</p>
+                  <p className="text-sm text-muted-foreground mb-1">Driver</p>
                   <div className="flex items-center gap-2">
-                    <IconUser className="h-4 w-4 text-stone-400" />
+                    <IconUser className="h-4 w-4 text-muted-foreground" />
                     <div>
                       <p className="text-sm font-medium">{schedule.driverName}</p>
                       {schedule.driverPhone && (
-                        <p className="text-xs text-stone-500">{schedule.driverPhone}</p>
+                        <p className="text-sm text-muted-foreground">{schedule.driverPhone}</p>
                       )}
                     </div>
                   </div>
@@ -368,14 +368,14 @@ export function PickupScheduleDetails() {
 
               {schedule.pricePerKg && (
                 <div>
-                  <p className="text-xs text-stone-500 mb-1">Pricing</p>
+                  <p className="text-sm text-muted-foreground mb-1">Pricing</p>
                   <p className="text-sm font-medium">KES {schedule.pricePerKg.toFixed(2)} per kg</p>
                 </div>
               )}
 
               {schedule.fixedPrice && (
                 <div>
-                  <p className="text-xs text-stone-500 mb-1">Pricing</p>
+                  <p className="text-sm text-muted-foreground mb-1">Pricing</p>
                   <p className="text-sm font-medium">KES {schedule.fixedPrice.toFixed(2)} fixed</p>
                 </div>
               )}
@@ -383,24 +383,24 @@ export function PickupScheduleDetails() {
 
             {schedule.notes && (
               <div className="pt-4 border-t">
-                <p className="text-xs text-stone-500 mb-1">Notes</p>
+                <p className="text-sm text-muted-foreground mb-1">Notes</p>
                 <p className="text-sm text-stone-700">{schedule.notes}</p>
               </div>
             )}
 
             {schedule.pickupLocations && schedule.pickupLocations.length > 0 && (
               <div className="pt-4 border-t">
-                <p className="text-xs text-stone-500 mb-2">Pickup Locations</p>
+                <p className="text-sm text-muted-foreground mb-2">Pickup Locations</p>
                 <div className="space-y-2">
                   {schedule.pickupLocations
                     .sort((a, b) => (a.order || 0) - (b.order || 0))
                     .map((location, idx) => (
                       <div key={location.id || idx} className="flex items-start gap-2 text-sm">
-                        <span className="font-medium text-stone-400 w-6">{idx + 1}.</span>
+                        <span className="font-medium text-muted-foreground w-6">{idx + 1}.</span>
                         <div>
                           <p className="font-medium">{location.location}</p>
                           {(location.subCounty || location.ward) && (
-                            <p className="text-xs text-stone-500">
+                            <p className="text-sm text-muted-foreground">
                               {location.subCounty}
                               {location.ward && `, ${location.ward}`}
                             </p>
@@ -429,19 +429,19 @@ export function PickupScheduleDetails() {
               <>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-3 bg-blue-50 rounded-lg">
-                    <p className="text-xs text-blue-600 mb-1">Confirmed</p>
+                    <p className="text-sm text-info mb-1">Confirmed</p>
                     <p className="text-2xl font-bold text-blue-700">{confirmedBookings}</p>
                   </div>
                   <div className="p-3 bg-green-50 rounded-lg">
-                    <p className="text-xs text-green-600 mb-1">Picked Up</p>
+                    <p className="text-sm text-success mb-1">Picked Up</p>
                     <p className="text-2xl font-bold text-green-700">{pickedUpBookings}</p>
                   </div>
                   <div className="p-3 bg-red-50 rounded-lg">
-                    <p className="text-xs text-red-600 mb-1">Cancelled</p>
+                    <p className="text-sm text-destructive mb-1">Cancelled</p>
                     <p className="text-2xl font-bold text-red-700">{cancelledBookings}</p>
                   </div>
                   <div className="p-3 bg-stone-50 rounded-lg">
-                    <p className="text-xs text-stone-600 mb-1">Total Quantity</p>
+                    <p className="text-sm text-stone-600 mb-1">Total Quantity</p>
                     <p className="text-2xl font-bold text-stone-700">
                       {formatWeight(bookings.reduce((sum, b) => sum + b.quantity, 0))}
                     </p>
@@ -491,7 +491,7 @@ export function PickupScheduleDetails() {
                         <div>
                           <p className="text-sm font-medium">{booking.farmerName || "Farmer"}</p>
                           {booking.contactPhone && (
-                            <p className="text-xs text-stone-500 flex items-center gap-1">
+                            <p className="text-sm text-muted-foreground flex items-center gap-1">
                               <IconPhone className="h-3 w-3" />
                               {booking.contactPhone}
                             </p>
@@ -500,22 +500,22 @@ export function PickupScheduleDetails() {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm">
-                          <IconMapPin className="h-3.5 w-3.5 text-stone-400" />
+                          <IconMapPin className="h-3.5 w-3.5 text-muted-foreground" />
                           <span>{booking.location}</span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm">
-                          <IconPackage className="h-3.5 w-3.5 text-stone-400" />
+                          <IconPackage className="h-3.5 w-3.5 text-muted-foreground" />
                           <span className="font-medium">{formatWeight(booking.quantity)}</span>
                           {booking.variety && (
-                            <span className="text-xs text-stone-500">({booking.variety})</span>
+                            <span className="text-sm text-muted-foreground">({booking.variety})</span>
                           )}
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="space-y-1">
-                          <Badge variant="outline" className={cn("text-xs", getBookingStatusColor(booking.status))}>
+                          <Badge variant="outline" className={cn("text-sm", getBookingStatusColor(booking.status))}>
                             {booking.status === "picked_up" ? (
                               <span className="flex items-center gap-1">
                                 <IconCheck className="h-3 w-3" />
@@ -531,7 +531,7 @@ export function PickupScheduleDetails() {
                             )}
                           </Badge>
                           {booking.pickupConfirmed && (
-                            <p className="text-xs text-green-600 flex items-center gap-1">
+                            <p className="text-sm text-success flex items-center gap-1">
                               <IconCheck className="h-3 w-3" />
                               Confirmed
                             </p>
@@ -543,11 +543,11 @@ export function PickupScheduleDetails() {
                       </TableCell>
                       <TableCell>
                         {booking.batchId ? (
-                          <code className="text-xs bg-stone-100 px-2 py-1 rounded font-mono">
+                          <code className="text-sm bg-stone-100 px-2 py-1 rounded font-mono">
                             {booking.batchId.slice(0, 8)}...
                           </code>
                         ) : (
-                          <span className="text-xs text-stone-400">-</span>
+                          <span className="text-sm text-muted-foreground">-</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -557,9 +557,9 @@ export function PickupScheduleDetails() {
             </div>
           ) : (
             <div className="py-12 text-center">
-              <IconPackage className="h-12 w-12 text-stone-400 mx-auto mb-4" />
-              <p className="text-lg font-medium text-stone-500">No bookings yet</p>
-              <p className="text-sm text-stone-500 mt-1">Bookings will appear here once farmers book slots</p>
+              <IconPackage className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-lg font-medium text-muted-foreground">No bookings yet</p>
+              <p className="text-sm text-muted-foreground mt-1">Bookings will appear here once farmers book slots</p>
             </div>
           )}
         </CardContent>
@@ -583,18 +583,18 @@ export function PickupScheduleDetails() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <IconUser className="h-4 w-4 text-stone-400" />
+                    <IconUser className="h-4 w-4 text-muted-foreground" />
                     <div>
                       <p className="font-medium">{selectedBooking.farmerName || "Farmer"}</p>
-                      <p className="text-xs text-stone-500">Farmer Name</p>
+                      <p className="text-sm text-muted-foreground">Farmer Name</p>
                     </div>
                   </div>
                   {selectedBooking.contactPhone && (
                     <div className="flex items-center gap-2">
-                      <IconPhone className="h-4 w-4 text-stone-400" />
+                      <IconPhone className="h-4 w-4 text-muted-foreground" />
                       <div>
                         <p className="font-medium">{selectedBooking.contactPhone}</p>
-                        <p className="text-xs text-stone-500">Contact Phone</p>
+                        <p className="text-sm text-muted-foreground">Contact Phone</p>
                       </div>
                     </div>
                   )}
@@ -608,35 +608,35 @@ export function PickupScheduleDetails() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <IconMapPin className="h-4 w-4 text-stone-400" />
+                    <IconMapPin className="h-4 w-4 text-muted-foreground" />
                     <div>
                       <p className="font-medium">{selectedBooking.location}</p>
-                      <p className="text-xs text-stone-500">Pickup Location</p>
+                      <p className="text-sm text-muted-foreground">Pickup Location</p>
                     </div>
                   </div>
                   {selectedBooking.coordinates && (
                     <div className="text-sm">
-                      <p className="text-stone-500">Coordinates:</p>
-                      <p className="font-mono text-xs">{selectedBooking.coordinates[0]}, {selectedBooking.coordinates[1]}</p>
+                      <p className="text-muted-foreground">Coordinates:</p>
+                      <p className="font-mono text-sm">{selectedBooking.coordinates[0]}, {selectedBooking.coordinates[1]}</p>
                     </div>
                   )}
                   <div className="flex items-center gap-2">
-                    <IconPackage className="h-4 w-4 text-stone-400" />
+                    <IconPackage className="h-4 w-4 text-muted-foreground" />
                     <div>
                       <p className="font-medium">{formatWeight(selectedBooking.quantity)}</p>
-                      <p className="text-xs text-stone-500">Quantity</p>
+                      <p className="text-sm text-muted-foreground">Quantity</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <IconCalendar className="h-4 w-4 text-stone-400" />
+                    <IconCalendar className="h-4 w-4 text-muted-foreground" />
                     <div>
                       <p className="font-medium">{new Date(selectedBooking.bookedAt).toLocaleString()}</p>
-                      <p className="text-xs text-stone-500">Booked At</p>
+                      <p className="text-sm text-muted-foreground">Booked At</p>
                     </div>
                   </div>
                   {selectedBooking.notes && (
                     <div>
-                      <p className="text-xs text-stone-500 mb-1">Notes</p>
+                      <p className="text-sm text-muted-foreground mb-1">Notes</p>
                       <p className="text-sm">{selectedBooking.notes}</p>
                     </div>
                   )}
@@ -652,13 +652,13 @@ export function PickupScheduleDetails() {
                   <CardContent className="space-y-3">
                     {selectedBooking.variety && (
                       <div>
-                        <p className="text-xs text-stone-500 mb-1">Variety</p>
+                        <p className="text-sm text-muted-foreground mb-1">Variety</p>
                         <p className="font-medium">{selectedBooking.variety}</p>
                       </div>
                     )}
                     {selectedBooking.qualityGrade && (
                       <div>
-                        <p className="text-xs text-stone-500 mb-1">Quality Grade</p>
+                        <p className="text-sm text-muted-foreground mb-1">Quality Grade</p>
                         <Badge variant="outline" className="text-sm">
                           Grade {selectedBooking.qualityGrade}
                         </Badge>
@@ -666,7 +666,7 @@ export function PickupScheduleDetails() {
                     )}
                     {selectedBooking.photos && selectedBooking.photos.length > 0 && (
                       <div>
-                        <p className="text-xs text-stone-500 mb-2">Photos</p>
+                        <p className="text-sm text-muted-foreground mb-2">Photos</p>
                         <div className="grid grid-cols-2 gap-2">
                           {selectedBooking.photos.map((photo, idx) => (
                             <img
@@ -690,7 +690,7 @@ export function PickupScheduleDetails() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div>
-                    <p className="text-xs text-stone-500 mb-1">Status</p>
+                    <p className="text-sm text-muted-foreground mb-1">Status</p>
                     <Badge variant="outline" className={cn("text-sm", getBookingStatusColor(selectedBooking.status))}>
                       {selectedBooking.status === "picked_up" ? (
                         <span className="flex items-center gap-1">
@@ -709,13 +709,13 @@ export function PickupScheduleDetails() {
                   </div>
                   {selectedBooking.pickupConfirmed && (
                     <div>
-                      <p className="text-xs text-stone-500 mb-1">Pickup Confirmation</p>
-                      <div className="flex items-center gap-2 text-green-600">
+                      <p className="text-sm text-muted-foreground mb-1">Pickup Confirmation</p>
+                      <div className="flex items-center gap-2 text-success">
                         <IconCheck className="h-4 w-4" />
                         <span className="text-sm font-medium">Confirmed</span>
                       </div>
                       {selectedBooking.pickupConfirmedAt && (
-                        <p className="text-xs text-stone-500 mt-1">
+                        <p className="text-sm text-muted-foreground mt-1">
                           Confirmed at: {new Date(selectedBooking.pickupConfirmedAt).toLocaleString()}
                         </p>
                       )}
@@ -723,7 +723,7 @@ export function PickupScheduleDetails() {
                   )}
                   {selectedBooking.batchId && (
                     <div>
-                      <p className="text-xs text-stone-500 mb-1">Batch ID</p>
+                      <p className="text-sm text-muted-foreground mb-1">Batch ID</p>
                       <code className="text-sm bg-stone-100 px-2 py-1 rounded font-mono block">
                         {selectedBooking.batchId}
                       </code>
@@ -731,7 +731,7 @@ export function PickupScheduleDetails() {
                   )}
                   {selectedBooking.qrCode && (
                     <div>
-                      <p className="text-xs text-stone-500 mb-1">QR Code</p>
+                      <p className="text-sm text-muted-foreground mb-1">QR Code</p>
                       <code className="text-sm bg-stone-100 px-2 py-1 rounded font-mono block">
                         {selectedBooking.qrCode}
                       </code>
@@ -739,7 +739,7 @@ export function PickupScheduleDetails() {
                   )}
                   {selectedBooking.cancelledAt && (
                     <div>
-                      <p className="text-xs text-stone-500 mb-1">Cancelled At</p>
+                      <p className="text-sm text-muted-foreground mb-1">Cancelled At</p>
                       <p className="text-sm">{new Date(selectedBooking.cancelledAt).toLocaleString()}</p>
                     </div>
                   )}

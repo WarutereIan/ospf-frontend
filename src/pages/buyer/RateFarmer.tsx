@@ -123,7 +123,7 @@ export function RateFarmer({
                 "h-6 w-6 transition-colors",
                 star <= value
                   ? "text-yellow-500 fill-yellow-500"
-                  : "text-gray-300 hover:text-yellow-300"
+                  : "text-muted-foreground hover:text-yellow-300"
               )}
             />
           </button>
@@ -140,7 +140,7 @@ export function RateFarmer({
       <Card>
         <CardContent className="py-12 text-center">
           <div className="mx-auto mb-4 w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
-            <IconCheck className="h-8 w-8 text-green-600" />
+            <IconCheck className="h-8 w-8 text-success" />
           </div>
           <h3 className="text-xl font-semibold mb-2">Thank You!</h3>
           <p className="text-muted-foreground">
@@ -205,7 +205,7 @@ export function RateFarmer({
 
           {/* Detailed Ratings - Optional, for reference only */}
           <div className="pt-4 border-t">
-            <p className="text-xs text-muted-foreground mb-4">
+            <p className="text-sm text-muted-foreground mb-4">
               Optional detailed ratings (currently only overall rating is saved)
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -240,7 +240,7 @@ export function RateFarmer({
               onChange={(e) => setRating((prev) => ({ ...prev, review: e.target.value }))}
               rows={4}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Your review will be visible to other buyers
             </p>
           </div>

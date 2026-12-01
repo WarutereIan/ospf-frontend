@@ -14,7 +14,7 @@ import {
   IconStar,
   IconStarFilled,
 } from "@tabler/icons-react";
-import { StarRating } from "@/components/visualizations";
+import { StarRating } from "@/components/visualizations/StarRating";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -220,7 +220,7 @@ export function Ratings() {
             {star <= Math.round(rating) ? (
               <IconStarFilled className="h-4 w-4 text-yellow-500 fill-yellow-500" />
             ) : (
-              <IconStar className="h-4 w-4 text-gray-300" />
+              <IconStar className="h-4 w-4 text-muted-foreground" />
             )}
           </span>
         ))}
@@ -301,7 +301,7 @@ export function Ratings() {
                                 {star <= Math.round(pending.overallRating!) ? (
                                   <IconStarFilled className="h-4 w-4 text-yellow-500 fill-yellow-500" />
                                 ) : (
-                                  <IconStar className="h-4 w-4 text-gray-300" />
+                                  <IconStar className="h-4 w-4 text-muted-foreground" />
                                 )}
                               </span>
                             ))}

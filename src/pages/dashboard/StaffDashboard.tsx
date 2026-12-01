@@ -10,13 +10,11 @@ import {
   IconShoppingCart,
   IconCurrency,
 } from "@tabler/icons-react";
-import {
-  ProgressBar,
-  LineChart,
-  StackedBarChart,
-  SankeyChart,
-  GeographicMap,
-} from "@/components/visualizations";
+import { ProgressBar } from "@/components/visualizations/ProgressBar";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
+import { StackedBarChart } from "@/components/visualizations/charts/StackedBarChart";
+import { SankeyChart } from "@/components/visualizations/charts/SankeyChart";
+import { GeographicMap } from "@/components/visualizations/GeographicMap";
 import { useStaff } from "@/contexts/StaffContext";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -568,9 +566,9 @@ export function StaffDashboard() {
               <div>
                 <p className="text-sm text-muted-foreground">Total Orders</p>
                 <p className="text-2xl font-bold">{quickStats.orders.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground mt-1">Completed orders</p>
+                <p className="text-sm text-muted-foreground mt-1">Completed orders</p>
               </div>
-              <IconShoppingCart className="h-8 w-8 text-blue-600" />
+              <IconShoppingCart className="h-8 w-8 text-info" />
             </div>
           </CardContent>
         </Card>
@@ -580,9 +578,9 @@ export function StaffDashboard() {
               <div>
                 <p className="text-sm text-muted-foreground">Total Revenue</p>
                 <p className="text-2xl font-bold">KES {quickStats.revenue.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground mt-1">From completed orders</p>
+                <p className="text-sm text-muted-foreground mt-1">From completed orders</p>
               </div>
-              <IconCurrency className="h-8 w-8 text-green-600" />
+              <IconCurrency className="h-8 w-8 text-success" />
             </div>
           </CardContent>
         </Card>
@@ -593,9 +591,9 @@ export function StaffDashboard() {
                 <div>
                   <p className="text-sm text-muted-foreground">Activity Logs</p>
                   <p className="text-2xl font-bold">{quickStats.activityLogs}</p>
-                  <p className="text-xs text-muted-foreground mt-1">Today's activities</p>
+                  <p className="text-sm text-muted-foreground mt-1">Today's activities</p>
                 </div>
-                <IconDatabase className="h-8 w-8 text-green-600" />
+                <IconDatabase className="h-8 w-8 text-success" />
               </div>
             </CardContent>
           </Card>
@@ -607,9 +605,9 @@ export function StaffDashboard() {
                 <div>
                   <p className="text-sm text-muted-foreground">Data Quality</p>
                   <p className="text-2xl font-bold">{quickStats.dataQuality}%</p>
-                  <p className="text-xs text-muted-foreground mt-1">Overall score</p>
+                  <p className="text-sm text-muted-foreground mt-1">Overall score</p>
                 </div>
-                <IconCheck className="h-8 w-8 text-green-600" />
+                <IconCheck className="h-8 w-8 text-success" />
               </div>
             </CardContent>
           </Card>
@@ -661,14 +659,14 @@ export function StaffDashboard() {
                       size="lg"
                       showValue={false}
                     />
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">
                         {percentage >= 100 ? (
-                          <span className="text-green-600 font-medium">Target Achieved ✓</span>
+                          <span className="text-success font-medium">Target Achieved ✓</span>
                         ) : percentage >= 75 ? (
-                          <span className="text-yellow-600 font-medium">On Track</span>
+                          <span className="text-warning font-medium">On Track</span>
                         ) : (
-                          <span className="text-red-600 font-medium">Below Target</span>
+                          <span className="text-destructive font-medium">Below Target</span>
                         )}
                       </span>
                       <span className="text-muted-foreground">{percentage.toFixed(0)}% of target</span>

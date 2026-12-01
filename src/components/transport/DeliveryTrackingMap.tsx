@@ -189,13 +189,13 @@ export function DeliveryTrackingMap({
           {(distance || eta) && (
             <div className="flex gap-2">
               {distance && (
-                <Badge variant="outline" className="text-xs">
+                <Badge variant="outline" className="text-sm">
                   <IconMapPin className="h-3 w-3 mr-1" />
                   {distance} km
                 </Badge>
               )}
               {eta && (
-                <Badge variant="outline" className="text-xs">
+                <Badge variant="outline" className="text-sm">
                   ⏱️ {eta}
                 </Badge>
               )}
@@ -253,7 +253,7 @@ export function DeliveryTrackingMap({
                   <div className="text-sm">
                     <div className="font-semibold mb-1">🚚 Current Location</div>
                     <div>{currentLocation?.name || "In Transit"}</div>
-                    {distance && <div className="text-xs text-muted-foreground mt-1">{distance} km remaining</div>}
+                    {distance && <div className="text-sm text-muted-foreground mt-1">{distance} km remaining</div>}
                   </div>
                 </Popup>
               </Marker>
@@ -271,7 +271,7 @@ export function DeliveryTrackingMap({
                   <div className="font-semibold mb-1">✓ Delivery Location</div>
                   <div>{deliveryLocation.name}</div>
                   {status === "delivered" && (
-                    <div className="text-xs text-green-600 mt-1 font-medium">Delivered</div>
+                    <div className="text-sm text-success mt-1 font-medium">Delivered</div>
                   )}
                 </div>
               </Popup>
@@ -292,14 +292,14 @@ export function DeliveryTrackingMap({
 
         {/* Legend */}
         <div className="p-4 border-t border-border bg-muted/30">
-          <div className="flex flex-wrap items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-4 text-sm">
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 rounded-full bg-green-500 border-2 border-white shadow-sm"></div>
               <span>Pickup</span>
             </div>
             {status === "in_transit" && (
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded-full bg-orange-500 border-2 border-white shadow-sm"></div>
+                <div className="w-4 h-4 rounded-full bg-primary border-2 border-white shadow-sm"></div>
                 <span>Current Location</span>
               </div>
             )}
@@ -308,7 +308,7 @@ export function DeliveryTrackingMap({
               <span>Delivery</span>
             </div>
             <div className="flex items-center gap-2 ml-auto">
-              <div className="w-8 h-0.5 bg-orange-500"></div>
+              <div className="w-8 h-0.5 bg-primary"></div>
               <span>Route</span>
             </div>
           </div>

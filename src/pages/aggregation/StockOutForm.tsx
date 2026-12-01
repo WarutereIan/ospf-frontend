@@ -15,7 +15,7 @@ import {
   IconTruck,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { ReceiptGenerator } from "@/components/receipts/ReceiptGenerator";
+import { ReceiptGenerator } from "@/components/lazy-heavy";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCatalog } from "@/contexts/CatalogContext";
@@ -382,7 +382,7 @@ export function StockOutForm() {
                         width: `${dropdownPosition.width}px`,
                       }}
                     >
-                      <div className="p-2 text-xs font-semibold text-muted-foreground border-b">
+                      <div className="p-2 text-sm font-semibold text-muted-foreground border-b">
                         Select an order to auto-fill form:
                       </div>
                       {orderSearchResults.map((order) => (
@@ -398,15 +398,15 @@ export function StockOutForm() {
                                 <span className="font-mono text-sm font-medium text-primary">
                                   {order.orderNumber}
                                 </span>
-                                <Badge variant="outline" className="text-xs">
+                                <Badge variant="outline" className="text-sm">
                                   {order.status}
                                 </Badge>
                               </div>
-                              <p className="text-xs text-muted-foreground mb-1">
+                              <p className="text-sm text-muted-foreground mb-1">
                                 Buyer: {order.buyerName}
                                 {order.buyerPhone && ` • ${order.buyerPhone}`}
                               </p>
-                              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                              <div className="flex items-center gap-3 text-sm text-muted-foreground">
                                 <span>Variety: {order.variety}</span>
                                 <span>•</span>
                                 <span>Quantity: {order.quantity} kg</span>
@@ -415,7 +415,7 @@ export function StockOutForm() {
                                   Grade {order.qualityGrade}
                                 </Badge>
                               </div>
-                              <p className="text-xs text-muted-foreground mt-1">
+                              <p className="text-sm text-muted-foreground mt-1">
                                 Amount: KES {order.totalAmount.toLocaleString()}
                               </p>
                             </div>
@@ -492,7 +492,7 @@ export function StockOutForm() {
                     </SelectContent>
                   </Select>
                   {batchOptions.length === 0 && (
-                    <p className="text-xs text-muted-foreground">No batches with stock at your centre.</p>
+                    <p className="text-sm text-muted-foreground">No batches with stock at your centre.</p>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -555,7 +555,7 @@ export function StockOutForm() {
                             <IconCheck className="h-5 w-5 text-primary" />
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground">{grade.label.split(" - ")[1]}</p>
+                        <p className="text-sm text-muted-foreground">{grade.label.split(" - ")[1]}</p>
                       </button>
                     ))}
                   </div>
@@ -638,7 +638,7 @@ export function StockOutForm() {
                   >
                     <IconPhoto className="h-8 w-8 text-muted-foreground" />
                     <span className="text-sm font-medium">Click to upload photos</span>
-                    <span className="text-xs text-muted-foreground">PNG, JPG up to 10MB each</span>
+                    <span className="text-sm text-muted-foreground">PNG, JPG up to 10MB each</span>
                   </label>
                 </div>
                 {uploadingPhotos && (
@@ -659,7 +659,7 @@ export function StockOutForm() {
                         <button
                           type="button"
                           onClick={() => handleRemovePhoto(index)}
-                          className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-2 right-2 p-1 bg-destructive text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <IconX className="h-4 w-4" />
                         </button>
@@ -750,7 +750,7 @@ export function StockOutForm() {
                 <CardTitle className="text-sm">Instructions</CardTitle>
               </CardHeader>
               <CardContent>
-                <ul className="text-xs text-muted-foreground space-y-2">
+                <ul className="text-sm text-muted-foreground space-y-2">
                   <li>• Verify quantity matches order</li>
                   <li>• Confirm quality grade before dispatch</li>
                   <li>• Record vehicle and driver details</li>

@@ -140,7 +140,7 @@ export function RFQDetails({
 
     const variant = variants[status];
     return (
-      <Badge variant="outline" className={cn("text-xs", variant.className)}>
+      <Badge variant="outline" className={cn("text-sm", variant.className)}>
         {variant.label}
       </Badge>
     );
@@ -209,7 +209,7 @@ export function RFQDetails({
                 <p className="text-sm text-muted-foreground">Responses Received</p>
                 <p className="text-2xl font-bold">{responses.length}</p>
               </div>
-              <IconUsers className="h-8 w-8 text-blue-600" />
+              <IconUsers className="h-8 w-8 text-info" />
             </div>
           </CardContent>
         </Card>
@@ -220,7 +220,7 @@ export function RFQDetails({
                 <p className="text-sm text-muted-foreground">Quote Deadline</p>
                 <p className="text-lg font-bold">{formatDate(rfq.quoteDeadline)}</p>
               </div>
-              <IconCalendar className="h-8 w-8 text-orange-600" />
+              <IconCalendar className="h-8 w-8 text-primary" />
             </div>
           </CardContent>
         </Card>

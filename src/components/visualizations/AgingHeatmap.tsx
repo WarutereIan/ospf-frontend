@@ -63,7 +63,7 @@ export function AgingHeatmap({
             <div className="grid grid-cols-8 gap-2 mb-2">
               <div className="text-sm font-medium text-muted-foreground">Batch</div>
               {days.map((day) => (
-                <div key={day} className="text-xs text-center text-muted-foreground">
+                <div key={day} className="text-sm text-center text-muted-foreground">
                   {day}
                 </div>
               ))}
@@ -88,10 +88,10 @@ export function AgingHeatmap({
                       <div
                         key={dayIndex}
                         className={cn(
-                          "h-8 rounded flex items-center justify-center text-xs",
+                          "h-8 rounded flex items-center justify-center text-sm",
                           status
                             ? `${getStatusColor(status)} text-white`
-                            : "bg-gray-100 text-gray-400"
+                            : "bg-gray-100 text-muted-foreground"
                         )}
                         title={status ? `${days[dayIndex]}: ${status}` : `${days[dayIndex]}: N/A`}
                       >

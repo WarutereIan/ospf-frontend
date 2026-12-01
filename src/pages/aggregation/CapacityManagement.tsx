@@ -117,7 +117,7 @@ export function CapacityManagement() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Available Space</p>
-              <p className="text-2xl font-bold text-green-600">
+              <p className="text-2xl font-bold text-success">
                 {(totalCapacity - totalCurrentStock).toLocaleString()} kg
               </p>
             </div>
@@ -146,7 +146,7 @@ export function CapacityManagement() {
         <Card className="border-red-200 bg-red-50">
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
-              <IconAlertTriangle className="h-5 w-5 text-red-600" />
+              <IconAlertTriangle className="h-5 w-5 text-destructive" />
               <div>
                 <p className="font-semibold text-red-900">Capacity Alert</p>
                 <p className="text-sm text-red-800">
@@ -163,7 +163,7 @@ export function CapacityManagement() {
         <Card className="border-yellow-200 bg-yellow-50">
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
-              <IconTrendingUp className="h-5 w-5 text-yellow-600" />
+              <IconTrendingUp className="h-5 w-5 text-warning" />
               <div>
                 <p className="font-semibold text-yellow-900">High Utilization Warning</p>
                 <p className="text-sm text-yellow-800">
@@ -215,7 +215,7 @@ export function CapacityManagement() {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Available Space</p>
-                  <p className="font-semibold text-green-600">
+                  <p className="font-semibold text-success">
                     {center.availableSpace.toLocaleString()} kg
                   </p>
                 </div>
@@ -233,7 +233,7 @@ export function CapacityManagement() {
                 <div className="space-y-2">
                   {center.varietyBreakdown.map((item) => (
                     <div key={item.variety} className="space-y-1">
-                      <div className="flex justify-between text-xs">
+                      <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">{item.variety}</span>
                         <span className="font-medium">
                           {item.quantity.toLocaleString()} kg ({item.percentage.toFixed(1)}%)

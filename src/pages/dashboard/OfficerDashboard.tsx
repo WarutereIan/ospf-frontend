@@ -13,12 +13,10 @@ import {
   IconDownload,
   IconClipboardCheck,
 } from "@tabler/icons-react";
-import {
-  StatCard,
-  AreaChart,
-  LineChart,
-  HorizontalBarChart,
-} from "@/components/visualizations";
+import { StatCard } from "@/components/visualizations/StatCard";
+import { AreaChart } from "@/components/visualizations/charts/AreaChart";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
+import { HorizontalBarChart } from "@/components/visualizations/charts/HorizontalBarChart";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
@@ -396,7 +394,7 @@ export function OfficerDashboard() {
             <div className="p-4 bg-muted rounded-lg">
               <div className="text-sm text-muted-foreground mb-1">Total Active Farmers</div>
               <div className="text-2xl font-bold">{stats.activeFarmers}</div>
-              <div className="text-xs text-muted-foreground mt-1">
+              <div className="text-sm text-muted-foreground mt-1">
                 {countyOfficerAnalytics?.farmerParticipation?.participationRate !== undefined
                   ? `${countyOfficerAnalytics.farmerParticipation.participationRate.toFixed(1)}% participation`
                   : stats.totalFarmers > 0 
@@ -407,7 +405,7 @@ export function OfficerDashboard() {
             <div className="p-4 bg-muted rounded-lg">
               <div className="text-sm text-muted-foreground mb-1">Total Production</div>
               <div className="text-2xl font-bold">{stats.volume.toLocaleString()} kg</div>
-              <div className="text-xs text-muted-foreground mt-1">This period</div>
+              <div className="text-sm text-muted-foreground mt-1">This period</div>
             </div>
             <div className="p-4 bg-muted rounded-lg">
               <div className="text-sm text-muted-foreground mb-1">Avg per Farmer</div>
@@ -418,7 +416,7 @@ export function OfficerDashboard() {
                     ? `${Math.round(stats.volume / stats.activeFarmers).toLocaleString()} kg`
                     : '0 kg'}
               </div>
-              <div className="text-xs text-muted-foreground mt-1">Average production</div>
+              <div className="text-sm text-muted-foreground mt-1">Average production</div>
             </div>
             <div className="p-4 bg-muted rounded-lg">
               <div className="text-sm text-muted-foreground mb-1">Participation Rate</div>
@@ -429,7 +427,7 @@ export function OfficerDashboard() {
                     ? `${((stats.activeFarmers / stats.totalFarmers) * 100).toFixed(1)}%`
                     : '0%'}
               </div>
-              <div className="text-xs text-muted-foreground mt-1">Active participation</div>
+              <div className="text-sm text-muted-foreground mt-1">Active participation</div>
             </div>
           </div>
           <div className="text-sm text-muted-foreground">
@@ -480,11 +478,11 @@ export function OfficerDashboard() {
                           {farmer.subCounty} • {farmer.quantity > 0 ? `${farmer.quantity.toLocaleString()} kg` : `KES ${farmer.totalSales.toLocaleString()}`} • {farmer.orderCount} {farmer.orderCount === 1 ? 'order' : 'orders'}
                         </p>
                         {farmer.activity && (
-                          <p className="text-xs text-muted-foreground mt-1">
+                          <p className="text-sm text-muted-foreground mt-1">
                             {farmer.activity}
                           </p>
                         )}
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className="text-sm text-muted-foreground mt-1">
                           Last active: {new Date(farmer.lastActivity).toLocaleDateString()}
                         </p>
                       </div>
@@ -573,7 +571,7 @@ export function OfficerDashboard() {
                 <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
                   <div>
                     <p className="text-sm font-medium">Advisories</p>
-                    <p className="text-xs text-muted-foreground">{stats.pendingAdvisories} pending</p>
+                    <p className="text-sm text-muted-foreground">{stats.pendingAdvisories} pending</p>
                   </div>
                   <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
                     {stats.pendingAdvisories}

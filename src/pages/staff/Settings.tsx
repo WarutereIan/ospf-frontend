@@ -165,7 +165,7 @@ export function Settings() {
               <div className="flex items-center justify-between pl-6">
                 <div className="space-y-0.5">
                   <Label className="text-sm">Delay Threshold</Label>
-                  <p className="text-xs text-muted-foreground">Hours after expected delivery</p>
+                  <p className="text-sm text-muted-foreground">Hours after expected delivery</p>
                 </div>
                 <div className="flex items-center gap-4">
                   <Input
@@ -212,7 +212,7 @@ export function Settings() {
               <div className="flex items-center justify-between pl-6">
                 <div className="space-y-0.5">
                   <Label className="text-sm">Auto-Release After</Label>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Hours after delivery if no dispute
                   </p>
                 </div>

@@ -126,7 +126,7 @@ export function BulkOrderCart({
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <label className="text-xs text-muted-foreground">Quantity:</label>
+                          <label className="text-sm text-muted-foreground">Quantity:</label>
                           <Input
                             type="number"
                             value={item.quantity}
@@ -141,7 +141,7 @@ export function BulkOrderCart({
                             step={0.1}
                             className="w-24 h-8"
                           />
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             / {item.availableQuantity} kg available
                           </span>
                         </div>
@@ -149,6 +149,7 @@ export function BulkOrderCart({
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label="Remove"
                         onClick={() => onRemoveItem(item.listingId)}
                         className="text-destructive hover:text-destructive"
                       >
@@ -195,7 +196,7 @@ export function BulkOrderCart({
                         <SelectItem key={center.id} value={center.value}>
                           <div className="flex items-center gap-2">
                             {center.type === "main" ? (
-                              <IconBuilding className="h-4 w-4 text-blue-600 inline" />
+                              <IconBuilding className="h-4 w-4 text-info inline" />
                             ) : (
                               <IconBuildingCommunity className="h-4 w-4 text-purple-600 inline" />
                             )}

@@ -63,7 +63,7 @@ function StarRating({
                 "h-8 w-8 transition-colors",
                 star <= value
                   ? "text-yellow-500 fill-yellow-500"
-                  : "text-gray-300 hover:text-yellow-300"
+                  : "text-muted-foreground hover:text-yellow-300"
               )}
             />
           </button>
@@ -218,7 +218,7 @@ export function DeliveryRatingModal({
         {currentStep === "complete" ? (
           <div className="py-8 text-center">
             <div className="mx-auto mb-4 w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
-              <IconCheck className="h-8 w-8 text-green-600" />
+              <IconCheck className="h-8 w-8 text-success" />
             </div>
             <p className="text-muted-foreground">
               Thank you for your feedback!

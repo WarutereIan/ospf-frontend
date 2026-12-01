@@ -310,7 +310,7 @@ export function AggregationCenters() {
                   <TableRow key={center.id}>
                     <TableCell className="font-medium">{center.name}</TableCell>
                     <TableCell>
-                      <code className="text-xs bg-muted px-2 py-1 rounded">{center.code ?? center.id.slice(0, 8)}</code>
+                      <code className="text-sm bg-muted px-2 py-1 rounded">{center.code ?? center.id.slice(0, 8)}</code>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">

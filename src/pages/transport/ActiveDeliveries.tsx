@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { IconTruck, IconPhoto, IconCheck, IconLocation, IconLoader2 } from "@tabler/icons-react";
-import { DeliveryTrackingMap } from "@/components/transport/DeliveryTrackingMap";
+import { DeliveryTrackingMap } from "@/components/lazy-heavy";
 import { useTransport } from "@/contexts/TransportContext";
 import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
@@ -566,7 +566,7 @@ export default function ActiveDeliveries() {
                     }
                     readOnly={false}
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     You can edit the location name if needed
                   </p>
                 </div>
@@ -578,7 +578,7 @@ export default function ActiveDeliveries() {
                     readOnly
                     className="bg-muted"
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Automatically captured from your device
                   </p>
                 </div>

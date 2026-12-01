@@ -39,7 +39,7 @@ export function RFQResponseCard({
 
     const variant = variants[status];
     return (
-      <Badge variant="outline" className={cn("text-xs", variant.className)}>
+      <Badge variant="outline" className={cn("text-sm", variant.className)}>
         {variant.label}
       </Badge>
     );
@@ -88,11 +88,11 @@ export function RFQResponseCard({
                   {!isFarmerView && response.supplierRating && (
                     <div className="flex items-center gap-1">
                       <IconStar className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                      <span className="text-xs">{response.supplierRating}</span>
+                      <span className="text-sm">{response.supplierRating}</span>
                     </div>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Submitted {response.submittedAt ? formatDate(response.submittedAt) : formatDate(response.createdAt)}
                 </p>
               </div>
@@ -102,13 +102,13 @@ export function RFQResponseCard({
             {/* Quote Details */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 border-t">
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Quantity</p>
+                <p className="text-sm text-muted-foreground mb-1">Quantity</p>
                 <p className="font-semibold">
                   {response.quantity ?? 0} {response.quantityUnit || "kg"}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Price per {response.priceUnit || "kg"}</p>
+                <p className="text-sm text-muted-foreground mb-1">Price per {response.priceUnit || "kg"}</p>
                 <p className="font-semibold">
                   KES {(() => {
                     const price = typeof response.pricePerUnit === 'number' 
@@ -119,7 +119,7 @@ export function RFQResponseCard({
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Total Amount</p>
+                <p className="text-sm text-muted-foreground mb-1">Total Amount</p>
                 <p className="font-bold text-primary">
                   KES {(() => {
                     const amount = typeof response.totalAmount === 'number' 
@@ -130,8 +130,8 @@ export function RFQResponseCard({
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Quality Grade</p>
-                <Badge variant="outline" className="text-xs">
+                <p className="text-sm text-muted-foreground mb-1">Quality Grade</p>
+                <Badge variant="outline" className="text-sm">
                   Grade {response.qualityGrade || "N/A"}
                 </Badge>
               </div>
@@ -161,14 +161,14 @@ export function RFQResponseCard({
               {response.batchId && (
                 <div className="flex items-center gap-2">
                   <span className="text-muted-foreground">Batch ID:</span>
-                  <span className="font-mono text-xs">{response.batchId}</span>
+                  <span className="font-mono text-sm">{response.batchId}</span>
                 </div>
               )}
             </div>
 
             {response.notes && (
               <div className="pt-2 border-t">
-                <p className="text-xs text-muted-foreground mb-1">Notes</p>
+                <p className="text-sm text-muted-foreground mb-1">Notes</p>
                 <p className="text-sm">{response.notes}</p>
               </div>
             )}
@@ -190,7 +190,7 @@ export function RFQResponseCard({
                     variant="outline"
                     size="sm"
                     onClick={() => onUpdateStatus?.(response.id, "rejected")}
-                    className="text-red-600 hover:text-red-700"
+                    className="text-destructive hover:text-red-700"
                   >
                     <IconX className="mr-2 h-4 w-4" />
                     Reject
@@ -209,7 +209,7 @@ export function RFQResponseCard({
                     variant="outline"
                     size="sm"
                     onClick={() => onUpdateStatus?.(response.id, "rejected")}
-                    className="text-red-600 hover:text-red-700"
+                    className="text-destructive hover:text-red-700"
                   >
                     Reject
                   </Button>

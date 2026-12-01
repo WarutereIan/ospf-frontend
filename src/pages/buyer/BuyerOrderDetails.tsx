@@ -26,7 +26,7 @@ import { OrderTimeline, type OrderStage } from "@/components/orders/OrderTimelin
 import { EscrowStatus, type EscrowStatus as EscrowStatusType } from "@/components/payments/EscrowStatus";
 import { PaymentConfirmationDialog } from "@/components/payments/PaymentConfirmationDialog";
 import { RateFarmer } from "./RateFarmer";
-import { DeliveryTrackingMap } from "@/components/transport/DeliveryTrackingMap";
+import { DeliveryTrackingMap } from "@/components/lazy-heavy";
 import RequestTransport from "@/components/transport/RequestTransport";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { usePayment } from "@/contexts/PaymentContext";
@@ -306,7 +306,7 @@ export function BuyerOrderDetails() {
           <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-xs font-semibold text-primary mb-2">FARMER DETAILS</p>
+                <p className="text-sm font-semibold text-primary mb-2">FARMER DETAILS</p>
                 <div className="space-y-2 text-sm">
                   <div>
                     <span className="text-muted-foreground">Name:</span>
@@ -333,7 +333,7 @@ export function BuyerOrderDetails() {
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-primary mb-2">FARMER PERFORMANCE</p>
+                <p className="text-sm font-semibold text-primary mb-2">FARMER PERFORMANCE</p>
                 <div className="space-y-2 text-sm">
                   <div>
                     <span className="text-muted-foreground">Total Deliveries:</span>
@@ -451,7 +451,7 @@ export function BuyerOrderDetails() {
           <CardContent>
             <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
-                <IconClipboardCheck className="h-5 w-5 text-green-600" />
+                <IconClipboardCheck className="h-5 w-5 text-success" />
                 <span className="text-2xl font-bold">{order.qualityScore}%</span>
                 <Badge variant="outline" className="bg-green-100 text-green-800">
                   Approved

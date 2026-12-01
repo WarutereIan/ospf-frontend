@@ -180,7 +180,7 @@ export function RFQResponseForm({ rfq, onSubmit, onCancel }: RFQResponseFormProp
           {/* RFQ Summary */}
           <div className="p-3 bg-muted rounded-lg">
             <p className="font-medium text-sm mb-1">{rfq.title}</p>
-            <div className="text-xs text-muted-foreground space-y-0.5">
+            <div className="text-sm text-muted-foreground space-y-0.5">
               <p>Required: {rfq.total} {rfq.unit}</p>
               {rfq.priceRange && (
                 <p>Price Range: KES {rfq.priceRange.min} - {rfq.priceRange.max}/{rfq.priceUnit}</p>
@@ -204,7 +204,7 @@ export function RFQResponseForm({ rfq, onSubmit, onCancel }: RFQResponseFormProp
                 required
               />
               {selectedBatch && quantity && (
-                <p className={`text-xs ${convertToKg(parseFloat(quantity), quantityUnit) > selectedBatch.quantity ? "text-destructive" : "text-muted-foreground"}`}>
+                <p className={`text-sm ${convertToKg(parseFloat(quantity), quantityUnit) > selectedBatch.quantity ? "text-destructive" : "text-muted-foreground"}`}>
                   {convertToKg(parseFloat(quantity), quantityUnit) > selectedBatch.quantity
                     ? `⚠️ Exceeds available batch quantity (${selectedBatch.quantity.toLocaleString()} kg)`
                     : `✓ Within available batch quantity (${selectedBatch.quantity.toLocaleString()} kg)`}
@@ -241,7 +241,7 @@ export function RFQResponseForm({ rfq, onSubmit, onCancel }: RFQResponseFormProp
               required
             />
             {rfq.priceRange && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Suggested range: KES {rfq.priceRange.min} - {rfq.priceRange.max}
               </p>
             )}
@@ -284,7 +284,7 @@ export function RFQResponseForm({ rfq, onSubmit, onCancel }: RFQResponseFormProp
 
           <div className="space-y-2">
             <Label htmlFor="batchId">Select Batch *</Label>
-            <p className="text-xs text-muted-foreground mb-2">
+            <p className="text-sm text-muted-foreground mb-2">
               Select a batch that has been checked in at aggregation centers. Batch selection is required. Only batches matching Grade {qualityGrade} are shown.
             </p>
             {isLoadingBatches ? (
@@ -311,7 +311,7 @@ export function RFQResponseForm({ rfq, onSubmit, onCancel }: RFQResponseFormProp
                         <SelectItem key={batch.batchId} value={batch.batchId || ""}>
                           <div className="flex flex-col w-full min-w-0 pr-4">
                             <span className="font-mono text-sm break-words">{batch.batchId}</span>
-                            <span className="text-xs text-muted-foreground break-words">
+                            <span className="text-sm text-muted-foreground break-words">
                               Available: {batch.quantity.toLocaleString()} kg • {batch.variety}
                               {batch.center && ` • ${batch.center.name} (${batch.center.location})`}
                             </span>
@@ -322,7 +322,7 @@ export function RFQResponseForm({ rfq, onSubmit, onCancel }: RFQResponseFormProp
                   </Select>
                 </div>
                 {selectedBatch && (
-                  <div className="p-2 bg-muted rounded-lg text-xs">
+                  <div className="p-2 bg-muted rounded-lg text-sm">
                     <p className="font-medium text-foreground mb-1">Selected Batch Information:</p>
                     <p className="text-muted-foreground">
                       Batch ID: <span className="font-mono">{selectedBatch.batchId}</span>

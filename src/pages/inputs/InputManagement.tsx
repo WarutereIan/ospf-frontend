@@ -389,7 +389,7 @@ export default function InputManagement() {
                       >
                         <IconPhoto className="h-8 w-8 text-muted-foreground" />
                         <span className="text-sm font-medium">Click to upload photo</span>
-                        <span className="text-xs text-muted-foreground">PNG, JPG up to 10MB</span>
+                        <span className="text-sm text-muted-foreground">PNG, JPG up to 10MB</span>
                       </label>
                     </div>
                   )}
@@ -473,7 +473,7 @@ export default function InputManagement() {
                   <TableCell>
                     <div>
                       <div className="font-medium">{input.stock} {input.unit}s</div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-sm text-muted-foreground">
                         Min: {input.minimumStock || 0}
                       </div>
                     </div>

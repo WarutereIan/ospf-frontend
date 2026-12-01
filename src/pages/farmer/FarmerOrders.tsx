@@ -20,7 +20,7 @@ import {
   IconAlertCircle,
 } from "@tabler/icons-react";
 import { showSuccess, showError, formatApiError } from "@/lib/toast";
-import { StatCard } from "@/components/visualizations";
+import { StatCard } from "@/components/visualizations/StatCard";
 
 export function FarmerOrders() {
   const navigate = useNavigate();
@@ -105,7 +105,7 @@ export function FarmerOrders() {
       case "quality_approved":
         return "bg-green-100 text-green-800 border-green-300";
       case "out_for_delivery":
-        return "bg-orange-100 text-orange-800 border-orange-300";
+        return "bg-orange-100 text-primary border-orange-300";
       case "delivered":
       case "completed":
         return "bg-green-100 text-green-800 border-green-300";

@@ -109,7 +109,7 @@ export function CollectionReceiving({ orders, onCollect }: CollectionReceivingPr
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{readyOrders.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Orders ready</p>
+            <p className="text-sm text-muted-foreground mt-1">Orders ready</p>
           </CardContent>
         </Card>
         <Card>
@@ -120,7 +120,7 @@ export function CollectionReceiving({ orders, onCollect }: CollectionReceivingPr
             <div className="text-2xl font-bold">
               {readyOrders.reduce((sum, o) => sum + o.quantity, 0).toLocaleString()} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Available for collection</p>
+            <p className="text-sm text-muted-foreground mt-1">Available for collection</p>
           </CardContent>
         </Card>
         <Card>
@@ -129,7 +129,7 @@ export function CollectionReceiving({ orders, onCollect }: CollectionReceivingPr
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{collectedOrders.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">This month</p>
+            <p className="text-sm text-muted-foreground mt-1">This month</p>
           </CardContent>
         </Card>
       </div>
@@ -173,7 +173,7 @@ export function CollectionReceiving({ orders, onCollect }: CollectionReceivingPr
                         </div>
                         <div>
                           <p className="text-muted-foreground">Batch ID</p>
-                          <p className="font-medium text-xs">{order.batchId}</p>
+                          <p className="font-medium text-sm">{order.batchId}</p>
                         </div>
                       </div>
                       <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
@@ -343,7 +343,7 @@ export function CollectionReceiving({ orders, onCollect }: CollectionReceivingPr
                         Collected
                       </Badge>
                       {order.collectionDate && (
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className="text-sm text-muted-foreground mt-1">
                           {new Date(order.collectionDate).toLocaleDateString("en-KE")}
                         </p>
                       )}

@@ -62,7 +62,7 @@ export function ChangePasswordPage() {
         <CardContent>
           {success && (
             <div className="mb-4 flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-950/30">
-              <IconCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600" />
+              <IconCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-success" />
               <p className="text-sm text-green-800 dark:text-green-200">
                 Your password has been changed successfully.
               </p>
@@ -96,7 +96,7 @@ export function ChangePasswordPage() {
                   required
                   minLength={8}
                 />
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Minimum 8 characters
                 </p>
               </Field>
@@ -114,7 +114,7 @@ export function ChangePasswordPage() {
                   minLength={8}
                 />
                 {confirmPassword && newPassword !== confirmPassword && (
-                  <p className="text-xs text-destructive mt-1">Passwords do not match</p>
+                  <p className="text-sm text-destructive mt-1">Passwords do not match</p>
                 )}
               </Field>
               {error && (

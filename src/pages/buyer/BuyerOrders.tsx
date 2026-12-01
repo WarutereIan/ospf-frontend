@@ -168,7 +168,7 @@ export function BuyerOrders() {
       case "quality_approved":
         return "bg-green-100 text-green-800";
       case "out_for_delivery":
-        return "bg-orange-100 text-orange-800";
+        return "bg-orange-100 text-primary";
       case "delivered":
       case "completed":
         return "bg-green-100 text-green-800";
@@ -183,7 +183,7 @@ export function BuyerOrders() {
   // Get sort icon for column header
   const getSortIcon = (field: SortField) => {
     if (sortField !== field) {
-      return <IconArrowsUpDown className="h-4 w-4 text-stone-400" />;
+      return <IconArrowsUpDown className="h-4 w-4 text-muted-foreground" />;
     }
     if (sortDirection === "asc") {
       return <IconChevronUp className="h-4 w-4 text-stone-600" />;
@@ -191,7 +191,7 @@ export function BuyerOrders() {
     if (sortDirection === "desc") {
       return <IconChevronDown className="h-4 w-4 text-stone-600" />;
     }
-    return <IconArrowsUpDown className="h-4 w-4 text-stone-400" />;
+    return <IconArrowsUpDown className="h-4 w-4 text-muted-foreground" />;
   };
 
   return (

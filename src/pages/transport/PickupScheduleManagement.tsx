@@ -409,7 +409,7 @@ export function PickupScheduleManagement() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold">{view === "create" ? "Create" : "Edit"} Pickup Schedule</h1>
-            <p className="text-stone-500 mt-1">Set up a scheduled pickup route for farmers</p>
+            <p className="text-muted-foreground mt-1">Set up a scheduled pickup route for farmers</p>
           </div>
           <Button variant="outline" onClick={() => setView("list")}>
             Back to List
@@ -449,7 +449,7 @@ export function PickupScheduleManagement() {
                   </SelectContent>
                 </Select>
                 {centerCapacity && (
-                  <div className="mt-2 p-2 bg-blue-50 rounded text-xs">
+                  <div className="mt-2 p-2 bg-blue-50 rounded text-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-blue-700">Center Capacity:</span>
                       <span className="font-semibold">
@@ -457,7 +457,7 @@ export function PickupScheduleManagement() {
                       </span>
                     </div>
                     {centerCapacity.status === "full" && (
-                      <div className="flex items-center gap-1 text-red-600 mt-1">
+                      <div className="flex items-center gap-1 text-destructive mt-1">
                         <IconAlertCircle className="h-3 w-3" />
                         <span>Center is full</span>
                       </div>
@@ -502,7 +502,7 @@ export function PickupScheduleManagement() {
                   min={nairobiDate()}
                   max={nairobiDate(1)}
                 />
-                <p className="text-xs text-stone-500">Schedule is valid for one day only (today or tomorrow)</p>
+                <p className="text-sm text-muted-foreground">Schedule is valid for one day only (today or tomorrow)</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="scheduledTime">Pickup Time *</Label>
@@ -652,7 +652,7 @@ export function PickupScheduleManagement() {
                       <span className="text-sm font-medium w-8">{idx + 1}.</span>
                       <div className="flex-1">
                         <p className="font-medium">{location.location}</p>
-                        <p className="text-xs text-stone-500">
+                        <p className="text-sm text-muted-foreground">
                           {location.subCounty}
                           {location.ward && `, ${location.ward}`}
                           {location.estimatedPickupTime && ` • ${formatTime(location.estimatedPickupTime)}`}
@@ -725,7 +725,7 @@ export function PickupScheduleManagement() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">Pickup Schedules</h1>
-          <p className="text-stone-500 mt-1">Create and manage scheduled pickup routes for farmers</p>
+          <p className="text-muted-foreground mt-1">Create and manage scheduled pickup routes for farmers</p>
         </div>
         <Button onClick={handleCreateSchedule}>
           <IconPlus className="mr-2 h-4 w-4" />
@@ -788,7 +788,7 @@ export function PickupScheduleManagement() {
                         <TableCell>
                           <div>
                             <p className="font-medium">{schedule.route}</p>
-                            <div className="text-xs text-stone-500 space-y-0.5">
+                            <div className="text-sm text-muted-foreground space-y-0.5">
                               {schedule.vehicleType && (
                                 <p>{schedule.vehicleType}</p>
                               )}
@@ -805,7 +805,7 @@ export function PickupScheduleManagement() {
                           <div>
                             <p className="text-sm">{schedule.aggregationCenterName}</p>
                             {centerCapacity && (
-                              <p className="text-xs text-stone-500">
+                              <p className="text-sm text-muted-foreground">
                                 {centerCapacity.availableCapacity.toLocaleString()} kg available
                               </p>
                             )}
@@ -814,11 +814,11 @@ export function PickupScheduleManagement() {
                         <TableCell>
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-1.5 text-sm">
-                              <IconCalendar className="h-3.5 w-3.5 text-stone-400" />
+                              <IconCalendar className="h-3.5 w-3.5 text-muted-foreground" />
                               <span>{formatDate(schedule.scheduledDate)}</span>
                             </div>
-                            <div className="flex items-center gap-1.5 text-xs text-stone-500">
-                              <IconClock className="h-3 w-3 text-stone-400" />
+                            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                              <IconClock className="h-3 w-3 text-muted-foreground" />
                               <span>{formatTime(schedule.scheduledTime)}</span>
                             </div>
                           </div>
@@ -836,14 +836,14 @@ export function PickupScheduleManagement() {
                                 style={{ width: `${utilization}%` }}
                               />
                             </div>
-                            <p className="text-xs text-stone-500">
+                            <p className="text-sm text-muted-foreground">
                               {schedule.availableCapacity.toLocaleString()} kg available
                             </p>
                           </div>
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className={cn(
-                            "text-xs",
+                            "text-sm",
                             schedule.status === "published" && "bg-blue-50 text-blue-700 border-blue-200",
                             schedule.status === "active" && "bg-green-50 text-green-700 border-green-200",
                             schedule.status === "draft" && "bg-gray-50 text-gray-700 border-gray-200",
@@ -853,7 +853,7 @@ export function PickupScheduleManagement() {
                             {schedule.status}
                           </Badge>
                           {isWithinOneHour(schedule) && schedule.status !== "draft" && schedule.status !== "completed" && schedule.status !== "cancelled" && (
-                            <div className="mt-1 flex items-center gap-1 text-xs text-yellow-700">
+                            <div className="mt-1 flex items-center gap-1 text-sm text-yellow-700">
                               <IconAlertCircle className="h-3 w-3" />
                               <span>Editing disabled</span>
                             </div>
@@ -917,9 +917,9 @@ export function PickupScheduleManagement() {
       ) : (
         <Card>
           <CardContent className="py-12 text-center">
-            <IconTruck className="h-12 w-12 text-stone-400 mx-auto mb-4" />
-            <p className="text-lg font-medium text-stone-500">No schedules found</p>
-            <p className="text-sm text-stone-500 mt-1">
+            <IconTruck className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-muted-foreground">No schedules found</p>
+            <p className="text-sm text-muted-foreground mt-1">
               {filterStatus !== "all"
                 ? "Try adjusting your filters"
                 : "Create your first pickup schedule"}

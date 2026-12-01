@@ -4,9 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { IconTruck, IconMapPin, IconCurrency } from "@tabler/icons-react";
 import { Link } from "react-router-dom";
 import { useEffect, useMemo } from "react";
-import {
-  StarRating,
-} from "@/components/visualizations";
+import { StarRating } from "@/components/visualizations/StarRating";
 import { useTransport } from "@/contexts/TransportContext";
 import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
@@ -223,7 +221,7 @@ export default function TransportProviderDashboard() {
                     <div>From: {delivery.from}</div>
                     <div>To: {delivery.to}</div>
                   </div>
-                  <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
                     <span>📍 {delivery.distance}</span>
                     <span>⏱️ ETA: {delivery.eta}</span>
                   </div>
@@ -269,7 +267,7 @@ export default function TransportProviderDashboard() {
                     <div>From: {request.from}</div>
                     <div>To: {request.to}</div>
                   </div>
-                  <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
                     <span>📍 {request.distance}</span>
                     <span>⏰ {request.scheduledTime}</span>
                     <span>⚖️ {request.weight}</span>

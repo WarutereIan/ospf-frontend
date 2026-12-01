@@ -835,7 +835,7 @@ export function Users() {
       case "officer": // Legacy support
         return "bg-purple-100 text-purple-800";
       case "staff":
-        return "bg-orange-100 text-orange-800";
+        return "bg-orange-100 text-primary";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -1101,7 +1101,7 @@ export function Users() {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Password <span className="text-red-500">*</span></label>
+              <label className="text-sm font-medium">Password <span className="text-destructive">*</span></label>
               <Input
                 type="password"
                 placeholder="Min 8 characters"
@@ -1109,7 +1109,7 @@ export function Users() {
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 autoComplete="new-password"
               />
-              <p className="text-xs text-muted-foreground">Minimum 8 characters. User can change it after first login.</p>
+              <p className="text-sm text-muted-foreground">Minimum 8 characters. User can change it after first login.</p>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Role</label>
@@ -1154,7 +1154,7 @@ export function Users() {
                 <div className="grid grid-cols-2 gap-3">
                   {/* County */}
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">County</label>
+                    <label className="text-sm text-muted-foreground">County</label>
                     <Select
                       value={formData.countyId}
                       onValueChange={(value) => setFormData({ ...formData, countyId: value, subCountyId: "", wardId: "", villageId: "", assignedVillageIds: [] })}
@@ -1177,7 +1177,7 @@ export function Users() {
 
                   {/* Sub-County */}
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">Sub-County</label>
+                    <label className="text-sm text-muted-foreground">Sub-County</label>
                     <Select
                       value={formData.subCountyId}
                       onValueChange={(value) => setFormData({ ...formData, subCountyId: value, wardId: "", villageId: "", assignedVillageIds: [] })}
@@ -1201,7 +1201,7 @@ export function Users() {
 
                   {/* Ward */}
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">Ward</label>
+                    <label className="text-sm text-muted-foreground">Ward</label>
                     <Select
                       value={formData.wardId}
                       onValueChange={(value) => setFormData({ ...formData, wardId: value, villageId: "", assignedVillageIds: [] })}
@@ -1226,7 +1226,7 @@ export function Users() {
                   {/* Village (single for farmer) */}
                   {formData.role === "farmer" && (
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">Village</label>
+                      <label className="text-sm text-muted-foreground">Village</label>
                       <Select
                         value={formData.villageId}
                         onValueChange={(value) => setFormData({ ...formData, villageId: value })}
@@ -1253,12 +1253,12 @@ export function Users() {
                 {/* Multiple villages for lead farmer */}
                 {formData.role === "lead_farmer" && formData.wardId && (
                   <div className="space-y-2">
-                    <label className="text-xs text-muted-foreground">
+                    <label className="text-sm text-muted-foreground">
                       Assigned Villages ({formData.assignedVillageIds.length} selected)
                     </label>
                     <div className="border rounded-md p-2 max-h-40 overflow-y-auto space-y-1">
                       {villages.length === 0 ? (
-                        <p className="text-xs text-muted-foreground p-1">No villages in this ward</p>
+                        <p className="text-sm text-muted-foreground p-1">No villages in this ward</p>
                       ) : (
                         villages.map((v) => (
                           <label key={v.id} className="flex items-center gap-2 p-1 hover:bg-muted rounded cursor-pointer">
@@ -1283,7 +1283,7 @@ export function Users() {
 
                 {/* Farmer Group (optional, secondary) */}
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground">Farmer Group (Optional)</label>
+                  <label className="text-sm text-muted-foreground">Farmer Group (Optional)</label>
                   <Select
                     value={formData.farmerGroupId}
                     onValueChange={(value) => setFormData({ ...formData, farmerGroupId: value })}
@@ -1316,7 +1316,7 @@ export function Users() {
             {formData.role === "aggregation_manager" && (
               <div className="space-y-2">
                 <label className="text-sm font-medium">
-                  Aggregation Center <span className="text-red-500">*</span>
+                  Aggregation Center <span className="text-destructive">*</span>
                 </label>
                 <Select
                   value={formData.aggregationCenterId}
@@ -1344,7 +1344,7 @@ export function Users() {
                   </SelectContent>
                 </Select>
                 {!formData.aggregationCenterId && (
-                  <p className="text-xs text-red-500">Aggregation center is required for aggregation managers</p>
+                  <p className="text-sm text-destructive">Aggregation center is required for aggregation managers</p>
                 )}
               </div>
             )}
@@ -1355,7 +1355,7 @@ export function Users() {
                 <label className="text-sm font-medium">Assigned Area</label>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">County</label>
+                    <label className="text-sm text-muted-foreground">County</label>
                     <Select
                       value={formData.officerCountyId}
                       onValueChange={(value) => setFormData({ ...formData, officerCountyId: value, officerSubCountyId: "", officerWardId: "" })}
@@ -1376,7 +1376,7 @@ export function Users() {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">Sub-County</label>
+                    <label className="text-sm text-muted-foreground">Sub-County</label>
                     <Select
                       value={formData.officerSubCountyId}
                       onValueChange={(value) => setFormData({ ...formData, officerSubCountyId: value, officerWardId: "" })}
@@ -1398,7 +1398,7 @@ export function Users() {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">Ward (Optional)</label>
+                    <label className="text-sm text-muted-foreground">Ward (Optional)</label>
                     <Select
                       value={formData.officerWardId}
                       onValueChange={(value) => setFormData({ ...formData, officerWardId: value })}
@@ -1482,8 +1482,8 @@ export function Users() {
               Required: <strong>phone</strong> and either <strong>name</strong> or <strong>first_name</strong> / <strong>last_name</strong>. Optional:{" "}
               <strong>gender</strong> (male/female or m/f; normalized to Male/Female), <strong>password</strong> (min 8 characters), <strong>email</strong>,{" "}
               <strong>county</strong>, <strong>subcounty</strong>, <strong>ward</strong>, <strong>village</strong>. Aliases:{" "}
-              <code className="text-xs bg-muted px-1 rounded">full_name</code>, <code className="text-xs bg-muted px-1 rounded">phone_number</code>,{" "}
-              <code className="text-xs bg-muted px-1 rounded">sex</code>, <code className="text-xs bg-muted px-1 rounded">pwd</code>.
+              <code className="text-sm bg-muted px-1 rounded">full_name</code>, <code className="text-sm bg-muted px-1 rounded">phone_number</code>,{" "}
+              <code className="text-sm bg-muted px-1 rounded">sex</code>, <code className="text-sm bg-muted px-1 rounded">pwd</code>.
             </p>
             <Button type="button" variant="outline" size="sm" onClick={downloadBulkFarmersTemplate} className="w-full sm:w-auto">
               <IconDownload className="mr-2 h-4 w-4" />
@@ -1501,7 +1501,7 @@ export function Users() {
                 }}
               />
               {selectedBulkFile && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Selected: {selectedBulkFile.name}
                 </p>
               )}
@@ -1518,8 +1518,8 @@ export function Users() {
                   )}
                 </div>
                 <div className="flex gap-4 text-sm">
-                  <span className="text-green-600 font-medium">Created: {bulkResult.created ?? 0}</span>
-                  <span className="text-red-600 font-medium">Failed: {bulkResult.failed ?? 0}</span>
+                  <span className="text-success font-medium">Created: {bulkResult.created ?? 0}</span>
+                  <span className="text-destructive font-medium">Failed: {bulkResult.failed ?? 0}</span>
                   <span className="text-muted-foreground">Total: {(bulkResult.created ?? 0) + (bulkResult.failed ?? 0)}</span>
                 </div>
                 {(bulkResult.details ?? []).length > 0 && (
@@ -1527,25 +1527,25 @@ export function Users() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="text-xs py-1 px-2">Row</TableHead>
-                          <TableHead className="text-xs py-1 px-2">Name</TableHead>
-                          <TableHead className="text-xs py-1 px-2">Phone</TableHead>
-                          <TableHead className="text-xs py-1 px-2">Status</TableHead>
-                          <TableHead className="text-xs py-1 px-2">Message</TableHead>
+                          <TableHead className="text-sm py-1 px-2">Row</TableHead>
+                          <TableHead className="text-sm py-1 px-2">Name</TableHead>
+                          <TableHead className="text-sm py-1 px-2">Phone</TableHead>
+                          <TableHead className="text-sm py-1 px-2">Status</TableHead>
+                          <TableHead className="text-sm py-1 px-2">Message</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {(bulkResult.details ?? []).map((d, i) => (
                           <TableRow key={i} className={d.status === "failed" ? "bg-red-50" : "bg-green-50"}>
-                            <TableCell className="text-xs py-1 px-2">{d.row}</TableCell>
-                            <TableCell className="text-xs py-1 px-2">{d.name || "-"}</TableCell>
-                            <TableCell className="text-xs py-1 px-2">{d.phone || "-"}</TableCell>
-                            <TableCell className="text-xs py-1 px-2">
-                              <Badge variant={d.status === "created" ? "default" : "destructive"} className="text-[10px] px-1.5 py-0">
+                            <TableCell className="text-sm py-1 px-2">{d.row}</TableCell>
+                            <TableCell className="text-sm py-1 px-2">{d.name || "-"}</TableCell>
+                            <TableCell className="text-sm py-1 px-2">{d.phone || "-"}</TableCell>
+                            <TableCell className="text-sm py-1 px-2">
+                              <Badge variant={d.status === "created" ? "default" : "destructive"} className="text-sm px-1.5 py-0">
                                 {d.status === "created" ? "Created" : "Failed"}
                               </Badge>
                             </TableCell>
-                            <TableCell className="text-xs py-1 px-2 max-w-[200px] truncate" title={d.message}>{d.message}</TableCell>
+                            <TableCell className="text-sm py-1 px-2 max-w-[200px] truncate" title={d.message}>{d.message}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -1584,7 +1584,7 @@ export function Users() {
             <div className="space-y-4">
               <div className="p-4 bg-muted rounded-lg">
                 <p className="text-sm font-medium mb-2">Current Role: {selectedUser.role}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Permissions can be customized beyond the default role permissions
                 </p>
               </div>
@@ -1608,13 +1608,13 @@ export function Users() {
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
                                   {isGranted ? (
-                                    <IconCheck className="h-4 w-4 text-green-600" />
+                                    <IconCheck className="h-4 w-4 text-success" />
                                   ) : (
-                                    <IconX className="h-4 w-4 text-gray-400" />
+                                    <IconX className="h-4 w-4 text-muted-foreground" />
                                   )}
                                   <div>
                                     <p className="font-medium text-sm">{permission.name}</p>
-                                    <p className="text-xs text-muted-foreground">{permission.description}</p>
+                                    <p className="text-sm text-muted-foreground">{permission.description}</p>
                                   </div>
                                 </div>
                               </div>
@@ -1757,7 +1757,7 @@ export function Users() {
                     <div className="grid grid-cols-2 gap-3">
                       {/* County */}
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">County</label>
+                        <label className="text-sm text-muted-foreground">County</label>
                         <Select
                           value={manageForm.countyId}
                           onValueChange={(value) =>
@@ -1782,7 +1782,7 @@ export function Users() {
 
                       {/* Sub-County */}
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Sub-County</label>
+                        <label className="text-sm text-muted-foreground">Sub-County</label>
                         <Select
                           value={manageForm.subCountyId}
                           onValueChange={(value) =>
@@ -1808,7 +1808,7 @@ export function Users() {
 
                       {/* Ward */}
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Ward</label>
+                        <label className="text-sm text-muted-foreground">Ward</label>
                         <Select
                           value={manageForm.wardId}
                           onValueChange={(value) =>
@@ -1835,7 +1835,7 @@ export function Users() {
                       {/* Village (single for farmer) */}
                       {manageForm.role === "farmer" && (
                         <div className="space-y-1">
-                          <label className="text-xs text-muted-foreground">Village</label>
+                          <label className="text-sm text-muted-foreground">Village</label>
                           <Select
                             value={manageForm.villageId}
                             onValueChange={(value) =>
@@ -1864,12 +1864,12 @@ export function Users() {
                     {/* Multiple villages for lead farmer */}
                     {manageForm.role === "lead_farmer" && manageForm.wardId && (
                       <div className="space-y-2">
-                        <label className="text-xs text-muted-foreground">
+                        <label className="text-sm text-muted-foreground">
                           Assigned Villages ({manageForm.assignedVillageIds.length} selected)
                         </label>
                         <div className="border rounded-md p-2 max-h-40 overflow-y-auto space-y-1">
                           {mVillages.length === 0 ? (
-                            <p className="text-xs text-muted-foreground p-1">No villages in this ward</p>
+                            <p className="text-sm text-muted-foreground p-1">No villages in this ward</p>
                           ) : (
                             mVillages.map((v) => (
                               <label key={v.id} className="flex items-center gap-2 p-1 hover:bg-muted rounded cursor-pointer">
@@ -1894,7 +1894,7 @@ export function Users() {
 
                     {/* Farmer Group (optional) */}
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">Farmer Group (Optional)</label>
+                      <label className="text-sm text-muted-foreground">Farmer Group (Optional)</label>
                       <Select
                         value={manageForm.farmerGroupId}
                         onValueChange={(value) =>
@@ -1958,7 +1958,7 @@ export function Users() {
                     <label className="text-sm font-medium">Assigned Area</label>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">County</label>
+                        <label className="text-sm text-muted-foreground">County</label>
                         <Select
                           value={manageForm.officerCountyId}
                           onValueChange={(value) =>
@@ -1981,7 +1981,7 @@ export function Users() {
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Sub-County</label>
+                        <label className="text-sm text-muted-foreground">Sub-County</label>
                         <Select
                           value={manageForm.officerSubCountyId}
                           onValueChange={(value) =>
@@ -2005,7 +2005,7 @@ export function Users() {
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Ward (Optional)</label>
+                        <label className="text-sm text-muted-foreground">Ward (Optional)</label>
                         <Select
                           value={manageForm.officerWardId}
                           onValueChange={(value) =>

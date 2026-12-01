@@ -7,14 +7,12 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  StatCard,
-  LineChart,
-  SimpleBarChart,
-  HorizontalBarChart,
-  PieChart,
-  CircularProgress,
-} from "@/components/visualizations";
+import { StatCard } from "@/components/visualizations/StatCard";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
+import { SimpleBarChart } from "@/components/visualizations/charts/SimpleBarChart";
+import { HorizontalBarChart } from "@/components/visualizations/charts/HorizontalBarChart";
+import { PieChart } from "@/components/visualizations/charts/PieChart";
+import { CircularProgress } from "@/components/visualizations/CircularProgress";
 import {
   IconCurrencyDollar,
   IconPackage,

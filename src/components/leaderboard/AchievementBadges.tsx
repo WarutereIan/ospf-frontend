@@ -52,21 +52,21 @@ const achievementConfig: Record<
     name: "First Sale",
     description: "Made your first sale",
     icon: IconStar,
-    color: "text-yellow-600",
+    color: "text-warning",
     bgColor: "bg-yellow-100",
   },
   hundred_kg: {
     name: "100kg Milestone",
     description: "Sold 100kg of OFSP",
     icon: IconPackage,
-    color: "text-blue-600",
+    color: "text-info",
     bgColor: "bg-blue-100",
   },
   five_hundred_kg: {
     name: "500kg Milestone",
     description: "Sold 500kg of OFSP",
     icon: IconTrendingUp,
-    color: "text-green-600",
+    color: "text-success",
     bgColor: "bg-green-100",
   },
   thousand_kg: {
@@ -80,7 +80,7 @@ const achievementConfig: Record<
     name: "5-Star Rating",
     description: "Achieved 5-star average rating",
     icon: IconStar,
-    color: "text-yellow-600",
+    color: "text-warning",
     bgColor: "bg-yellow-100",
   },
   fast_responder: {
@@ -94,28 +94,28 @@ const achievementConfig: Record<
     name: "Top Performer (Monthly)",
     description: "Top seller in your sub-county this month",
     icon: IconAward,
-    color: "text-orange-600",
+    color: "text-primary",
     bgColor: "bg-orange-100",
   },
   top_performer_quarterly: {
     name: "Top Performer (Quarterly)",
     description: "Top seller in your sub-county this quarter",
     icon: IconTrophy,
-    color: "text-red-600",
+    color: "text-destructive",
     bgColor: "bg-red-100",
   },
   consistent_seller: {
     name: "Consistent Seller",
     description: "Active seller for 3 consecutive months",
     icon: IconTrendingUp,
-    color: "text-indigo-600",
+    color: "text-info",
     bgColor: "bg-indigo-100",
   },
   quality_champion: {
     name: "Quality Champion",
     description: "90%+ Grade A produce for 3 months",
     icon: IconAward,
-    color: "text-emerald-600",
+    color: "text-success",
     bgColor: "bg-emerald-100",
   },
 };
@@ -176,11 +176,11 @@ export function AchievementBadges({
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
                           <h4 className="font-semibold">{config.name}</h4>
-                          <IconCheck className="h-4 w-4 text-green-600" />
+                          <IconCheck className="h-4 w-4 text-success" />
                         </div>
-                        <p className="text-xs text-muted-foreground mb-2">{config.description}</p>
+                        <p className="text-sm text-muted-foreground mb-2">{config.description}</p>
                         {achievement.earnedDate && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-sm text-muted-foreground">
                             Earned: {new Date(achievement.earnedDate).toLocaleDateString()}
                           </p>
                         )}
@@ -211,10 +211,10 @@ export function AchievementBadges({
                       </div>
                       <div className="flex-1">
                         <h4 className="font-semibold mb-1">{config.name}</h4>
-                        <p className="text-xs text-muted-foreground mb-2">{config.description}</p>
+                        <p className="text-sm text-muted-foreground mb-2">{config.description}</p>
                         {achievement.progress !== undefined && (
                           <div className="space-y-1">
-                            <div className="flex justify-between text-xs">
+                            <div className="flex justify-between text-sm">
                               <span className="text-muted-foreground">Progress</span>
                               <span className="font-medium">{achievement.progress}%</span>
                             </div>
@@ -225,7 +225,7 @@ export function AchievementBadges({
                               />
                             </div>
                             {achievement.current !== undefined && achievement.target !== undefined && (
-                              <p className="text-xs text-muted-foreground">
+                              <p className="text-sm text-muted-foreground">
                                 {achievement.current} / {achievement.target}
                               </p>
                             )}

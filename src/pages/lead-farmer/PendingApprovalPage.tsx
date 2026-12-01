@@ -133,7 +133,7 @@ export function PendingApprovalPage() {
                           {listing.description && (
                             <p className="text-sm mt-1">{listing.description}</p>
                           )}
-                          <p className="text-xs text-muted-foreground mt-1">
+                          <p className="text-sm text-muted-foreground mt-1">
                             Submitted {new Date(listing.createdAt).toLocaleString()}
                           </p>
                         </div>

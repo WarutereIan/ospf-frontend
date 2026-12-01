@@ -100,11 +100,11 @@ export function RFQForm({ rfq, onSubmit, onCancel }: RFQFormProps) {
   const getProductIcon = (type: SourcingProductType) => {
     switch (type) {
       case "fresh_roots":
-        return <IconCarrot className="h-5 w-5 text-orange-600" />;
+        return <IconCarrot className="h-5 w-5 text-primary" />;
       case "process_grade":
-        return <IconPackage className="h-5 w-5 text-blue-600" />;
+        return <IconPackage className="h-5 w-5 text-info" />;
       case "planting_vines":
-        return <IconSeeding className="h-5 w-5 text-green-600" />;
+        return <IconSeeding className="h-5 w-5 text-success" />;
     }
   };
 
@@ -153,7 +153,7 @@ export function RFQForm({ rfq, onSubmit, onCancel }: RFQFormProps) {
                 {productTypeOptions.map((p) => {
                   const value = p.code.toLowerCase() as SourcingProductType;
                   const Icon = p.code === "FRESH_ROOTS" ? IconCarrot : p.code === "PROCESS_GRADE" ? IconPackage : IconSeeding;
-                  const color = p.code === "FRESH_ROOTS" ? "text-orange-600" : p.code === "PROCESS_GRADE" ? "text-blue-600" : "text-green-600";
+                  const color = p.code === "FRESH_ROOTS" ? "text-primary" : p.code === "PROCESS_GRADE" ? "text-info" : "text-success";
                   return (
                     <SelectItem key={p.id} value={value}>
                       <div className="flex items-center gap-2">
@@ -291,7 +291,7 @@ export function RFQForm({ rfq, onSubmit, onCancel }: RFQFormProps) {
               max={deadline || undefined}
               required
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Suppliers must submit quotes before this date
             </p>
           </div>
@@ -305,7 +305,7 @@ export function RFQForm({ rfq, onSubmit, onCancel }: RFQFormProps) {
               onChange={(e) => setEvaluationDeadline(e.target.value)}
               min={quoteDeadline || new Date().toISOString().split("T")[0]}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               When you plan to complete quote evaluation (optional)
             </p>
           </div>
@@ -360,7 +360,7 @@ export function RFQForm({ rfq, onSubmit, onCancel }: RFQFormProps) {
               placeholder="e.g., Price (40%), Quality (30%), Delivery Time (30%)"
               rows={2}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               How quotes will be evaluated (optional but recommended)
             </p>
           </div>

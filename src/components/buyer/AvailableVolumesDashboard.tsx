@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { IconMapPin } from "@tabler/icons-react";
-import { HorizontalBarChart } from "@/components/visualizations";
+import { HorizontalBarChart } from "@/components/visualizations/charts/HorizontalBarChart";
 
 interface VolumeByGrade {
   grade: string;
@@ -61,7 +61,7 @@ export function AvailableVolumesDashboard({
       case "B":
         return "bg-yellow-100 text-yellow-800 border-yellow-300";
       case "C":
-        return "bg-orange-100 text-orange-800 border-orange-300";
+        return "bg-orange-100 text-primary border-orange-300";
       default:
         return "bg-gray-100 text-gray-800 border-gray-300";
     }
@@ -79,7 +79,7 @@ export function AvailableVolumesDashboard({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalAvailable.toLocaleString()} kg</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               Across all grades and locations
             </p>
           </CardContent>
@@ -92,7 +92,7 @@ export function AvailableVolumesDashboard({
             <div className="text-2xl font-bold">
               {gradeBreakdown["A"]?.toLocaleString() || 0} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Premium quality</p>
+            <p className="text-sm text-muted-foreground mt-1">Premium quality</p>
           </CardContent>
         </Card>
         <Card>
@@ -101,7 +101,7 @@ export function AvailableVolumesDashboard({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{volumesByLocation.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Aggregation centres</p>
+            <p className="text-sm text-muted-foreground mt-1">Aggregation centres</p>
           </CardContent>
         </Card>
       </div>
@@ -185,7 +185,7 @@ export function AvailableVolumesDashboard({
                           <span className="text-sm font-medium">{loc.gradeB.toLocaleString()} kg</span>
                         </div>
                         <div className="flex justify-between items-center">
-                          <Badge variant="outline" className="bg-orange-100 text-orange-800 border-orange-300">
+                          <Badge variant="outline" className="bg-orange-100 text-primary border-orange-300">
                             Grade C
                           </Badge>
                           <span className="text-sm font-medium">{loc.gradeC.toLocaleString()} kg</span>

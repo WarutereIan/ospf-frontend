@@ -20,7 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LineChart, PieChart } from "@/components/visualizations";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
+import { PieChart } from "@/components/visualizations/charts/PieChart";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -555,7 +556,7 @@ export function QualityStandards() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{overallCompliance.toFixed(1)}%</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               <IconTrendingUp className="h-3 w-3 inline mr-1" />
               +2.5% from last period
             </p>
@@ -567,7 +568,7 @@ export function QualityStandards() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{avgGradeA.toFixed(1)}%</div>
-            <p className="text-xs text-muted-foreground mt-1">Premium quality produce</p>
+            <p className="text-sm text-muted-foreground mt-1">Premium quality produce</p>
           </CardContent>
         </Card>
         <Card>
@@ -576,7 +577,7 @@ export function QualityStandards() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{avgRejectionRate.toFixed(2)}%</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               <IconTrendingDown className="h-3 w-3 inline mr-1" />
               -0.3% improvement
             </p>
@@ -590,7 +591,7 @@ export function QualityStandards() {
             <div className="text-2xl font-bold">
               {totalQualityChecks}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Total checks performed</p>
+            <p className="text-sm text-muted-foreground mt-1">Total checks performed</p>
           </CardContent>
         </Card>
       </div>
@@ -766,10 +767,10 @@ export function QualityStandards() {
                     <Badge className="bg-yellow-100 text-yellow-800">{center.gradeBDistribution}%</Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge className="bg-orange-100 text-orange-800">{center.gradeCDistribution}%</Badge>
+                    <Badge className="bg-orange-100 text-primary">{center.gradeCDistribution}%</Badge>
                   </TableCell>
                   <TableCell>
-                    <span className={center.rejectionRate > 2 ? "text-red-600 font-medium" : "text-muted-foreground"}>
+                    <span className={center.rejectionRate > 2 ? "text-destructive font-medium" : "text-muted-foreground"}>
                       {center.rejectionRate}%
                     </span>
                   </TableCell>
@@ -777,9 +778,9 @@ export function QualityStandards() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{center.complianceScore}%</span>
                       {center.complianceScore >= 95 ? (
-                        <IconCheck className="h-4 w-4 text-green-600" />
+                        <IconCheck className="h-4 w-4 text-success" />
                       ) : (
-                        <IconAlertTriangle className="h-4 w-4 text-yellow-600" />
+                        <IconAlertTriangle className="h-4 w-4 text-warning" />
                       )}
                     </div>
                   </TableCell>

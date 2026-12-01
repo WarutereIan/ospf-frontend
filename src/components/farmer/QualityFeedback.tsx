@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ProgressBar } from "@/components/visualizations";
+import { ProgressBar } from "@/components/visualizations/ProgressBar";
 import { IconCheck, IconX, IconAlertCircle, IconStar } from "@tabler/icons-react";
 
 interface QualityCriteria {
@@ -37,16 +37,16 @@ export function QualityFeedback({
       case "B":
         return "bg-yellow-100 text-yellow-800 border-yellow-300";
       case "C":
-        return "bg-orange-100 text-orange-800 border-orange-300";
+        return "bg-orange-100 text-primary border-orange-300";
       default:
         return "bg-gray-100 text-gray-800 border-gray-300";
     }
   };
 
   const getScoreColor = (score: number) => {
-    if (score >= 90) return "text-green-600";
-    if (score >= 75) return "text-yellow-600";
-    return "text-orange-600";
+    if (score >= 90) return "text-success";
+    if (score >= 75) return "text-warning";
+    return "text-primary";
   };
 
   return (
@@ -102,9 +102,9 @@ export function QualityFeedback({
                     <div className="flex items-center gap-2 mb-2">
                       <h4 className="font-semibold text-base">{criterion.name}</h4>
                       {criterion.passed ? (
-                        <IconCheck className="h-5 w-5 text-green-600" />
+                        <IconCheck className="h-5 w-5 text-success" />
                       ) : (
-                        <IconX className="h-5 w-5 text-red-600" />
+                        <IconX className="h-5 w-5 text-destructive" />
                       )}
                     </div>
                     <p className="text-sm text-muted-foreground mb-2">{criterion.feedback}</p>
@@ -113,7 +113,7 @@ export function QualityFeedback({
                     <p className="text-lg font-semibold">
                       {criterion.score}/{criterion.maxScore}
                     </p>
-                    <p className="text-xs text-muted-foreground">points</p>
+                    <p className="text-sm text-muted-foreground">points</p>
                   </div>
                 </div>
                 <ProgressBar
@@ -131,7 +131,7 @@ export function QualityFeedback({
           {feedbackNotes && (
             <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
               <div className="flex items-start gap-2">
-                <IconAlertCircle className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+                <IconAlertCircle className="h-5 w-5 text-info mt-0.5 flex-shrink-0" />
                 <div>
                   <h4 className="font-semibold text-base mb-1">Additional Feedback</h4>
                   <p className="text-sm text-muted-foreground leading-relaxed">{feedbackNotes}</p>

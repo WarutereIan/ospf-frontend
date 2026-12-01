@@ -150,7 +150,7 @@ export function BatchTraceabilityDialog({
       case "B":
         return "bg-yellow-100 text-yellow-700";
       case "C":
-        return "bg-orange-100 text-orange-700";
+        return "bg-orange-100 text-primary";
     }
   };
 
@@ -181,7 +181,7 @@ export function BatchTraceabilityDialog({
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0">
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-stone-200 flex-shrink-0">
           <DialogTitle className="flex items-center gap-2 text-xl">
-            <IconQrcode className="h-5 w-5 text-orange-600" />
+            <IconQrcode className="h-5 w-5 text-primary" />
             Batch Traceability History
           </DialogTitle>
           <DialogDescription>
@@ -232,7 +232,7 @@ export function BatchTraceabilityDialog({
 
                 {isLoading && (
                   <div className="text-center py-8">
-                    <IconLoader2 className="h-8 w-8 animate-spin text-orange-600 mx-auto mb-2" />
+                    <IconLoader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-2" />
                     <p className="text-sm text-stone-600">Looking up traceability information...</p>
                   </div>
                 )}
@@ -249,7 +249,7 @@ export function BatchTraceabilityDialog({
                   <div className="flex items-start justify-between mb-4">
                     <div>
                       <h3 className="text-lg font-bold text-stone-900 mb-1">{traceabilityInfo.batchId}</h3>
-                      <p className="text-sm text-stone-500">QR Code: {traceabilityInfo.qrCode || "N/A"}</p>
+                      <p className="text-sm text-muted-foreground">QR Code: {traceabilityInfo.qrCode || "N/A"}</p>
                     </div>
                     <Badge variant="outline" className={`${getGradeColor(traceabilityInfo.qualityGrade)} border-0 px-3 py-1`}>
                       Grade {traceabilityInfo.qualityGrade}
@@ -257,20 +257,20 @@ export function BatchTraceabilityDialog({
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Variety</p>
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">Variety</p>
                       <p className="font-semibold text-stone-900">{traceabilityInfo.variety}</p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Quantity</p>
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">Quantity</p>
                       <p className="font-semibold text-stone-900">{traceabilityInfo.quantity.toLocaleString()} kg</p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Current Status</p>
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">Current Status</p>
                       <p className="font-semibold text-stone-900">{traceabilityInfo.currentStatus}</p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Receipt ID</p>
-                      <p className="font-semibold text-stone-900 font-mono text-xs">{traceabilityInfo.receiptId || "N/A"}</p>
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">Receipt ID</p>
+                      <p className="font-semibold text-stone-900 font-mono text-sm">{traceabilityInfo.receiptId || "N/A"}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -280,17 +280,17 @@ export function BatchTraceabilityDialog({
               <Card className="border-stone-200">
                 <CardContent className="p-5">
                   <h3 className="font-semibold text-stone-900 mb-4 flex items-center gap-2">
-                    <IconUser className="h-5 w-5 text-orange-600" />
+                    <IconUser className="h-5 w-5 text-primary" />
                     Farmer Information
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Farmer Name</p>
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">Farmer Name</p>
                       <p className="font-medium text-stone-900">{traceabilityInfo.farmerName}</p>
-                      <p className="text-xs text-stone-500 mt-1">ID: {traceabilityInfo.farmerId}</p>
+                      <p className="text-sm text-muted-foreground mt-1">ID: {traceabilityInfo.farmerId}</p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Location</p>
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">Location</p>
                       <p className="font-medium text-stone-900 flex items-center gap-1">
                         <IconMapPin className="h-3 w-3" />
                         {traceabilityInfo.farmerLocation}
@@ -298,7 +298,7 @@ export function BatchTraceabilityDialog({
                     </div>
                     {traceabilityInfo.farmerPhone && (
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Contact</p>
+                        <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-1">Contact</p>
                         <p className="font-medium text-stone-900">{traceabilityInfo.farmerPhone}</p>
                       </div>
                     )}
@@ -310,21 +310,21 @@ export function BatchTraceabilityDialog({
               <Card className="border-stone-200">
                 <CardContent className="p-5">
                   <h3 className="font-semibold text-stone-900 mb-4 flex items-center gap-2">
-                    <IconBuilding className="h-5 w-5 text-orange-600" />
+                    <IconBuilding className="h-5 w-5 text-primary" />
                     Aggregation Center
                   </h3>
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-stone-900">{traceabilityInfo.aggregationCenter}</p>
                       {traceabilityInfo.aggregationCenterType && (
-                        <Badge variant="outline" className="mt-2 text-xs">
+                        <Badge variant="outline" className="mt-2 text-sm">
                           {traceabilityInfo.aggregationCenterType === "main" ? "Main Center" : "Satellite Center"}
                         </Badge>
                       )}
                     </div>
                     {traceabilityInfo.currentLocation && (
                       <div className="text-right">
-                        <p className="text-xs text-stone-500">Current Location</p>
+                        <p className="text-sm text-muted-foreground">Current Location</p>
                         <p className="text-sm font-medium text-stone-900">{traceabilityInfo.currentLocation}</p>
                       </div>
                     )}
@@ -335,7 +335,7 @@ export function BatchTraceabilityDialog({
               {/* Traceability Timeline */}
               <div>
                 <h3 className="font-semibold text-lg text-stone-900 mb-4 flex items-center gap-2">
-                  <IconFileText className="h-5 w-5 text-orange-600" />
+                  <IconFileText className="h-5 w-5 text-primary" />
                   Complete Journey Timeline
                 </h3>
                 <div className="space-y-4">
@@ -351,7 +351,7 @@ export function BatchTraceabilityDialog({
                               ? "bg-emerald-100 border-emerald-300 text-emerald-700"
                               : step.status === "current"
                               ? "bg-blue-100 border-blue-300 text-blue-700"
-                              : "bg-stone-100 border-stone-300 text-stone-500"
+                              : "bg-stone-100 border-stone-300 text-muted-foreground"
                           }`}
                         >
                           {getStageIcon(step.stage)}
@@ -375,49 +375,49 @@ export function BatchTraceabilityDialog({
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                               <div className="flex items-center gap-2 text-sm">
-                                <IconUser className="h-4 w-4 text-stone-400" />
+                                <IconUser className="h-4 w-4 text-muted-foreground" />
                                 <span className="text-stone-600">Actor:</span>
                                 <span className="font-medium text-stone-900">{step.actor}</span>
                                 {step.actorRole && (
-                                  <Badge variant="outline" className="text-xs ml-1">
+                                  <Badge variant="outline" className="text-sm ml-1">
                                     {step.actorRole}
                                   </Badge>
                                 )}
                               </div>
                               <div className="flex items-center gap-2 text-sm">
-                                <IconClock className="h-4 w-4 text-stone-400" />
+                                <IconClock className="h-4 w-4 text-muted-foreground" />
                                 <span className="text-stone-600">{formatRelativeTime(step.timestamp)}</span>
-                                <span className="text-stone-400">•</span>
-                                <span className="text-stone-500 text-xs">{formatDate(step.timestamp)}</span>
+                                <span className="text-muted-foreground">•</span>
+                                <span className="text-muted-foreground text-sm">{formatDate(step.timestamp)}</span>
                               </div>
                             </div>
 
                             {step.metadata && (
                               <div className="flex flex-wrap gap-2 mb-3">
                                 {step.metadata.quantity && (
-                                  <Badge variant="outline" className="text-xs">
+                                  <Badge variant="outline" className="text-sm">
                                     <IconPackage className="h-3 w-3 mr-1" />
                                     {step.metadata.quantity} kg
                                   </Badge>
                                 )}
                                 {step.metadata.qualityGrade && (
-                                  <Badge variant="outline" className={`text-xs ${getGradeColor(step.metadata.qualityGrade as "A" | "B" | "C")}`}>
+                                  <Badge variant="outline" className={`text-sm ${getGradeColor(step.metadata.qualityGrade as "A" | "B" | "C")}`}>
                                     Grade {step.metadata.qualityGrade}
                                   </Badge>
                                 )}
                                 {step.metadata.temperature && (
-                                  <Badge variant="outline" className="text-xs">
+                                  <Badge variant="outline" className="text-sm">
                                     <IconTemperature className="h-3 w-3 mr-1" />
                                     {step.metadata.temperature}
                                   </Badge>
                                 )}
                                 {step.metadata.humidity && (
-                                  <Badge variant="outline" className="text-xs">
+                                  <Badge variant="outline" className="text-sm">
                                     Humidity: {step.metadata.humidity}
                                   </Badge>
                                 )}
                                 {step.metadata.duration && (
-                                  <Badge variant="outline" className="text-xs">
+                                  <Badge variant="outline" className="text-sm">
                                     <IconClock className="h-3 w-3 mr-1" />
                                     {step.metadata.duration}
                                   </Badge>

@@ -28,7 +28,6 @@ import { useTransport } from "@/contexts/TransportContext";
 import { extractReceiptFromBooking } from "@/services/transportService";
 import { uploadImage, getImageFullUrl } from "@/services/uploadService";
 import { getBatchVerifyUrl } from "@/services/traceabilityService";
-import generatePDF from "react-to-pdf";
 import { useAuth } from "@/contexts/AuthContext";
 import { showSuccess, showError, formatApiError } from "@/lib/toast";
 import { useCatalog } from "@/contexts/CatalogContext";
@@ -334,6 +333,8 @@ export function MyPickupBookings() {
   const handleDownloadReceipt = async () => {
     if (!receipt || !receiptPdfRef.current) return;
     try {
+      // Loaded on demand: the PDF library is large and only needed here.
+      const { default: generatePDF } = await import("react-to-pdf");
       await generatePDF(receiptPdfRef, {
         filename: `receipt_${receipt.receiptNumber}.pdf`,
         page: { format: "a4", margin: 10 },
@@ -365,7 +366,7 @@ export function MyPickupBookings() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">My Pickup Bookings</h1>
-          <p className="text-stone-500 mt-1">
+          <p className="text-muted-foreground mt-1">
             Track and confirm your scheduled produce pickups
           </p>
         </div>
@@ -426,7 +427,7 @@ export function MyPickupBookings() {
                     {booking.batchId && (
                       <div className="flex items-center gap-2 text-stone-600">
                         <IconQrcode className="h-4 w-4" />
-                        <span className="font-mono text-xs">{booking.batchId}</span>
+                        <span className="font-mono text-sm">{booking.batchId}</span>
                       </div>
                     )}
                   </div>
@@ -435,14 +436,14 @@ export function MyPickupBookings() {
                   {booking.pickupConfirmed && booking.batchId && (
                     <div className="p-3 bg-green-50 rounded-lg border border-green-200">
                       <div className="flex items-center gap-2 text-sm">
-                        <IconCheck className="h-4 w-4 text-green-600" />
+                        <IconCheck className="h-4 w-4 text-success" />
                         <span className="font-medium text-green-700">Pickup Confirmed</span>
                       </div>
-                      <p className="text-xs text-green-600 mt-1">
+                      <p className="text-sm text-success mt-1">
                         Batch ID: <span className="font-mono">{booking.batchId}</span>
                       </p>
                       {booking.variety && (
-                        <p className="text-xs text-green-600">
+                        <p className="text-sm text-success">
                           Variety: {booking.variety} | Grade: {booking.qualityGrade}
                         </p>
                       )}
@@ -453,7 +454,7 @@ export function MyPickupBookings() {
                   <div className="flex gap-2 pt-2 border-t">
                     {booking.status === "confirmed" && !booking.pickupConfirmed && !scheduledTimeArrived && (
                       <div className="w-full p-2 bg-yellow-50 rounded border border-yellow-200">
-                        <p className="text-xs text-yellow-700">
+                        <p className="text-sm text-yellow-700">
                           Pickup confirmation will be available once the scheduled time arrives
                         </p>
                       </div>
@@ -486,9 +487,9 @@ export function MyPickupBookings() {
       ) : (
         <Card>
           <CardContent className="py-12 text-center">
-            <IconPackage className="h-12 w-12 text-stone-400 mx-auto mb-4" />
-            <p className="text-lg font-medium text-stone-500">No bookings found</p>
-            <p className="text-sm text-stone-500 mt-1">
+            <IconPackage className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-muted-foreground">No bookings found</p>
+            <p className="text-sm text-muted-foreground mt-1">
               {filterStatus !== "all"
                 ? "Try adjusting your filters"
                 : "You haven't booked any pickup slots yet"}
@@ -588,7 +589,7 @@ export function MyPickupBookings() {
                     </div>
                   ))}
                   <label className="flex items-center justify-center h-20 w-20 border-2 border-dashed border-stone-300 rounded cursor-pointer hover:border-primary">
-                    <IconPhoto className="h-6 w-6 text-stone-400" />
+                    <IconPhoto className="h-6 w-6 text-muted-foreground" />
                     <input
                       type="file"
                       accept="image/*"
@@ -650,11 +651,11 @@ export function MyPickupBookings() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-lg font-bold">Pickup Receipt</h3>
-                    <p className="text-sm text-stone-500">#{receipt.receiptNumber}</p>
+                    <p className="text-sm text-muted-foreground">#{receipt.receiptNumber}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm text-stone-500">Date: {formatDate(receipt.pickupDate)}</p>
-                    <p className="text-sm text-stone-500">Time: {formatTime(receipt.pickupTime)}</p>
+                    <p className="text-sm text-muted-foreground">Date: {formatDate(receipt.pickupDate)}</p>
+                    <p className="text-sm text-muted-foreground">Time: {formatTime(receipt.pickupTime)}</p>
                   </div>
                 </div>
               </div>
@@ -676,7 +677,7 @@ export function MyPickupBookings() {
                           viewBox={`0 0 120 120`}
                         />
                       </div>
-                      <p className="text-xs text-stone-500 mt-1">QR Code</p>
+                      <p className="text-sm text-muted-foreground mt-1">QR Code</p>
                     </div>
                   )}
                 </div>
@@ -748,7 +749,7 @@ export function MyPickupBookings() {
               )}
 
               {/* Footer */}
-              <div className="border-t pt-4 text-center text-xs text-stone-500">
+              <div className="border-t pt-4 text-center text-sm text-muted-foreground">
                 <p>This receipt confirms the pickup of produce and creation of batch for traceability.</p>
                 <p className="mt-1">Batch ID: {receipt.batchId} is now traceable throughout the supply chain.</p>
               </div>

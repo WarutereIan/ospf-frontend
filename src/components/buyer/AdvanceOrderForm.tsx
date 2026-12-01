@@ -171,7 +171,7 @@ export function AdvanceOrderForm({ onSubmit, onCancel }: AdvanceOrderFormProps) 
                 min="0"
                 step="0.01"
               />
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 Leave blank to accept market price
               </p>
             </Field>

@@ -20,7 +20,7 @@ export function GradingMatrixGuide() {
     <div className="space-y-4 sm:space-y-6">
       <div>
         <h2 className="text-lg sm:text-xl font-bold mb-2">Grading Matrix</h2>
-        <p className="text-stone-600 text-xs sm:text-sm">
+        <p className="text-stone-600 text-sm">
           The grading matrix uses four key criteria to determine quality grades (A, B, C) for OFSP produce.
           All criteria must be assessed to assign the appropriate grade.
         </p>
@@ -69,7 +69,7 @@ export function GradingMatrixGuide() {
                         <Badge className="bg-yellow-100 text-yellow-800">B</Badge>
                       )}
                       {def.gradeMapping.C && (
-                        <Badge className="bg-orange-100 text-orange-800">C</Badge>
+                        <Badge className="bg-orange-100 text-primary">C</Badge>
                       )}
                     </div>
                   </TableCell>
@@ -118,7 +118,7 @@ export function GradingMatrixGuide() {
                         <Badge className="bg-yellow-100 text-yellow-800">B</Badge>
                       )}
                       {def.gradeMapping.C && (
-                        <Badge className="bg-orange-100 text-orange-800">C</Badge>
+                        <Badge className="bg-orange-100 text-primary">C</Badge>
                       )}
                     </div>
                   </TableCell>
@@ -165,7 +165,7 @@ export function GradingMatrixGuide() {
                         <Badge className="bg-yellow-100 text-yellow-800">B</Badge>
                       )}
                       {def.gradeMapping.C && (
-                        <Badge className="bg-orange-100 text-orange-800">C</Badge>
+                        <Badge className="bg-orange-100 text-primary">C</Badge>
                       )}
                     </div>
                   </TableCell>
@@ -220,7 +220,7 @@ export function GradingMatrixGuide() {
                         <Badge className="bg-yellow-100 text-yellow-800">B</Badge>
                       )}
                       {def.gradeMapping.C && (
-                        <Badge className="bg-orange-100 text-orange-800">C</Badge>
+                        <Badge className="bg-orange-100 text-primary">C</Badge>
                       )}
                     </div>
                   </TableCell>
@@ -236,7 +236,7 @@ export function GradingMatrixGuide() {
       <Card className="bg-blue-50 border-blue-200">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <IconInfoCircle className="h-5 w-5 text-blue-600" />
+            <IconInfoCircle className="h-5 w-5 text-info" />
             Grade Determination Logic
           </CardTitle>
           <CardDescription>

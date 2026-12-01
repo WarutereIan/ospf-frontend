@@ -104,7 +104,7 @@ export function ForgotPasswordPage() {
           {step === "done" && (
             <div className="space-y-4">
               <div className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-950/30">
-                <IconCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600" />
+                <IconCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-success" />
                 <p className="text-sm font-medium text-green-800 dark:text-green-200">
                   Password updated. You can now sign in with your new password.
                 </p>
@@ -158,7 +158,7 @@ export function ForgotPasswordPage() {
                 <div className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
                   {info ||
                     "If an account exists for these details, a reset code has been sent by SMS or email."}
-                  <div className="mt-1 text-xs">
+                  <div className="mt-1 text-sm">
                     Sent to: <span className="font-medium text-foreground">{identifier.trim()}</span>
                   </div>
                 </div>
@@ -215,7 +215,7 @@ export function ForgotPasswordPage() {
                 <div className="flex justify-between text-sm">
                   <button
                     type="button"
-                    className="text-muted-foreground hover:text-primary"
+                    className="text-muted-foreground hover:text-primary-hover"
                     onClick={() => {
                       setStep("request");
                       setCode("");
@@ -241,7 +241,7 @@ export function ForgotPasswordPage() {
             <div className="mt-4 text-center">
               <Link
                 to="/login"
-                className="inline-flex items-center text-sm text-muted-foreground hover:text-primary"
+                className="inline-flex items-center text-sm text-muted-foreground hover:text-primary-hover"
               >
                 <IconArrowLeft className="mr-1 h-3 w-3" />
                 Back to sign in

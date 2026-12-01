@@ -202,7 +202,7 @@ export function OrderTimeline({ currentStage, stages, fulfillmentType }: OrderTi
                     </div>
                     <div className="text-right">
                       {isCompleted && stageInfo?.timestamp && (
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           {new Date(stageInfo.timestamp).toLocaleString()}
                         </p>
                       )}

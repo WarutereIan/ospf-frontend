@@ -224,7 +224,7 @@ export function Reports() {
             <div className="text-center">
               <IconChartBar className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
               <p className="text-muted-foreground">Chart visualization would go here</p>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 Integration with charting library (e.g., Recharts, Chart.js) for trends, comparisons, and forecasts
               </p>
             </div>

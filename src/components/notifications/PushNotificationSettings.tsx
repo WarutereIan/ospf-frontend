@@ -93,7 +93,7 @@ export function PushNotificationSettings() {
           <CardDescription>Browser push notifications are not supported in this browser.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-2 text-stone-500">
+          <div className="flex items-center gap-2 text-muted-foreground">
             <IconAlertCircle className="h-5 w-5" />
             <p className="text-sm">
               Please use a modern browser like Chrome, Firefox, Edge, or Safari 16+ to enable push notifications.
@@ -133,20 +133,20 @@ export function PushNotificationSettings() {
       <CardContent className="space-y-4">
         {error && (
           <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-md">
-            <IconAlertCircle className="h-5 w-5 text-red-600" />
+            <IconAlertCircle className="h-5 w-5 text-destructive" />
             <p className="text-sm text-red-800">{error}</p>
           </div>
         )}
 
         {permission === 'denied' && (
           <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-md">
-            <IconAlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
+            <IconAlertCircle className="h-5 w-5 text-warning mt-0.5" />
             <div className="flex-1">
               <p className="text-sm font-medium text-amber-900">Notifications Blocked</p>
-              <p className="text-xs text-amber-700 mt-1">
+              <p className="text-sm text-amber-700 mt-1">
                 Push notifications have been blocked. Please enable them in your browser settings:
               </p>
-              <ul className="text-xs text-amber-700 mt-2 list-disc list-inside space-y-1">
+              <ul className="text-sm text-amber-700 mt-2 list-disc list-inside space-y-1">
                 <li>Chrome/Edge: Settings → Privacy → Site Settings → Notifications</li>
                 <li>Firefox: Preferences → Privacy & Security → Permissions → Notifications</li>
                 <li>Safari: Preferences → Websites → Notifications</li>
@@ -158,15 +158,15 @@ export function PushNotificationSettings() {
         <div className="flex items-center justify-between p-4 bg-stone-50 rounded-lg border border-stone-200">
           <div className="flex items-center gap-3">
             {isSubscribed ? (
-              <IconBell className="h-6 w-6 text-green-600" />
+              <IconBell className="h-6 w-6 text-success" />
             ) : (
-              <IconBellOff className="h-6 w-6 text-stone-400" />
+              <IconBellOff className="h-6 w-6 text-muted-foreground" />
             )}
             <div>
               <p className="text-sm font-medium text-stone-900">
                 {isSubscribed ? 'Push Notifications Active' : 'Push Notifications Inactive'}
               </p>
-              <p className="text-xs text-stone-500">
+              <p className="text-sm text-muted-foreground">
                 {isSubscribed
                   ? 'You will receive push notifications for important updates'
                   : 'Enable to receive real-time notifications in your browser'}
@@ -190,7 +190,7 @@ export function PushNotificationSettings() {
               size="sm"
               onClick={handleEnable}
               disabled={isLoading || isProcessing || permission === 'denied'}
-              className="bg-orange-500 hover:bg-orange-600 text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               <IconCheck className="h-4 w-4 mr-2" />
               Enable
@@ -199,7 +199,7 @@ export function PushNotificationSettings() {
         </div>
 
         {isSubscribed && (
-          <div className="text-xs text-stone-500 space-y-1">
+          <div className="text-sm text-muted-foreground space-y-1">
             <p>✓ Notifications will appear even when the app is closed</p>
             <p>✓ You can disable this anytime from your browser settings</p>
           </div>

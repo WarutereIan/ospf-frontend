@@ -13,13 +13,11 @@ import {
   IconChartBar,
   IconRefresh,
 } from "@tabler/icons-react";
-import {
-  StatCard,
-  CircularProgress,
-  ProgressBar,
-  SimpleBarChart,
-  StarRating,
-} from "@/components/visualizations";
+import { StatCard } from "@/components/visualizations/StatCard";
+import { CircularProgress } from "@/components/visualizations/CircularProgress";
+import { ProgressBar } from "@/components/visualizations/ProgressBar";
+import { SimpleBarChart } from "@/components/visualizations/charts/SimpleBarChart";
+import { StarRating } from "@/components/visualizations/StarRating";
 import { AgronomicPracticesGuide } from "@/components/farmer/AgronomicPracticesGuide";
 import {
   Dialog,
@@ -423,7 +421,7 @@ export function FarmerDashboard() {
                   color="success"
                   size="md"
                 />
-                <p className="text-xs text-muted-foreground">Position in distribution</p>
+                <p className="text-sm text-muted-foreground">Position in distribution</p>
               </div>
             )}
           </CardContent>
@@ -497,7 +495,7 @@ export function FarmerDashboard() {
                         <p className="text-sm text-muted-foreground">
                           {order.buyerName} • {order.quantity} kg • {order.variety} (Grade {order.qualityGrade})
                         </p>
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className="text-sm text-muted-foreground mt-1">
                           {new Date(order.createdAt).toLocaleDateString()}
                         </p>
                       </div>
@@ -649,7 +647,7 @@ export function FarmerDashboard() {
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Average Order Value</p>
               <p className="text-2xl font-bold">KES {stats.avgOrderValue.toLocaleString()}</p>
-              <p className="text-xs text-muted-foreground">Per order average</p>
+              <p className="text-sm text-muted-foreground">Per order average</p>
             </div>
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Completion Rate</p>
@@ -661,14 +659,14 @@ export function FarmerDashboard() {
                     : 0}
                 %
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {stats.completedOrders} of {stats.orderCount} orders
               </p>
             </div>
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Active Listings</p>
               <p className="text-2xl font-bold">{stats.activeListings}</p>
-              <p className="text-xs text-muted-foreground">Currently available</p>
+              <p className="text-sm text-muted-foreground">Currently available</p>
             </div>
           </div>
         </CardContent>

@@ -90,7 +90,7 @@ const getStatusColor = (status: OrderStatus) => {
     case "quality_approved":
       return "bg-green-100 text-green-800 border-green-300";
     case "out_for_delivery":
-      return "bg-orange-100 text-orange-800 border-orange-300";
+      return "bg-orange-100 text-primary border-orange-300";
     case "delivered":
     case "completed":
       return "bg-green-100 text-green-800 border-green-300";
@@ -178,7 +178,7 @@ export function OrderStatusHistory({ orderId, history, currentStatus }: OrderSta
                             <p className="text-sm text-muted-foreground mt-2">{entry.notes}</p>
                           )}
                           {entry.metadata && Object.keys(entry.metadata).length > 0 && (
-                            <div className="mt-2 text-xs text-muted-foreground">
+                            <div className="mt-2 text-sm text-muted-foreground">
                               {Object.entries(entry.metadata).map(([key, value]) => (
                                 <div key={key}>
                                   <span className="font-medium">{key}:</span> {String(value)}

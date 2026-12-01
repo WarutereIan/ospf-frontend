@@ -78,7 +78,7 @@ export function StorageManagement() {
         <Card className="border-red-200 bg-red-50">
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
-              <IconAlertTriangle className="h-5 w-5 text-red-600" />
+              <IconAlertTriangle className="h-5 w-5 text-destructive" />
               <div>
                 <p className="font-semibold text-red-900">Critical Storage Alert</p>
                 <p className="text-sm text-red-800">
@@ -95,7 +95,7 @@ export function StorageManagement() {
         <Card className="border-yellow-200 bg-yellow-50">
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
-              <IconClock className="h-5 w-5 text-yellow-600" />
+              <IconClock className="h-5 w-5 text-warning" />
               <div>
                 <p className="font-semibold text-yellow-900">Aging Stock Warning</p>
                 <p className="text-sm text-yellow-800">
@@ -118,7 +118,7 @@ export function StorageManagement() {
             <div className="text-2xl font-bold">
               {inventory.reduce((sum, item) => sum + item.quantity, 0)} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">{inventory.length} batches</p>
+            <p className="text-sm text-muted-foreground mt-1">{inventory.length} batches</p>
           </CardContent>
         </Card>
         <Card>
@@ -126,13 +126,13 @@ export function StorageManagement() {
             <CardTitle className="text-sm font-medium">Fresh Stock</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-success">
               {inventory
                 .filter((i) => i.status === "fresh")
                 .reduce((sum, i) => sum + i.quantity, 0)}{" "}
               kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">&lt; 5 days</p>
+            <p className="text-sm text-muted-foreground mt-1">&lt; 5 days</p>
           </CardContent>
         </Card>
         <Card>
@@ -140,13 +140,13 @@ export function StorageManagement() {
             <CardTitle className="text-sm font-medium">Aging Stock</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
+            <div className="text-2xl font-bold text-warning">
               {inventory
                 .filter((i) => i.status === "aging")
                 .reduce((sum, i) => sum + i.quantity, 0)}{" "}
               kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">5-7 days</p>
+            <p className="text-sm text-muted-foreground mt-1">5-7 days</p>
           </CardContent>
         </Card>
         <Card>
@@ -154,13 +154,13 @@ export function StorageManagement() {
             <CardTitle className="text-sm font-medium">Critical Stock</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">
+            <div className="text-2xl font-bold text-destructive">
               {filteredItems
                 .filter((i) => i.status === "critical")
                 .reduce((sum, i) => sum + i.quantity, 0)}{" "}
               kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">&gt; 7 days</p>
+            <p className="text-sm text-muted-foreground mt-1">&gt; 7 days</p>
           </CardContent>
         </Card>
       </div>
@@ -235,9 +235,9 @@ export function StorageManagement() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           {item.storageDuration > 7 ? (
-                            <IconTrendingDown className="h-4 w-4 text-red-600" />
+                            <IconTrendingDown className="h-4 w-4 text-destructive" />
                           ) : item.storageDuration > 5 ? (
-                            <IconClock className="h-4 w-4 text-yellow-600" />
+                            <IconClock className="h-4 w-4 text-warning" />
                           ) : null}
                           <span>{item.storageDuration} days</span>
                         </div>

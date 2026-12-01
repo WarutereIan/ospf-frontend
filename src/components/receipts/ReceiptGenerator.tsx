@@ -158,8 +158,8 @@ export function ReceiptGenerator({
             {/* Header */}
             <div className="text-center border-b pb-4">
               <h2 className="text-xl sm:text-2xl font-bold">OFSP Marketplace</h2>
-              <p className="text-xs sm:text-sm text-muted-foreground">Digital Receipt</p>
-              <p className="text-xs text-muted-foreground mt-2 break-words">
+              <p className="text-sm text-muted-foreground">Digital Receipt</p>
+              <p className="text-sm text-muted-foreground mt-2 break-words">
                 Receipt ID: {receiptData.receiptId}
               </p>
               {qrCodeValue && (
@@ -175,7 +175,7 @@ export function ReceiptGenerator({
                         bgColor="#ffffff"
                       />
                     </div>
-                    <p className="text-xs text-muted-foreground mt-2">Scan to verify</p>
+                    <p className="text-sm text-muted-foreground mt-2">Scan to verify</p>
                   </div>
                 </div>
               )}
@@ -206,29 +206,29 @@ export function ReceiptGenerator({
 
               {receiptData.farmerName && (
                 <div>
-                  <span className="text-xs sm:text-sm text-muted-foreground">Farmer:</span>
+                  <span className="text-sm text-muted-foreground">Farmer:</span>
                   <p className="font-medium break-words">{receiptData.farmerName}</p>
                 </div>
               )}
 
               {receiptData.buyerName && (
                 <div>
-                  <span className="text-xs sm:text-sm text-muted-foreground">Buyer:</span>
+                  <span className="text-sm text-muted-foreground">Buyer:</span>
                   <p className="font-medium break-words">{receiptData.buyerName}</p>
                 </div>
               )}
 
               {receiptData.location && (
                 <div>
-                  <span className="text-xs sm:text-sm text-muted-foreground">Location:</span>
+                  <span className="text-sm text-muted-foreground">Location:</span>
                   <p className="font-medium break-words">{receiptData.location}</p>
                 </div>
               )}
 
               {receiptData.transactionId && (
                 <div>
-                  <span className="text-xs sm:text-sm text-muted-foreground">Transaction ID:</span>
-                  <p className="font-medium font-mono text-xs break-all">{receiptData.transactionId}</p>
+                  <span className="text-sm text-muted-foreground">Transaction ID:</span>
+                  <p className="font-medium font-mono text-sm break-all">{receiptData.transactionId}</p>
                 </div>
               )}
 
@@ -261,7 +261,7 @@ export function ReceiptGenerator({
             </div>
 
             {/* Footer */}
-            <div className="border-t pt-4 text-center text-xs text-muted-foreground">
+            <div className="border-t pt-4 text-center text-sm text-muted-foreground">
               <p className="break-words">This is a computer-generated receipt</p>
               <p className="mt-1 break-words">For inquiries, contact: support@ofsp-marketplace.com</p>
             </div>

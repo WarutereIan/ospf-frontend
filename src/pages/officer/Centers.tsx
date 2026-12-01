@@ -138,7 +138,7 @@ export function Centers() {
   };
 
   return (
-    <div className="space-y-6 w-full max-w-full overflow-x-hidden">
+    <div className="space-y-6 w-full max-w-full min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold break-words">Aggregation Centers</h1>
@@ -165,11 +165,11 @@ export function Centers() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm text-muted-foreground">Main Centers</p>
+                <p className="text-sm text-muted-foreground">Main Centers</p>
                 <p className="text-xl sm:text-2xl xl:text-2xl font-bold">{totalStats.mainCenters}</p>
-                <p className="text-xs text-muted-foreground mt-1">Subcounty Level</p>
+                <p className="text-sm text-muted-foreground mt-1">Subcounty Level</p>
               </div>
-              <IconBuilding className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-blue-600 flex-shrink-0 ml-2" />
+              <IconBuilding className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-info flex-shrink-0 ml-2" />
             </div>
           </CardContent>
         </Card>
@@ -177,9 +177,9 @@ export function Centers() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm text-muted-foreground">Satellite Centers</p>
+                <p className="text-sm text-muted-foreground">Satellite Centers</p>
                 <p className="text-xl sm:text-2xl xl:text-2xl font-bold">{totalStats.satelliteCenters}</p>
-                <p className="text-xs text-muted-foreground mt-1">Ward Level</p>
+                <p className="text-sm text-muted-foreground mt-1">Ward Level</p>
               </div>
               <IconBuildingCommunity className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-purple-600 flex-shrink-0 ml-2" />
             </div>
@@ -189,10 +189,10 @@ export function Centers() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm text-muted-foreground">Total Stock</p>
+                <p className="text-sm text-muted-foreground">Total Stock</p>
                 <p className="text-lg sm:text-xl xl:text-xl 2xl:text-2xl font-bold break-words">{totalStats.totalStock.toLocaleString()} kg</p>
               </div>
-              <IconPackage className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-blue-600 flex-shrink-0 ml-2" />
+              <IconPackage className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-info flex-shrink-0 ml-2" />
             </div>
           </CardContent>
         </Card>
@@ -200,10 +200,10 @@ export function Centers() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm text-muted-foreground">Stock In Today</p>
+                <p className="text-sm text-muted-foreground">Stock In Today</p>
                 <p className="text-lg sm:text-xl xl:text-xl 2xl:text-2xl font-bold break-words">{totalStats.stockInToday.toLocaleString()} kg</p>
               </div>
-              <IconTrendingUp className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-green-600 flex-shrink-0 ml-2" />
+              <IconTrendingUp className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-success flex-shrink-0 ml-2" />
             </div>
           </CardContent>
         </Card>
@@ -211,10 +211,10 @@ export function Centers() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm text-muted-foreground">Stock Out Today</p>
+                <p className="text-sm text-muted-foreground">Stock Out Today</p>
                 <p className="text-lg sm:text-xl xl:text-xl 2xl:text-2xl font-bold break-words">{totalStats.stockOutToday.toLocaleString()} kg</p>
               </div>
-              <IconTrendingDown className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-orange-600 flex-shrink-0 ml-2" />
+              <IconTrendingDown className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-primary flex-shrink-0 ml-2" />
             </div>
           </CardContent>
         </Card>
@@ -222,7 +222,7 @@ export function Centers() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm text-muted-foreground">Capacity Used</p>
+                <p className="text-sm text-muted-foreground">Capacity Used</p>
                 <p className="text-xl sm:text-2xl xl:text-2xl font-bold">
                   {totalStats.totalCapacity > 0
                     ? `${Math.round((totalStats.totalStock / totalStats.totalCapacity) * 100)}%`
@@ -357,10 +357,10 @@ export function Centers() {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell className="text-green-600 whitespace-nowrap">
+                        <TableCell className="text-success whitespace-nowrap">
                           +{stockInToday.toLocaleString()} kg
                         </TableCell>
-                        <TableCell className="text-orange-600 whitespace-nowrap">
+                        <TableCell className="text-primary whitespace-nowrap">
                           -{stockOutToday.toLocaleString()} kg
                         </TableCell>
                         <TableCell>
@@ -472,18 +472,18 @@ export function Centers() {
                                 </Badge>
                               </div>
                               <div className="pt-1 border-t">
-                                <p className="text-muted-foreground text-xs">Location</p>
+                                <p className="text-muted-foreground text-sm">Location</p>
                                 <p className="font-medium">{center.location}</p>
                                 {center.ward && (
-                                  <p className="text-xs text-muted-foreground">{center.subCounty} - {center.ward}</p>
+                                  <p className="text-sm text-muted-foreground">{center.subCounty} - {center.ward}</p>
                                 )}
                               </div>
                               <div className="pt-1 border-t">
-                                <p className="text-muted-foreground text-xs mb-1">Stock Metrics</p>
+                                <p className="text-muted-foreground text-sm mb-1">Stock Metrics</p>
                                 <div className="space-y-1">
                                   <div className="flex justify-between items-center">
-                                    <span className="text-xs">Current Stock:</span>
-                                    <span className="font-medium text-xs">
+                                    <span className="text-sm">Current Stock:</span>
+                                    <span className="font-medium text-sm">
                                       {(center.currentStock ?? 0).toLocaleString()} / {(center.capacity ?? 0).toLocaleString()} kg
                                     </span>
                                   </div>
@@ -502,22 +502,22 @@ export function Centers() {
                                     </div>
                                   ) : (
                                     <div className="w-full bg-muted rounded-full h-1.5 flex items-center justify-center">
-                                      <span className="text-xs text-muted-foreground">N/A</span>
+                                      <span className="text-sm text-muted-foreground">N/A</span>
                                     </div>
                                   )}
-                                  <div className="flex justify-between items-center text-xs">
-                                    <span className="text-green-600">
+                                  <div className="flex justify-between items-center text-sm">
+                                    <span className="text-success">
                                       +{(center.stockInToday ?? 0).toLocaleString()} kg in
                                     </span>
-                                    <span className="text-orange-600">
+                                    <span className="text-primary">
                                       -{(center.stockOutToday ?? 0).toLocaleString()} kg out
                                     </span>
                                   </div>
                                 </div>
                               </div>
                               <div className="pt-1 border-t">
-                                <p className="text-muted-foreground text-xs">Manager</p>
-                                <p className="font-medium text-xs">{center.managerName || center.managerId}</p>
+                                <p className="text-muted-foreground text-sm">Manager</p>
+                                <p className="font-medium text-sm">{center.managerName || center.managerId}</p>
                               </div>
                             </div>
                           </div>
@@ -532,7 +532,7 @@ export function Centers() {
           {/* Legend and Summary Metrics */}
           <div className="p-4 border-t border-border bg-muted/30">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-4 text-xs">
+              <div className="flex flex-wrap items-center gap-4 text-sm">
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-sm"></div>
                   <span>Main Centers</span>
@@ -542,22 +542,22 @@ export function Centers() {
                   <span>Satellite Centers</span>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-4 text-xs">
+              <div className="flex flex-wrap items-center gap-4 text-sm">
                 <div className="flex items-center gap-2">
-                  <IconPackage className="h-4 w-4 text-blue-600" />
+                  <IconPackage className="h-4 w-4 text-info" />
                   <span className="font-medium">
                     Total Stock: {totalStats.totalStock.toLocaleString()} kg
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <IconTrendingUp className="h-4 w-4 text-green-600" />
-                  <span className="font-medium text-green-600">
+                  <IconTrendingUp className="h-4 w-4 text-success" />
+                  <span className="font-medium text-success">
                     In: {totalStats.stockInToday.toLocaleString()} kg
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <IconTrendingDown className="h-4 w-4 text-orange-600" />
-                  <span className="font-medium text-orange-600">
+                  <IconTrendingDown className="h-4 w-4 text-primary" />
+                  <span className="font-medium text-primary">
                     Out: {totalStats.stockOutToday.toLocaleString()} kg
                   </span>
                 </div>

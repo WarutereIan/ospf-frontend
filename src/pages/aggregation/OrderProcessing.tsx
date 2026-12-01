@@ -152,7 +152,7 @@ export function OrderProcessing() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{readyToProcessOrders.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Orders awaiting processing</p>
+            <p className="text-sm text-muted-foreground mt-1">Orders awaiting processing</p>
           </CardContent>
         </Card>
         <Card>
@@ -161,7 +161,7 @@ export function OrderProcessing() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{processingOrders.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Orders being processed</p>
+            <p className="text-sm text-muted-foreground mt-1">Orders being processed</p>
           </CardContent>
         </Card>
         <Card>
@@ -170,7 +170,7 @@ export function OrderProcessing() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{readyForCollectionOrders.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Orders ready for buyer pickup</p>
+            <p className="text-sm text-muted-foreground mt-1">Orders ready for buyer pickup</p>
           </CardContent>
         </Card>
       </div>

@@ -85,7 +85,7 @@ export default function InputCustomerDetails() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link to="/dashboard/customers">
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" aria-label="Back to customers">
               <IconArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
@@ -154,7 +154,7 @@ export default function InputCustomerDetails() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">{customer.totalOrders}</div>
-            <p className="text-xs text-muted-foreground mt-1">All time orders</p>
+            <p className="text-sm text-muted-foreground mt-1">All time orders</p>
           </CardContent>
         </Card>
         <Card>
@@ -166,7 +166,7 @@ export default function InputCustomerDetails() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">KES {customer.totalSpent ? (customer.totalSpent / 1000).toFixed(0) : "0"}K</div>
-            <p className="text-xs text-muted-foreground mt-1">Lifetime value</p>
+            <p className="text-sm text-muted-foreground mt-1">Lifetime value</p>
           </CardContent>
         </Card>
         <Card>
@@ -178,7 +178,7 @@ export default function InputCustomerDetails() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">KES {(customer.averageOrderValue ?? 0).toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Per order</p>
+            <p className="text-sm text-muted-foreground mt-1">Per order</p>
           </CardContent>
         </Card>
         <Card>
@@ -187,7 +187,7 @@ export default function InputCustomerDetails() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{customer.favoriteCategory || "N/A"}</div>
-            <p className="text-xs text-muted-foreground mt-1">Most purchased</p>
+            <p className="text-sm text-muted-foreground mt-1">Most purchased</p>
           </CardContent>
         </Card>
       </div>

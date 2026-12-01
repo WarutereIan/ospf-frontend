@@ -183,10 +183,10 @@ export function BuyerRequests() {
 
   const getProductIcon = (type: string) => {
     const code = type?.toLowerCase();
-    if (code === "fresh_roots" || code === "ofsp") return <IconCarrot className="h-5 w-5 text-orange-600" />;
-    if (code === "process_grade") return <IconPackage className="h-5 w-5 text-blue-600" />;
-    if (code === "planting_vines") return <IconSeeding className="h-5 w-5 text-green-600" />;
-    return <IconPackage className="h-5 w-5 text-stone-500" />;
+    if (code === "fresh_roots" || code === "ofsp") return <IconCarrot className="h-5 w-5 text-primary" />;
+    if (code === "process_grade") return <IconPackage className="h-5 w-5 text-info" />;
+    if (code === "planting_vines") return <IconSeeding className="h-5 w-5 text-success" />;
+    return <IconPackage className="h-5 w-5 text-muted-foreground" />;
   };
 
   const getStatusBadge = (status: string, type: "rfq" | "sourcing") => {
@@ -202,7 +202,7 @@ export function BuyerRequests() {
       };
       const variant = variants[rfqStatus] || variants.published;
       return (
-        <Badge variant="outline" className={`text-xs ${variant.className}`}>
+        <Badge variant="outline" className={`text-sm ${variant.className}`}>
           {variant.label}
         </Badge>
       );
@@ -217,7 +217,7 @@ export function BuyerRequests() {
       };
       const variant = variants[srStatus] || variants.open;
       return (
-        <Badge variant="outline" className={`text-xs ${variant.className}`}>
+        <Badge variant="outline" className={`text-sm ${variant.className}`}>
           {variant.label}
         </Badge>
       );
@@ -298,7 +298,7 @@ export function BuyerRequests() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">Buyer Requests</h1>
-          <p className="text-stone-500 mt-1">
+          <p className="text-muted-foreground mt-1">
             Browse RFQs and sourcing requests from buyers. Respond with your quotes and offers.
           </p>
         </div>
@@ -310,11 +310,11 @@ export function BuyerRequests() {
           {/* Search */}
           <div className="flex-1 p-2">
             <div className="relative group">
-              <IconSearch className="absolute left-3 top-2.5 h-[18px] w-[18px] text-stone-400 group-focus-within:text-orange-500 transition-colors" />
+              <IconSearch className="absolute left-3 top-2.5 h-[18px] w-[18px] text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input
                 type="text"
                 placeholder="Search by title, buyer name, or location..."
-                className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition-all placeholder:text-stone-400"
+                className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition-all placeholder:text-muted-foreground"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -327,7 +327,7 @@ export function BuyerRequests() {
             <Select value={requestType} onValueChange={(value) => setRequestType(value as RequestType)}>
               <SelectTrigger className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-stone-600 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 hover:border-stone-300 transition-all min-w-[120px] justify-between h-auto">
                 <SelectValue />
-                <IconChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                <IconChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Requests</SelectItem>
@@ -340,7 +340,7 @@ export function BuyerRequests() {
             <Select value={selectedProductType} onValueChange={(value) => setSelectedProductType(value as SourcingProductType | "all")}>
               <SelectTrigger className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-stone-600 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 hover:border-stone-300 transition-all min-w-[140px] justify-between h-auto">
                 <SelectValue />
-                <IconChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                <IconChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Products</SelectItem>
@@ -356,7 +356,7 @@ export function BuyerRequests() {
             <Select value={selectedStatus} onValueChange={setSelectedStatus}>
               <SelectTrigger className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-stone-600 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 hover:border-stone-300 transition-all min-w-[100px] justify-between h-auto">
                 <SelectValue />
-                <IconChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                <IconChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
@@ -377,7 +377,7 @@ export function BuyerRequests() {
                 className={`p-1.5 rounded ${
                   viewMode === "grid"
                     ? "text-stone-800 bg-white border border-stone-200 shadow-sm"
-                    : "text-stone-400 hover:text-stone-600"
+                    : "text-muted-foreground hover:text-stone-600"
                 }`}
               >
                 <IconLayoutGrid className="h-4 w-4" />
@@ -387,7 +387,7 @@ export function BuyerRequests() {
                 className={`p-1.5 rounded ${
                   viewMode === "list"
                     ? "text-stone-800 bg-white border border-stone-200 shadow-sm"
-                    : "text-stone-400 hover:text-stone-600"
+                    : "text-muted-foreground hover:text-stone-600"
                 }`}
               >
                 <IconList className="h-4 w-4" />
@@ -397,7 +397,7 @@ export function BuyerRequests() {
 
           {/* Sort */}
           <div className="p-2 flex items-center justify-end min-w-[180px]">
-            <span className="text-xs font-medium text-stone-400 mr-2 uppercase tracking-wide">Sort by:</span>
+            <span className="text-sm font-medium text-muted-foreground mr-2 uppercase tracking-wide">Sort by:</span>
             <Select value={sortBy} onValueChange={(value) => setSortBy(value || "date_desc")}>
               <SelectTrigger className="bg-transparent text-sm font-medium text-stone-800 focus:outline-none cursor-pointer border-0 shadow-none h-auto p-0">
                 <SelectValue />
@@ -415,7 +415,7 @@ export function BuyerRequests() {
 
       {/* Results Info */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-stone-500 font-medium">
+        <p className="text-sm text-muted-foreground font-medium">
           Showing <span className="text-stone-900 font-bold">{filteredCards.length}</span> of{" "}
           <span className="text-stone-900">{buyerRequestCards.length}</span> requests
         </p>
@@ -457,11 +457,11 @@ export function BuyerRequests() {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           {card.type === "rfq" ? (
-                            <IconFileText className="h-4 w-4 text-blue-600" />
+                            <IconFileText className="h-4 w-4 text-info" />
                           ) : (
-                            <IconRefresh className="h-4 w-4 text-orange-600" />
+                            <IconRefresh className="h-4 w-4 text-primary" />
                           )}
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-sm">
                             {card.type === "rfq" ? "RFQ" : "Sourcing"}
                           </Badge>
                           {getStatusBadge(card.status, card.type)}
@@ -469,11 +469,11 @@ export function BuyerRequests() {
                       </div>
                     </div>
                     {isPastDeadline ? (
-                      <Badge variant="outline" className="bg-stone-100 text-stone-600 border-stone-300 text-xs">
+                      <Badge variant="outline" className="bg-stone-100 text-stone-600 border-stone-300 text-sm">
                         Past Deadline
                       </Badge>
                     ) : isUrgent ? (
-                      <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs">
+                      <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-sm">
                         Urgent
                       </Badge>
                     ) : null}
@@ -483,11 +483,11 @@ export function BuyerRequests() {
                 {/* Content */}
                 <div className="p-5 flex-1 flex flex-col">
                   <div className="mb-3">
-                    <h3 className="font-bold text-stone-900 text-lg leading-tight group-hover:text-orange-500 transition-colors mb-2">
+                    <h3 className="font-bold text-stone-900 text-lg leading-tight group-hover:text-primary transition-colors mb-2">
                       {card.title}
                     </h3>
                     {card.buyerName && (
-                      <div className="flex items-center gap-1.5 text-xs text-stone-500 mb-1">
+                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
                         <span className="font-medium text-stone-700">{card.buyerName}</span>
                         {card.location && (
                           <>
@@ -505,14 +505,14 @@ export function BuyerRequests() {
                   {/* Meta Stats */}
                   <div className="space-y-2 mb-4 text-sm">
                     <div className="flex items-center justify-between">
-                      <span className="text-stone-500">Quantity:</span>
+                      <span className="text-muted-foreground">Quantity:</span>
                       <span className="font-semibold text-stone-900">
                         {formatQuantity(card.quantity, card.unit)}
                       </span>
                     </div>
                     {card.type === "sourcing" && card.fulfilled !== undefined && card.fulfilled !== null && (
                       <div className="flex items-center justify-between">
-                        <span className="text-stone-500">Fulfilled:</span>
+                        <span className="text-muted-foreground">Fulfilled:</span>
                         <span className="font-semibold text-stone-900">
                           {formatQuantity(card.fulfilled, card.unit)}
                         </span>
@@ -520,7 +520,7 @@ export function BuyerRequests() {
                     )}
                     {formatPrice(card) && (
                       <div className="flex items-center justify-between">
-                        <span className="text-stone-500 flex items-center gap-1">
+                        <span className="text-muted-foreground flex items-center gap-1">
                           <IconCurrency className="h-3.5 w-3.5" />
                           Price:
                         </span>
@@ -530,11 +530,11 @@ export function BuyerRequests() {
                       </div>
                     )}
                     <div className="flex items-center justify-between">
-                      <span className="text-stone-500 flex items-center gap-1">
+                      <span className="text-muted-foreground flex items-center gap-1">
                         <IconCalendar className="h-3.5 w-3.5" />
                         {card.type === "sourcing" ? "Delivery by:" : "Deadline:"}
                       </span>
-                      <span className={`font-semibold ${isPastDeadline ? "text-stone-400" : isUrgent ? "text-red-600" : "text-stone-900"}`}>
+                      <span className={`font-semibold ${isPastDeadline ? "text-muted-foreground" : isUrgent ? "text-destructive" : "text-stone-900"}`}>
                         {formatDate(card.deadline)}
                         {isPastDeadline
                           ? ` (${Math.abs(daysUntilDeadline)}d ago)`
@@ -543,7 +543,7 @@ export function BuyerRequests() {
                     </div>
                     {card.responses !== undefined && card.responses > 0 && (
                       <div className="flex items-center justify-between">
-                        <span className="text-stone-500 flex items-center gap-1">
+                        <span className="text-muted-foreground flex items-center gap-1">
                           <IconUsers className="h-3.5 w-3.5" />
                           Responses:
                         </span>
@@ -557,7 +557,7 @@ export function BuyerRequests() {
                     <div className="flex gap-2">
                       <Button
                         variant="outline"
-                        className="flex-1 text-xs font-medium text-stone-600 hover:text-orange-600 hover:border-orange-500 border-stone-200 py-2"
+                        className="flex-1 text-sm font-medium text-stone-600 hover:text-primary-hover hover:border-orange-500 border-stone-200 py-2"
                         onClick={() => handleViewDetails(card)}
                       >
                         <IconFileText className="h-3.5 w-3.5 mr-2" />
@@ -565,7 +565,7 @@ export function BuyerRequests() {
                       </Button>
                       {canRespond(card) && (
                         <Button
-                          className="flex-1 bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold py-2"
+                          className="flex-1 bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold py-2"
                           onClick={() => handleRespond(card)}
                         >
                           {card.type === "rfq" ? (
@@ -591,9 +591,9 @@ export function BuyerRequests() {
       ) : (
         <Card className="bg-white border-stone-200">
           <CardContent className="py-12 text-center">
-            <IconFileText className="h-12 w-12 text-stone-400 mx-auto mb-4" />
-            <p className="text-lg font-medium text-stone-500">No buyer requests found</p>
-            <p className="text-sm text-stone-500 mt-1">
+            <IconFileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-muted-foreground">No buyer requests found</p>
+            <p className="text-sm text-muted-foreground mt-1">
               {searchTerm || requestType !== "all" || selectedProductType !== "all"
                 ? "Try adjusting your filters or search terms"
                 : "Check back later for new RFQs and sourcing requests"}

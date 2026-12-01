@@ -22,7 +22,7 @@ import {
   IconClipboardCheck,
   IconUsers,
 } from "@tabler/icons-react";
-import { LineChart } from "@/components/visualizations";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 
@@ -249,7 +249,7 @@ export function AggregationReports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{selectedDailySummary.stockIn} kg</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   <IconTrendingUp className="h-3 w-3 inline mr-1" />
                   Incoming produce
                 </p>
@@ -261,7 +261,7 @@ export function AggregationReports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{selectedDailySummary.stockOut} kg</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   <IconTrendingDown className="h-3 w-3 inline mr-1" />
                   Dispatched produce
                 </p>
@@ -273,7 +273,7 @@ export function AggregationReports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{selectedDailySummary.qualityChecks}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   <IconClipboardCheck className="h-3 w-3 inline mr-1" />
                   Verifications completed
                 </p>
@@ -285,7 +285,7 @@ export function AggregationReports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{selectedDailySummary.netStock} kg</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   <IconPackage className="h-3 w-3 inline mr-1" />
                   End of day balance
                 </p>
@@ -400,7 +400,7 @@ export function AggregationReports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{selectedWeeklySummary.totalStockIn.toLocaleString()} kg</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Avg: {selectedWeeklySummary.avgDailyIn} kg/day
                 </p>
               </CardContent>
@@ -411,7 +411,7 @@ export function AggregationReports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{selectedWeeklySummary.totalStockOut.toLocaleString()} kg</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Avg: {selectedWeeklySummary.avgDailyOut} kg/day
                 </p>
               </CardContent>
@@ -422,7 +422,7 @@ export function AggregationReports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{selectedWeeklySummary.qualityChecks}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Total verifications
                 </p>
               </CardContent>
@@ -433,7 +433,7 @@ export function AggregationReports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{selectedWeeklySummary.farmersServed}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Unique farmers
                 </p>
               </CardContent>

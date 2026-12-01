@@ -12,7 +12,7 @@ import {
   IconTrendingUp,
 } from "@tabler/icons-react";
 import { Label } from "@/components/ui/label";
-import { LineChart } from "@/components/visualizations";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
 import { ReportMetricVisualizations } from "@/components/reports/ReportMetricVisualizations";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import { getSavedReportById, getSavedReports, type SavedReportListItem } from "@/services/analyticsService";
@@ -289,7 +289,7 @@ export function StaffReports() {
                   {savedReportsList.filter((r) => new Date(r.createdAt).toDateString() === new Date().toDateString()).length}
                 </p>
               </div>
-              <IconDownload className="h-8 w-8 text-blue-600" />
+              <IconDownload className="h-8 w-8 text-info" />
             </div>
           </CardContent>
         </Card>
@@ -306,7 +306,7 @@ export function StaffReports() {
                   }).length}
                 </p>
               </div>
-              <IconTrendingUp className="h-8 w-8 text-green-600" />
+              <IconTrendingUp className="h-8 w-8 text-success" />
             </div>
           </CardContent>
         </Card>

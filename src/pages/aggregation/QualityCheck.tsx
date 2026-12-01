@@ -338,7 +338,7 @@ export function QualityCheck() {
                           <IconCheck className="h-5 w-5 text-primary" />
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">{grade.label.split(" - ")[1] ?? grade.label}</p>
+                      <p className="text-sm text-muted-foreground">{grade.label.split(" - ")[1] ?? grade.label}</p>
                     </button>
                   ))}
                 </div>
@@ -396,7 +396,7 @@ export function QualityCheck() {
                       }
                       className="w-full"
                     />
-                    <div className="flex justify-between text-xs text-muted-foreground">
+                    <div className="flex justify-between text-sm text-muted-foreground">
                       <span>Very Pale (1)</span>
                       <span className="font-semibold">
                         {colorIntensityDefinitions.find((c) => c.score === formData.colorIntensity)?.label || formData.colorIntensity}
@@ -483,7 +483,7 @@ export function QualityCheck() {
                                 "text-base px-3 py-1",
                                 recommendation.recommendedGrade === "A" && "bg-green-100 text-green-800",
                                 recommendation.recommendedGrade === "B" && "bg-yellow-100 text-yellow-800",
-                                recommendation.recommendedGrade === "C" && "bg-orange-100 text-orange-800"
+                                recommendation.recommendedGrade === "C" && "bg-orange-100 text-primary"
                               )}
                             >
                               Grade {recommendation.recommendedGrade}
@@ -492,7 +492,7 @@ export function QualityCheck() {
                           <p className="text-sm text-blue-700">
                             Confidence: <span className="font-semibold">{recommendation.confidence}</span>
                           </p>
-                          <p className="text-xs text-blue-600 mt-2">{recommendation.explanation}</p>
+                          <p className="text-sm text-info mt-2">{recommendation.explanation}</p>
                           <Button
                             type="button"
                             variant="outline"
@@ -550,7 +550,7 @@ export function QualityCheck() {
                 >
                   <IconPhoto className="h-8 w-8 text-muted-foreground" />
                   <span className="text-sm font-medium">Click to upload photos</span>
-                  <span className="text-xs text-muted-foreground">PNG, JPG up to 10MB each</span>
+                  <span className="text-sm text-muted-foreground">PNG, JPG up to 10MB each</span>
                 </label>
               </div>
               {uploadingPhotos && (
@@ -571,7 +571,7 @@ export function QualityCheck() {
                       <button
                         type="button"
                         onClick={() => handleRemovePhoto(index)}
-                        className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute top-2 right-2 p-1 bg-destructive text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <IconX className="h-4 w-4" />
                       </button>

@@ -12,7 +12,8 @@ import {
   IconClock,
   IconRefresh,
 } from "@tabler/icons-react";
-import { LineChart, PieChart } from "@/components/visualizations";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
+import { PieChart } from "@/components/visualizations/charts/PieChart";
 import { Progress } from "@/components/ui/progress";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { ErrorState } from "@/components/ui/error-state";
@@ -452,13 +453,13 @@ export function BuyerDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">Procurement Overview</h1>
-          <p className="text-stone-500 mt-1">Track your OFSP sourcing volume, quality, and market prices.</p>
+          <p className="text-muted-foreground mt-1">Track your OFSP sourcing volume, quality, and market prices.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            className="border-stone-200 hover:border-orange-500 hover:text-orange-500"
+            className="border-stone-200 hover:border-orange-500 hover:text-primary-hover"
             onClick={() => {
               if (user?.id) {
                 fetchOrders({ buyerId: user.id });
@@ -477,14 +478,14 @@ export function BuyerDashboard() {
           <Button
             variant="outline"
             size="sm"
-            className="border-stone-200 hover:border-orange-500 hover:text-orange-500"
+            className="border-stone-200 hover:border-orange-500 hover:text-primary-hover"
           >
             <IconDownload className="h-4 w-4 mr-2" />
             Export
           </Button>
           <Button
             size="sm"
-            className="bg-orange-500 hover:bg-orange-600 text-white"
+            className="bg-primary hover:bg-primary-hover text-white"
             onClick={() => navigate("/marketplace")}
           >
             <IconPlus className="h-4 w-4 mr-2" />
@@ -508,19 +509,19 @@ export function BuyerDashboard() {
         <Card className="bg-white border-stone-200">
           <CardContent className="pt-6">
             <div className="space-y-3">
-              <div className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Volume Sourced</div>
+              <div className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Volume Sourced</div>
               <div className="text-2xl font-bold text-stone-900">
                 {stats.volumeSourced > 0 ? `${stats.volumeSourced.toLocaleString()} kg` : '0 kg'}
               </div>
               {stats.volumeSourced > 0 && (
                 <div className="flex items-center gap-2">
                   {stats.volumeTrend > 0 ? (
-                    <IconTrendingUp className="h-4 w-4 text-green-600" />
+                    <IconTrendingUp className="h-4 w-4 text-success" />
                   ) : stats.volumeTrend < 0 ? (
-                    <IconTrendingDown className="h-4 w-4 text-red-600" />
+                    <IconTrendingDown className="h-4 w-4 text-destructive" />
                   ) : null}
                   {stats.volumeTrend !== 0 && (
-                    <span className={`text-sm font-medium ${stats.volumeTrend > 0 ? "text-green-600" : "text-red-600"}`}>
+                    <span className={`text-sm font-medium ${stats.volumeTrend > 0 ? "text-success" : "text-destructive"}`}>
                       {Math.abs(stats.volumeTrend)}%
                     </span>
                   )}
@@ -534,32 +535,32 @@ export function BuyerDashboard() {
         <Card className="bg-white border-stone-200">
           <CardContent className="pt-6">
             <div className="space-y-3">
-              <div className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Avg. Price / KG</div>
+              <div className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Avg. Price / KG</div>
               <div className="text-2xl font-bold text-stone-900">
                 {stats.avgPricePerKg > 0 ? (
                   <>
                     KES {stats.avgPricePerKg}
-                    <span className="text-sm font-normal text-stone-500">/kg</span>
+                    <span className="text-sm font-normal text-muted-foreground">/kg</span>
                   </>
                 ) : (
-                  <span className="text-sm font-normal text-stone-500">No data</span>
+                  <span className="text-sm font-normal text-muted-foreground">No data</span>
                 )}
               </div>
               {stats.avgPricePerKg > 0 && (
                 <div className="flex items-center gap-2">
                   {stats.priceTrend < 0 ? (
-                    <IconTrendingDown className="h-4 w-4 text-green-600" />
+                    <IconTrendingDown className="h-4 w-4 text-success" />
                   ) : stats.priceTrend > 0 ? (
-                    <IconTrendingUp className="h-4 w-4 text-red-600" />
+                    <IconTrendingUp className="h-4 w-4 text-destructive" />
                   ) : null}
                   {stats.priceTrend !== 0 && (
-                    <span className={`text-sm font-medium ${stats.priceTrend < 0 ? "text-green-600" : "text-red-600"}`}>
+                    <span className={`text-sm font-medium ${stats.priceTrend < 0 ? "text-success" : "text-destructive"}`}>
                       {Math.abs(stats.priceTrend)}%
                     </span>
                   )}
                 </div>
               )}
-              <div className="text-xs text-stone-500">
+              <div className="text-sm text-muted-foreground">
                 {stats.avgPricePerKg > 0 
                   ? `KES ${priceDifference.toFixed(2)} ${priceDifference > 0 ? 'below' : 'above'} market avg`
                   : 'No price data available'
@@ -572,15 +573,15 @@ export function BuyerDashboard() {
         {/* Quality Acceptance */}
         <Card className="bg-white border-stone-200 relative">
           <div className="absolute top-3 right-3">
-            <IconClock className="h-4 w-4 text-stone-400" />
+            <IconClock className="h-4 w-4 text-muted-foreground" />
           </div>
           <CardContent className="pt-6">
             <div className="space-y-3">
-              <div className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Quality Acceptance</div>
+              <div className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Quality Acceptance</div>
               <div className="text-2xl font-bold text-stone-900">
                 {stats.qualityAcceptance > 0 ? `${stats.qualityAcceptance}%` : 'N/A'}
               </div>
-              <div className="text-xs text-stone-500">
+              <div className="text-sm text-muted-foreground">
                 {stats.qualityAcceptance > 0 
                   ? `Based on ${buyerOrders.filter(o => o.status === "completed" || o.status === "delivered").length} completed deliveries`
                   : 'No quality data available'
@@ -594,24 +595,24 @@ export function BuyerDashboard() {
         <Card className="bg-white border-stone-200">
           <CardContent className="pt-6">
             <div className="space-y-3">
-              <div className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Active Suppliers</div>
+              <div className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Active Suppliers</div>
               <div className="text-2xl font-bold text-stone-900">{stats.activeSuppliers}</div>
               <div className="flex items-center gap-2">
                 <div className="flex -space-x-2">
-                  <div className="w-8 h-8 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center text-xs font-bold text-stone-700">
+                  <div className="w-8 h-8 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center text-sm font-bold text-stone-700">
                     JC
                   </div>
-                  <div className="w-8 h-8 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center text-xs font-bold text-stone-700">
+                  <div className="w-8 h-8 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center text-sm font-bold text-stone-700">
                     FM
                   </div>
                   {stats.activeSuppliers > 2 && (
-                    <div className="w-8 h-8 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center text-xs font-bold text-stone-600">
+                    <div className="w-8 h-8 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center text-sm font-bold text-stone-600">
                       +{stats.activeSuppliers - 2}
                     </div>
                   )}
                 </div>
               </div>
-              <div className="text-xs text-stone-500">
+              <div className="text-sm text-muted-foreground">
                 {stats.deliveriesThisWeek} deliveries arriving this week
               </div>
             </div>
@@ -662,14 +663,14 @@ export function BuyerDashboard() {
           <CardContent>
             {isLoading ? (
               <div className="h-[280px] flex items-center justify-center">
-                <div className="text-stone-500">Loading...</div>
+                <div className="text-muted-foreground">Loading...</div>
               </div>
             ) : sourcingMix.length === 0 ? (
               <div className="h-[280px] flex flex-col items-center justify-center space-y-2">
                 <div className="text-2xl font-bold text-stone-900">0 kg</div>
-                <div className="text-xs text-stone-500">No product type data available</div>
+                <div className="text-sm text-muted-foreground">No product type data available</div>
                 {buyerOrders.length > 0 && (
-                  <div className="text-xs text-stone-400 mt-2">
+                  <div className="text-sm text-muted-foreground mt-2">
                     {buyerOrders.length} order{buyerOrders.length !== 1 ? 's' : ''} found, but variety/grade information may be missing
                   </div>
                 )}
@@ -691,7 +692,7 @@ export function BuyerDashboard() {
                       <div className="text-2xl font-bold text-stone-900">
                         {sourcingMix.reduce((sum, item) => sum + item.value, 0).toLocaleString()} kg
                       </div>
-                      <div className="text-xs text-stone-500">Total</div>
+                      <div className="text-sm text-muted-foreground">Total</div>
                     </div>
                   </div>
                 </div>
@@ -743,10 +744,10 @@ export function BuyerDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-stone-900">Recent Deliveries</CardTitle>
-                <CardDescription className="text-stone-500">Status of your inbound logistics</CardDescription>
+                <CardDescription className="text-muted-foreground">Status of your inbound logistics</CardDescription>
               </div>
               <Link to="/dashboard/buyer/orders">
-                <Button variant="ghost" size="sm" className="text-orange-500 hover:text-orange-600">
+                <Button variant="ghost" size="sm" className="text-primary hover:text-primary-hover">
                   View All
                 </Button>
               </Link>

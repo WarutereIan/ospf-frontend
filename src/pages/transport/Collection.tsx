@@ -186,7 +186,7 @@ export default function Collection() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 w-full max-w-full overflow-x-hidden">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 w-full max-w-full min-w-0">
       {/* Header */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Collection Management</h1>
@@ -203,7 +203,7 @@ export default function Collection() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{collections.length}</div>
-            <p className="text-xs text-muted-foreground">Accepted requests</p>
+            <p className="text-sm text-muted-foreground">Accepted requests</p>
           </CardContent>
         </Card>
         <Card>
@@ -214,7 +214,7 @@ export default function Collection() {
             <div className="text-2xl font-bold">
               {collections.filter((c) => c.status === "accepted").length}
             </div>
-            <p className="text-xs text-muted-foreground">Awaiting collection</p>
+            <p className="text-sm text-muted-foreground">Awaiting collection</p>
           </CardContent>
         </Card>
         <Card>
@@ -225,7 +225,7 @@ export default function Collection() {
             <div className="text-2xl font-bold">
               {collections.filter((c) => c.status === "in_transit").length}
             </div>
-            <p className="text-xs text-muted-foreground">Ready for delivery</p>
+            <p className="text-sm text-muted-foreground">Ready for delivery</p>
           </CardContent>
         </Card>
         <Card>
@@ -236,7 +236,7 @@ export default function Collection() {
             <div className="text-2xl font-bold">
               {collections.filter((c) => c.status === "in_transit").length}
             </div>
-            <p className="text-xs text-muted-foreground">Currently delivering</p>
+            <p className="text-sm text-muted-foreground">Currently delivering</p>
           </CardContent>
         </Card>
       </div>
@@ -256,7 +256,7 @@ export default function Collection() {
                 <SelectItem value="collected">Collected</SelectItem>
               </SelectContent>
             </Select>
-            <div className="text-xs sm:text-sm text-muted-foreground sm:ml-auto">
+            <div className="text-sm text-muted-foreground sm:ml-auto">
               Showing {filteredCollections.length} collection{filteredCollections.length !== 1 ? "s" : ""}
             </div>
           </div>
@@ -290,18 +290,18 @@ export default function Collection() {
               <TableBody>
                 {filteredCollections.map((collection) => (
                   <TableRow key={collection.id}>
-                    <TableCell className="font-medium font-mono text-xs">
+                    <TableCell className="font-medium font-mono text-sm">
                       {collection.orderNumber || collection.requestId}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{getTypeBadge(collection.type)}</TableCell>
-                    <TableCell className="text-xs max-w-[140px]">
+                    <TableCell className="text-sm max-w-[140px]">
                       <div className="truncate" title={collection.requesterName}>{collection.requesterName}</div>
                     </TableCell>
-                    <TableCell className="text-xs max-w-[170px]">
+                    <TableCell className="text-sm max-w-[170px]">
                       <div className="font-medium truncate" title={collection.from}>{collection.from}</div>
                       <div className="text-muted-foreground truncate" title={collection.to}>→ {collection.to}</div>
                     </TableCell>
-                    <TableCell className="text-xs max-w-[140px]">
+                    <TableCell className="text-sm max-w-[140px]">
                       <div className="truncate" title={collection.description}>{collection.description}</div>
                       <div className="text-muted-foreground">
                         <IconWeight className="h-3 w-3 inline mr-1" />
@@ -309,7 +309,7 @@ export default function Collection() {
                       </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{getCollectionStatusBadge(collection.status)}</TableCell>
-                    <TableCell className="text-xs max-w-[140px]">
+                    <TableCell className="text-sm max-w-[140px]">
                       {collection.status === "in_transit" && collection.pickupAt ? (
                         <div>
                           <div className="text-muted-foreground truncate">
@@ -338,21 +338,21 @@ export default function Collection() {
                             size="sm"
                             onClick={() => handleMarkCollection(collection)}
                             disabled={!canMarkCollected(collection)}
-                            className="text-xs"
+                            className="text-sm"
                             title={getCollectionBlockReason(collection) || undefined}
                           >
                             <IconCheck className="mr-1 h-3 w-3" />
                             Mark Collected
                           </Button>
                           {!canMarkCollected(collection) && (
-                            <span className="text-xs text-muted-foreground text-right max-w-[120px]">
+                            <span className="text-sm text-muted-foreground text-right max-w-[120px]">
                               {getCollectionBlockReason(collection)}
                             </span>
                           )}
                         </div>
                       )}
                       {collection.status === "in_transit" && (
-                        <Badge className="bg-success text-success-foreground text-xs">
+                        <Badge className="bg-success text-success-foreground text-sm">
                           Ready
                         </Badge>
                       )}
@@ -392,14 +392,14 @@ export default function Collection() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
-                <div className="text-xs font-medium text-muted-foreground mb-1">Route</div>
+                <div className="text-sm font-medium text-muted-foreground mb-1">Route</div>
                 <div className="text-sm">
                   <div className="font-medium">{collection.from}</div>
                   <div className="text-muted-foreground">→ {collection.to}</div>
                 </div>
               </div>
               <div>
-                <div className="text-xs font-medium text-muted-foreground mb-1">Details</div>
+                <div className="text-sm font-medium text-muted-foreground mb-1">Details</div>
                 <div className="text-sm">
                   <div>{collection.description}</div>
                   <div className="flex items-center gap-3 mt-1 text-muted-foreground">
@@ -412,7 +412,7 @@ export default function Collection() {
               </div>
               {collection.collectionStatus === "collected" && (
                 <div>
-                  <div className="text-xs font-medium text-muted-foreground mb-1">Collection Info</div>
+                  <div className="text-sm font-medium text-muted-foreground mb-1">Collection Info</div>
                   <div className="text-sm space-y-1">
                     <div className="text-muted-foreground flex items-center gap-1">
                       <IconCalendar className="h-3 w-3" />
@@ -445,7 +445,7 @@ export default function Collection() {
                       Mark Collected
                     </Button>
                     {!canMarkCollected(collection) && (
-                      <p className="text-xs text-muted-foreground text-center">
+                      <p className="text-sm text-muted-foreground text-center">
                         {getCollectionBlockReason(collection)}
                       </p>
                     )}

@@ -344,7 +344,7 @@ export function ProduceManagement() {
       case "PENDING_LEAD_APPROVAL":
         return "bg-amber-100 text-amber-800";
       case "REVISION_REQUESTED":
-        return "bg-orange-100 text-orange-800";
+        return "bg-orange-100 text-primary";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -571,7 +571,7 @@ export function ProduceManagement() {
               {/* Location information (auto-filled from farmer profile) */}
               <div className="space-y-3">
                 <p className="text-sm font-medium text-stone-700">Location information</p>
-                <p className="text-xs text-muted-foreground">Auto-filled from your profile. Update your profile to change these.</p>
+                <p className="text-sm text-muted-foreground">Auto-filled from your profile. Update your profile to change these.</p>
                 <div className="grid grid-cols-2 gap-3">
                   <FieldGroup>
                     <FieldLabel>County</FieldLabel>
@@ -622,7 +622,7 @@ export function ProduceManagement() {
                     >
                       <IconPhoto className="h-8 w-8 text-muted-foreground" />
                       <span className="text-sm font-medium">Click to upload photos</span>
-                      <span className="text-xs text-muted-foreground">JPEG, PNG, WebP, GIF — up to 10MB each</span>
+                      <span className="text-sm text-muted-foreground">JPEG, PNG, WebP, GIF — up to 10MB each</span>
                     </label>
                   </div>
                   {uploadingPhotos && (
@@ -643,7 +643,7 @@ export function ProduceManagement() {
                           <button
                             type="button"
                             onClick={() => handleRemovePostProducePhoto(index)}
-                            className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                           >
                             <IconX className="h-4 w-4" />
                           </button>
@@ -675,7 +675,7 @@ export function ProduceManagement() {
                 Submit for approval
               </Button>
               {isNewListingSubmitDisabled && (
-                <span className="w-full text-xs text-amber-700 flex items-center gap-1.5 py-1 order-first">
+                <span className="w-full text-sm text-amber-700 flex items-center gap-1.5 py-1 order-first">
                   <IconAlertTriangle className="h-4 w-4 shrink-0" />
                   Missing: {newListingMissing.join(", ")}
                 </span>
@@ -877,7 +877,7 @@ export function ProduceManagement() {
                       <TableCell>
                         {produce.batchId ? (
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs">{produce.batchId}</span>
+                            <span className="font-mono text-sm">{produce.batchId}</span>
                             {produce.qrCode && <IconQrcode className="h-4 w-4 text-muted-foreground" />}
                           </div>
                         ) : (
@@ -955,7 +955,7 @@ export function ProduceManagement() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{unifiedProduce.length}</div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {listings.length} listings, {pickedUpProduce.length} picked up
             </p>
           </CardContent>
@@ -969,7 +969,7 @@ export function ProduceManagement() {
             <div className="text-2xl font-bold">
               {unifiedProduce.reduce((sum, p) => sum + p.quantity, 0)} kg
             </div>
-            <p className="text-xs text-muted-foreground">Across all produce</p>
+            <p className="text-sm text-muted-foreground">Across all produce</p>
           </CardContent>
         </Card>
 
@@ -981,7 +981,7 @@ export function ProduceManagement() {
             <div className="text-2xl font-bold">
               {unifiedProduce.filter((p) => p.batchId).length}
             </div>
-            <p className="text-xs text-muted-foreground">Traceable batches</p>
+            <p className="text-sm text-muted-foreground">Traceable batches</p>
           </CardContent>
         </Card>
 
@@ -999,7 +999,7 @@ export function ProduceManagement() {
                 : 0}
               /kg
             </div>
-            <p className="text-xs text-muted-foreground">Average listing price</p>
+            <p className="text-sm text-muted-foreground">Average listing price</p>
           </CardContent>
         </Card>
       </div>

@@ -9,7 +9,7 @@ import {
   IconDownload,
   IconMapPin,
 } from "@tabler/icons-react";
-import { ProgressBar } from "@/components/visualizations";
+import { ProgressBar } from "@/components/visualizations/ProgressBar";
 import { TraceabilityViewer } from "./TraceabilityViewer";
 
 interface QualityCriteria {
@@ -56,16 +56,16 @@ export function QualityTraceabilityReview({
       case "B":
         return "bg-yellow-100 text-yellow-800 border-yellow-300";
       case "C":
-        return "bg-orange-100 text-orange-800 border-orange-300";
+        return "bg-orange-100 text-primary border-orange-300";
       default:
         return "bg-gray-100 text-gray-800 border-gray-300";
     }
   };
 
   const getScoreColor = (score: number) => {
-    if (score >= 90) return "text-green-600";
-    if (score >= 75) return "text-yellow-600";
-    return "text-orange-600";
+    if (score >= 90) return "text-success";
+    if (score >= 75) return "text-warning";
+    return "text-primary";
   };
 
   return (
@@ -123,9 +123,9 @@ export function QualityTraceabilityReview({
                       <div className="flex items-center gap-2 mb-2">
                         <h4 className="font-semibold text-base">{criterion.name}</h4>
                         {criterion.passed ? (
-                          <IconCheck className="h-5 w-5 text-green-600" />
+                          <IconCheck className="h-5 w-5 text-success" />
                         ) : (
-                          <IconAlertCircle className="h-5 w-5 text-orange-600" />
+                          <IconAlertCircle className="h-5 w-5 text-primary" />
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground mb-2">{criterion.feedback}</p>
@@ -134,7 +134,7 @@ export function QualityTraceabilityReview({
                       <p className="text-lg font-semibold">
                         {criterion.score}/{criterion.maxScore}
                       </p>
-                      <p className="text-xs text-muted-foreground">points</p>
+                      <p className="text-sm text-muted-foreground">points</p>
                     </div>
                   </div>
                   <ProgressBar

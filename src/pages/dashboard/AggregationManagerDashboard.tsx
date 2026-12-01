@@ -16,15 +16,13 @@ import {
   IconMapPin,
   IconFileText,
 } from "@tabler/icons-react";
-import {
-  StatCard,
-  SemiCircleGauge,
-  HorizontalBarChart,
-  LineChart,
-  PieChart,
-  ProgressBar,
-  AlertCard,
-} from "@/components/visualizations";
+import { StatCard } from "@/components/visualizations/StatCard";
+import { SemiCircleGauge } from "@/components/visualizations/SemiCircleGauge";
+import { HorizontalBarChart } from "@/components/visualizations/charts/HorizontalBarChart";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
+import { PieChart } from "@/components/visualizations/charts/PieChart";
+import { ProgressBar } from "@/components/visualizations/ProgressBar";
+import { AlertCard } from "@/components/visualizations/AlertCard";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { ErrorState } from "@/components/ui/error-state";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
@@ -355,7 +353,7 @@ export function AggregationManagerDashboard() {
         <div>
           <div className="flex items-center gap-3 mb-2">
             {centerType === "main" ? (
-              <IconBuilding className="h-6 w-6 text-blue-600" />
+              <IconBuilding className="h-6 w-6 text-info" />
             ) : (
               <IconBuildingCommunity className="h-6 w-6 text-purple-600" />
             )}
@@ -411,7 +409,7 @@ export function AggregationManagerDashboard() {
                   size="md"
                   showValue={false}
                 />
-                <p className="text-xs text-muted-foreground">{stats.capacityUtilization}% Capacity</p>
+                <p className="text-sm text-muted-foreground">{stats.capacityUtilization}% Capacity</p>
               </div>
             )}
           </CardContent>
@@ -562,9 +560,9 @@ export function AggregationManagerDashboard() {
                     <div className="flex items-center gap-4">
                       <div className="bg-background p-3 rounded-lg">
                         {activity.type === "in" ? (
-                          <IconTrendingUp className="h-5 w-5 text-green-600" />
+                          <IconTrendingUp className="h-5 w-5 text-success" />
                         ) : (
-                          <IconTrendingDown className="h-5 w-5 text-orange-600" />
+                          <IconTrendingDown className="h-5 w-5 text-primary" />
                         )}
                       </div>
                       <div>
@@ -575,7 +573,7 @@ export function AggregationManagerDashboard() {
                           {activity.type === "in" ? activity.farmerName : activity.buyerName} •{" "}
                           {activity.quantity} kg • Grade {activity.qualityGrade}
                         </p>
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className="text-sm text-muted-foreground mt-1">
                           {new Date(activity.timestamp).toLocaleString()}
                         </p>
                       </div>
@@ -678,7 +676,7 @@ export function AggregationManagerDashboard() {
                 <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
                   <div>
                     <p className="text-sm font-medium">Quality Checks</p>
-                    <p className="text-xs text-muted-foreground">{stats.pendingChecks} pending</p>
+                    <p className="text-sm text-muted-foreground">{stats.pendingChecks} pending</p>
                   </div>
                   <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
                     {stats.pendingChecks}
@@ -688,11 +686,11 @@ export function AggregationManagerDashboard() {
                   <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
                     <div>
                       <p className="text-sm font-medium">Capacity Alert</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {stats.capacityUtilization}% full
                       </p>
                     </div>
-                    <IconAlertTriangle className="h-5 w-5 text-red-600" />
+                    <IconAlertTriangle className="h-5 w-5 text-destructive" />
                   </div>
                 )}
               </div>

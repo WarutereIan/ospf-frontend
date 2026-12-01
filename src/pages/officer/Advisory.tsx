@@ -94,9 +94,9 @@ export function Advisory() {
                 <p className="text-2xl font-bold">
                   {advisories.reduce((sum, a) => sum + (a.deliveryCount ?? 0), 0)}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">SMS + web-push accepted (matches sum below)</p>
+                <p className="text-sm text-muted-foreground mt-1">SMS + web-push accepted (matches sum below)</p>
               </div>
-              <IconCheck className="h-8 w-8 text-green-600" />
+              <IconCheck className="h-8 w-8 text-success" />
             </div>
           </CardContent>
         </Card>
@@ -108,9 +108,9 @@ export function Advisory() {
                 <p className="text-2xl font-bold">
                   {advisories.reduce((sum, a) => sum + (a.deliveryCount ?? 0), 0)}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">Total farmer notifications</p>
+                <p className="text-sm text-muted-foreground mt-1">Total farmer notifications</p>
               </div>
-              <IconUsers className="h-8 w-8 text-blue-600" />
+              <IconUsers className="h-8 w-8 text-info" />
             </div>
           </CardContent>
         </Card>
@@ -130,7 +130,7 @@ export function Advisory() {
                   %
                 </p>
               </div>
-              <IconAlertCircle className="h-8 w-8 text-orange-600" />
+              <IconAlertCircle className="h-8 w-8 text-primary" />
             </div>
           </CardContent>
         </Card>
@@ -171,7 +171,7 @@ export function Advisory() {
                         </Badge>
                       </div>
                       <p className="text-sm text-muted-foreground mb-2">{advisory.message}</p>
-                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <span>
                           Target:{" "}
                           {typeof advisory.targetAudience === "string"
@@ -210,7 +210,7 @@ export function Advisory() {
                     {advisory.impact && (
                       <div className="text-sm">
                         <span className="text-muted-foreground">Impact: </span>
-                        <span className="font-medium text-green-600">
+                        <span className="font-medium text-success">
                           +{advisory.impact.ordersIncrease}% orders
                         </span>
                       </div>

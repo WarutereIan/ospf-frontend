@@ -21,7 +21,7 @@ import {
 import { IconTruck, IconCalendar, IconMapPin, IconWeight } from "@tabler/icons-react";
 import { useAggregationCenterOptions } from "@/hooks/useAggregationCenterOptions";
 import { createTransportRequest } from "@/services/transportService";
-import { LocationPicker } from "@/components/marketplace/LocationPicker";
+import { LocationPicker } from "@/components/lazy-heavy";
 import { showSuccess, showError } from "@/lib/toast";
 
 interface RequestTransportProps {
@@ -487,7 +487,7 @@ export default function RequestTransport({
                   <span className="text-sm text-muted-foreground">Estimated Cost:</span>
                   <span className="text-lg font-bold">KES 500 - 1,500</span>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Actual cost will be determined by transport providers based on distance and weight
                 </p>
               </div>

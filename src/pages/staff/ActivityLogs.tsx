@@ -126,7 +126,7 @@ export function ActivityLogs() {
                 <p className="text-sm text-muted-foreground">Today's Activities</p>
                 <p className="text-2xl font-bold">{stats.today}</p>
               </div>
-              <IconFileText className="h-8 w-8 text-blue-600" />
+              <IconFileText className="h-8 w-8 text-info" />
             </div>
           </CardContent>
         </Card>
@@ -137,7 +137,7 @@ export function ActivityLogs() {
                 <p className="text-sm text-muted-foreground">Successful</p>
                 <p className="text-2xl font-bold">{stats.successful}</p>
               </div>
-              <IconCheck className="h-8 w-8 text-green-600" />
+              <IconCheck className="h-8 w-8 text-success" />
             </div>
           </CardContent>
         </Card>
@@ -148,7 +148,7 @@ export function ActivityLogs() {
                 <p className="text-sm text-muted-foreground">Failed</p>
                 <p className="text-2xl font-bold">{stats.failed}</p>
               </div>
-              <IconX className="h-8 w-8 text-red-600" />
+              <IconX className="h-8 w-8 text-destructive" />
             </div>
           </CardContent>
         </Card>
@@ -248,7 +248,7 @@ export function ActivityLogs() {
                       <TableCell>
                         <div className="space-y-1">
                           <div className="font-medium">{log.userName}</div>
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-sm">
                             {log.userRole}
                           </Badge>
                         </div>
@@ -261,7 +261,7 @@ export function ActivityLogs() {
                       <TableCell>
                         <div className="space-y-1">
                           <div className="font-medium text-sm">{log.entityName}</div>
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-sm">
                             {log.entityType}
                           </Badge>
                         </div>
@@ -272,7 +272,7 @@ export function ActivityLogs() {
                           {log.metadata && Object.keys(log.metadata).length > 0 && (
                             <div className="mt-2 space-y-1">
                               {Object.entries(log.metadata).map(([key, value], idx) => (
-                                <div key={idx} className="text-xs text-muted-foreground">
+                                <div key={idx} className="text-sm text-muted-foreground">
                                   <span className="font-medium">{key}:</span> {String(value)}
                                 </div>
                               ))}

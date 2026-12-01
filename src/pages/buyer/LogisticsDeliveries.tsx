@@ -351,13 +351,13 @@ export function LogisticsDeliveries() {
   const getStatusIcon = (status: DeliveryBatch["status"]) => {
     switch (status) {
       case "in_transit":
-        return <IconTruck className="h-5 w-5 text-orange-500" />;
+        return <IconTruck className="h-5 w-5 text-primary" />;
       case "received":
-        return <IconCheck className="h-5 w-5 text-green-600" />;
+        return <IconCheck className="h-5 w-5 text-success" />;
       case "inspecting":
-        return <IconLoader2 className="h-5 w-5 text-stone-500 animate-spin" />;
+        return <IconLoader2 className="h-5 w-5 text-muted-foreground animate-spin" />;
       case "approved":
-        return <IconCheck className="h-5 w-5 text-green-600" />;
+        return <IconCheck className="h-5 w-5 text-success" />;
       default:
         return null;
     }
@@ -391,12 +391,12 @@ export function LogisticsDeliveries() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">Logistics & Deliveries</h1>
-          <p className="text-stone-500 mt-1">Real-time tracking of inbound OFSP shipments.</p>
+          <p className="text-muted-foreground mt-1">Real-time tracking of inbound OFSP shipments.</p>
         </div>
         <Button
           variant="outline"
           size="sm"
-          className="border-stone-200 hover:border-orange-500 hover:text-orange-500"
+          className="border-stone-200 hover:border-orange-500 hover:text-primary-hover"
           onClick={() => setShowMapView(!showMapView)}
         >
           <IconMap className="h-4 w-4 mr-2" />
@@ -416,8 +416,8 @@ export function LogisticsDeliveries() {
           ) : batches.length === 0 ? (
             <Card className="bg-white border-stone-200">
               <CardContent className="p-12 text-center">
-                <IconPackage className="h-12 w-12 text-stone-400 mx-auto mb-4" />
-                <p className="text-stone-500">No active deliveries found</p>
+                <IconPackage className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-muted-foreground">No active deliveries found</p>
               </CardContent>
             </Card>
           ) : (
@@ -459,7 +459,7 @@ export function LogisticsDeliveries() {
                           <TableCell>
                             <div>
                               <p className="text-sm font-medium text-stone-900">{batch.destination}</p>
-                              <p className="text-xs text-stone-500">{batch.destinationRegion}</p>
+                              <p className="text-sm text-muted-foreground">{batch.destinationRegion}</p>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -490,7 +490,7 @@ export function LogisticsDeliveries() {
                                       setShowRatingModal(true);
                                     }
                                   }}
-                                  className="bg-green-600 hover:bg-green-700 text-white"
+                                  className="bg-success hover:bg-green-700 text-white"
                                 >
                                   <IconCheck className="h-4 w-4 mr-1" />
                                   Confirm Delivery
@@ -525,7 +525,7 @@ export function LogisticsDeliveries() {
                   <DialogTitle>
                     {selectedDelivery.orderNumber ? `Order #${selectedDelivery.orderNumber}` : `Batch #${selectedDelivery.batchId}`}
                   </DialogTitle>
-                  <p className="text-sm text-stone-500 mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     {selectedDelivery.destination} • {selectedDelivery.destinationRegion}
                   </p>
                 </DialogHeader>
@@ -558,15 +558,15 @@ export function LogisticsDeliveries() {
                             {/* Timeline Dot */}
                             <div className="absolute left-0 top-1">
                               {stage.status === "completed" ? (
-                                <div className="w-4 h-4 rounded-full bg-orange-500 border-2 border-white shadow-sm flex items-center justify-center">
+                                <div className="w-4 h-4 rounded-full bg-primary border-2 border-white shadow-sm flex items-center justify-center">
                                   <IconCheck className="h-2.5 w-2.5 text-white" />
                                 </div>
                               ) : stage.status === "current" ? (
-                                <div className="w-4 h-4 rounded-full bg-orange-500 border-2 border-white shadow-sm ring-2 ring-orange-200 animate-pulse" />
+                                <div className="w-4 h-4 rounded-full bg-primary border-2 border-white shadow-sm ring-2 ring-orange-200 animate-pulse" />
                               ) : (
                                 <div className="w-4 h-4 rounded-full bg-white border-2 border-stone-300">
                                   {stage.status === "upcoming" && (
-                                    <IconMapPin className="h-2.5 w-2.5 text-stone-400 m-0.5" />
+                                    <IconMapPin className="h-2.5 w-2.5 text-muted-foreground m-0.5" />
                                   )}
                                 </div>
                               )}
@@ -576,7 +576,7 @@ export function LogisticsDeliveries() {
                               <div className="flex items-center gap-2 mb-0.5">
                                 <span className="text-sm font-medium text-stone-900">{stage.stage}</span>
                               </div>
-                              <div className="flex items-center gap-2 text-xs text-stone-500">
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <span>{stage.location}</span>
                                 {stage.timestamp && (
                                   <>
@@ -598,10 +598,10 @@ export function LogisticsDeliveries() {
                   <div className="flex items-center justify-between pt-2 border-t border-stone-100">
                     {selectedDelivery.driver ? (
                       <div className="flex items-center gap-2">
-                        <IconUser className="h-4 w-4 text-stone-400" />
+                        <IconUser className="h-4 w-4 text-muted-foreground" />
                         <div>
                           <p className="text-sm font-medium text-stone-900">{selectedDelivery.driver.name}</p>
-                          <p className="text-xs text-stone-500">
+                          <p className="text-sm text-muted-foreground">
                             Driver {selectedDelivery.driver.vehicleNumber ? `• ${selectedDelivery.driver.vehicleNumber}` : ""}
                             {selectedDelivery.driver.phone ? ` • ${selectedDelivery.driver.phone}` : ""}
                           </p>
@@ -609,15 +609,15 @@ export function LogisticsDeliveries() {
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
-                        <IconUser className="h-4 w-4 text-stone-400" />
+                        <IconUser className="h-4 w-4 text-muted-foreground" />
                         <div>
                           <p className="text-sm font-medium text-stone-900">Driver Assigned</p>
-                          <p className="text-xs text-stone-500">Contact info pending</p>
+                          <p className="text-sm text-muted-foreground">Contact info pending</p>
                         </div>
                       </div>
                     )}
                     <div className="text-right">
-                      <p className="text-xs text-stone-500">PAYLOAD</p>
+                      <p className="text-sm text-muted-foreground">PAYLOAD</p>
                       <p className="text-sm font-medium text-stone-900">
                         {formatWeight(selectedDelivery.weight)} • {selectedDelivery.productType}
                       </p>
@@ -629,11 +629,11 @@ export function LogisticsDeliveries() {
                 {selectedDelivery.status === "received" && (
                   <div className="flex items-center justify-between pt-2 border-t border-stone-100">
                     <div>
-                      <p className="text-xs text-stone-500">WEIGHT</p>
+                      <p className="text-sm text-muted-foreground">WEIGHT</p>
                       <p className="text-sm font-medium text-stone-900">{formatWeight(selectedDelivery.weight)}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-stone-500">ARRIVED</p>
+                      <p className="text-sm text-muted-foreground">ARRIVED</p>
                       <p className="text-sm font-medium text-stone-900">
                         {selectedDelivery.arrivalDate || "Recently"}
                       </p>
@@ -645,11 +645,11 @@ export function LogisticsDeliveries() {
                 {selectedDelivery.status === "inspecting" && (
                   <div className="flex items-center justify-between pt-2 border-t border-stone-100">
                     <div>
-                      <p className="text-xs text-stone-500">WEIGHT</p>
+                      <p className="text-sm text-muted-foreground">WEIGHT</p>
                       <p className="text-sm font-medium text-stone-900">{formatWeight(selectedDelivery.weight)}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-stone-500">QUALITY CHECK</p>
+                      <p className="text-sm text-muted-foreground">QUALITY CHECK</p>
                       <p className="text-sm font-medium text-stone-900">
                         {selectedDelivery.qualityCheckStatus || "In Progress"}
                       </p>
@@ -681,7 +681,7 @@ export function LogisticsDeliveries() {
                           setShowRatingModal(true);
                         }
                       }}
-                      className="bg-green-600 hover:bg-green-700 text-white"
+                      className="bg-success hover:bg-green-700 text-white"
                     >
                       <IconCheck className="h-4 w-4 mr-2" />
                       Confirm Delivery
@@ -691,7 +691,7 @@ export function LogisticsDeliveries() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="border-stone-200 hover:border-orange-500 hover:text-orange-500"
+                      className="border-stone-200 hover:border-orange-500 hover:text-primary-hover"
                       onClick={() => {
                         window.location.href = `tel:${selectedDelivery.driver!.phone!.replace(/\s/g, "")}`;
                       }}
@@ -767,7 +767,7 @@ export function LogisticsDeliveries() {
                                     <p className="font-semibold">Update #{idx + 1}</p>
                                     <p>{update.location}</p>
                                     {update.createdAt && (
-                                      <p className="text-xs text-stone-500">
+                                      <p className="text-sm text-muted-foreground">
                                         {new Date(update.createdAt).toLocaleString()}
                                       </p>
                                     )}
@@ -825,18 +825,18 @@ export function LogisticsDeliveries() {
                     {/* Show tracking updates list */}
                     {selectedDelivery.trackingUpdates.length > 0 && (
                       <div className="mt-3 space-y-1">
-                        <p className="text-xs font-medium text-stone-700 mb-2">Location Updates:</p>
+                        <p className="text-sm font-medium text-stone-700 mb-2">Location Updates:</p>
                         <div className="space-y-1 max-h-32 overflow-y-auto">
                           {[...selectedDelivery.trackingUpdates].sort((a, b) => {
                             const timeA = new Date(a.createdAt || a.timestamp || 0).getTime();
                             const timeB = new Date(b.createdAt || b.timestamp || 0).getTime();
                             return timeA - timeB;
                           }).map((update, idx) => (
-                            <div key={update.id || idx} className="text-xs text-stone-600 flex items-center gap-2">
-                              <IconMapPin className="h-3 w-3 text-orange-500" />
+                            <div key={update.id || idx} className="text-sm text-stone-600 flex items-center gap-2">
+                              <IconMapPin className="h-3 w-3 text-primary" />
                               <span className="font-medium">{update.location}</span>
                               {update.createdAt && (
-                                <span className="text-stone-400">
+                                <span className="text-muted-foreground">
                                   • {new Date(update.createdAt).toLocaleString()}
                                 </span>
                               )}
@@ -864,7 +864,7 @@ export function LogisticsDeliveries() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowMapView(false)}
-                className="text-stone-500"
+                className="text-muted-foreground"
               >
                 Close
               </Button>
@@ -963,7 +963,7 @@ export function LogisticsDeliveries() {
                       <h4 className="text-sm font-semibold text-stone-900">
                         Order #{batch.orderNumber || batch.batchId}
                       </h4>
-                      <p className="text-xs text-stone-500">
+                      <p className="text-sm text-muted-foreground">
                         {batch.trackingUpdates.length} location update{batch.trackingUpdates.length !== 1 ? 's' : ''}
                       </p>
                     </div>
@@ -1028,7 +1028,7 @@ export function LogisticsDeliveries() {
                                   <p className="font-semibold">Update #{idx + 1}</p>
                                   <p>{update.location}</p>
                                   {update.createdAt && (
-                                    <p className="text-xs text-stone-500">
+                                    <p className="text-sm text-muted-foreground">
                                       {new Date(update.createdAt).toLocaleString()}
                                     </p>
                                   )}
@@ -1066,14 +1066,14 @@ export function LogisticsDeliveries() {
                     {/* Show tracking updates list */}
                     {batch.trackingUpdates.length > 0 && (
                       <div className="mt-2 space-y-1">
-                        <p className="text-xs font-medium text-stone-700 mb-2">Location Updates:</p>
+                        <p className="text-sm font-medium text-stone-700 mb-2">Location Updates:</p>
                         <div className="space-y-1 max-h-32 overflow-y-auto">
                           {sortedUpdates.map((update, idx) => (
-                            <div key={update.id || idx} className="text-xs text-stone-600 flex items-center gap-2">
-                              <IconMapPin className="h-3 w-3 text-orange-500" />
+                            <div key={update.id || idx} className="text-sm text-stone-600 flex items-center gap-2">
+                              <IconMapPin className="h-3 w-3 text-primary" />
                               <span className="font-medium">{update.location}</span>
                               {update.createdAt && (
-                                <span className="text-stone-400">
+                                <span className="text-muted-foreground">
                                   • {new Date(update.createdAt).toLocaleString()}
                                 </span>
                               )}
@@ -1094,9 +1094,9 @@ export function LogisticsDeliveries() {
             }).length === 0 && (
               <div className="h-96 bg-stone-100 rounded-lg flex items-center justify-center border border-stone-200">
                 <div className="text-center space-y-2">
-                  <IconMap className="h-12 w-12 text-stone-400 mx-auto" />
-                  <p className="text-stone-500">No active deliveries to track on map</p>
-                  <p className="text-sm text-stone-400">Active in-transit deliveries will appear here</p>
+                  <IconMap className="h-12 w-12 text-muted-foreground mx-auto" />
+                  <p className="text-muted-foreground">No active deliveries to track on map</p>
+                  <p className="text-sm text-muted-foreground">Active in-transit deliveries will appear here</p>
                 </div>
               </div>
             )}

@@ -14,14 +14,14 @@ export function TrendArrow({ value, direction, className }: TrendArrowProps) {
     <div className={cn("flex items-center gap-1 text-sm font-medium", className)}>
       {direction === "up" && (
         <>
-          <IconTrendingUp className="h-4 w-4 text-green-600" />
-          <span className="text-green-600">{formattedValue}</span>
+          <IconTrendingUp className="h-4 w-4 text-success" />
+          <span className="text-success">{formattedValue}</span>
         </>
       )}
       {direction === "down" && (
         <>
-          <IconTrendingDown className="h-4 w-4 text-red-600" />
-          <span className="text-red-600">{formattedValue}</span>
+          <IconTrendingDown className="h-4 w-4 text-destructive" />
+          <span className="text-destructive">{formattedValue}</span>
         </>
       )}
       {direction === "neutral" && (

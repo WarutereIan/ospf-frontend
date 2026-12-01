@@ -3,12 +3,10 @@ import { Button } from "@/components/ui/button";
 import { IconSeeding, IconShoppingCart, IconPackage, IconUsers, IconCurrency } from "@tabler/icons-react";
 import { Link } from "react-router-dom";
 import { useEffect, useMemo } from "react";
-import {
-  StatCard,
-  HorizontalBarChart,
-  SimpleBarChart,
-  AlertCard,
-} from "@/components/visualizations";
+import { StatCard } from "@/components/visualizations/StatCard";
+import { HorizontalBarChart } from "@/components/visualizations/charts/HorizontalBarChart";
+import { SimpleBarChart } from "@/components/visualizations/charts/SimpleBarChart";
+import { AlertCard } from "@/components/visualizations/AlertCard";
 import { useInput } from "@/contexts/InputContext";
 import { ErrorState } from "@/components/ui/error-state";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
@@ -328,7 +326,7 @@ export default function InputProviderDashboard() {
                 <div className="text-right mr-4">
                   <div className="font-bold">{order.amount}</div>
                   <div
-                    className={`text-xs font-medium ${
+                    className={`text-sm font-medium ${
                       order.status === "completed"
                         ? "text-success"
                         : order.status === "processing"

@@ -90,17 +90,17 @@ export function PushNotificationPrompt() {
   }
 
   return (
-    <Card className="fixed bottom-4 right-4 w-80 shadow-lg border-orange-200 bg-white z-50">
+    <Card className="fixed inset-x-4 bottom-[calc(var(--shell-bottom-offset,0px)+1rem)] z-50 shadow-lg sm:left-auto sm:w-80">
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <div className="flex-shrink-0 mt-1">
-            <IconBell className="h-5 w-5 text-orange-500" />
+            <IconBell className="h-5 w-5 text-primary" />
           </div>
           <div className="flex-1">
             <h4 className="text-sm font-semibold text-stone-900 mb-1">
               Enable Push Notifications
             </h4>
-            <p className="text-xs text-stone-600 mb-3">
+            <p className="text-sm text-stone-600 mb-3">
               Get real-time updates about your orders, deliveries, and important notifications.
             </p>
             <div className="flex gap-2">
@@ -108,7 +108,7 @@ export function PushNotificationPrompt() {
                 size="sm"
                 onClick={handleEnable}
                 disabled={isLoading || isProcessing}
-                className="bg-orange-500 hover:bg-orange-600 text-white text-xs"
+                className="bg-primary hover:bg-primary-hover text-white text-sm"
               >
                 Enable
               </Button>
@@ -116,7 +116,7 @@ export function PushNotificationPrompt() {
                 variant="ghost"
                 size="sm"
                 onClick={handleDismiss}
-                className="text-xs text-stone-500 hover:text-stone-700"
+                className="text-sm text-muted-foreground hover:text-stone-700"
               >
                 Not Now
               </Button>
@@ -124,11 +124,12 @@ export function PushNotificationPrompt() {
           </div>
           <Button
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             onClick={handleDismiss}
-            className="h-6 w-6 p-0 text-stone-400 hover:text-stone-600"
+            aria-label="Close"
+            className="-mt-2 -mr-2 text-muted-foreground hover:text-foreground"
           >
-            <IconX className="h-4 w-4" />
+            <IconX className="h-5 w-5" />
           </Button>
         </div>
       </CardContent>

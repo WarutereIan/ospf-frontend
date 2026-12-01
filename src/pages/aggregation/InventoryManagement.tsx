@@ -161,7 +161,7 @@ export function InventoryManagement() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStock} kg</div>
-            <p className="text-xs text-muted-foreground mt-1">Across all varieties</p>
+            <p className="text-sm text-muted-foreground mt-1">Across all varieties</p>
           </CardContent>
         </Card>
         <Card
@@ -178,10 +178,10 @@ export function InventoryManagement() {
             <CardTitle className="text-sm font-medium">Fresh Stock</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-success">
               {freshStockKg.toLocaleString()} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">&lt; 5 days old</p>
+            <p className="text-sm text-muted-foreground mt-1">&lt; 5 days old</p>
           </CardContent>
         </Card>
         <Card
@@ -198,10 +198,10 @@ export function InventoryManagement() {
             <CardTitle className="text-sm font-medium">Aging Stock</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
+            <div className="text-2xl font-bold text-warning">
               {agingStockKg.toLocaleString()} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">5-7 days old</p>
+            <p className="text-sm text-muted-foreground mt-1">5-7 days old</p>
           </CardContent>
         </Card>
         <Card
@@ -218,10 +218,10 @@ export function InventoryManagement() {
             <CardTitle className="text-sm font-medium">Critical Stock</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">
+            <div className="text-2xl font-bold text-destructive">
               {criticalStockKg.toLocaleString()} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">&gt; 7 days old</p>
+            <p className="text-sm text-muted-foreground mt-1">&gt; 7 days old</p>
           </CardContent>
         </Card>
       </div>

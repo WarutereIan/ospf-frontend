@@ -86,19 +86,19 @@ export function TraceabilityView({
           {/* Product Info */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted rounded-lg">
             <div>
-              <p className="text-xs text-muted-foreground">Variety</p>
+              <p className="text-sm text-muted-foreground">Variety</p>
               <p className="font-semibold">{variety}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Quantity</p>
+              <p className="text-sm text-muted-foreground">Quantity</p>
               <p className="font-semibold">{quantity} kg</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Quality Grade</p>
+              <p className="text-sm text-muted-foreground">Quality Grade</p>
               <Badge variant="outline">Grade {qualityGrade}</Badge>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Order ID</p>
+              <p className="text-sm text-muted-foreground">Order ID</p>
               <p className="font-semibold text-sm">{orderId}</p>
             </div>
           </div>
@@ -120,7 +120,7 @@ export function TraceabilityView({
                         ? "bg-green-100 border-green-300 text-green-800"
                         : step.status === "current"
                         ? "bg-blue-100 border-blue-300 text-blue-800"
-                        : "bg-gray-100 border-gray-300 text-gray-500"
+                        : "bg-gray-100 border-gray-300 text-muted-foreground"
                     }`}
                   >
                     {getStageIcon(step.stage)}

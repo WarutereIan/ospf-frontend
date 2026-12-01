@@ -170,7 +170,7 @@ export function GrowthChart({
                         title={`Your ${getMetricLabel()}: ${formatValue(point.value)}`}
                       />
                     </div>
-                    <div className="flex justify-between text-xs">
+                    <div className="flex justify-between text-sm">
                       <span className="font-medium">{formatValue(point.value)}</span>
                       {showPeerComparison && point.peerAverage !== undefined && (
                         <span className="text-muted-foreground">
@@ -180,7 +180,7 @@ export function GrowthChart({
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-center text-muted-foreground">{point.period}</p>
+                <p className="text-sm text-center text-muted-foreground">{point.period}</p>
               </div>
             );
           })}
@@ -188,7 +188,7 @@ export function GrowthChart({
 
         {/* Legend */}
         {showPeerComparison && (
-          <div className="flex items-center gap-4 text-xs text-muted-foreground pt-4 border-t">
+          <div className="flex items-center gap-4 text-sm text-muted-foreground pt-4 border-t">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-primary rounded" />
               <span>Your Performance</span>

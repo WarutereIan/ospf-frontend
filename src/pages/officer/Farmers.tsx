@@ -189,7 +189,7 @@ export function Farmers() {
                 <p className="text-sm text-muted-foreground">Active Farmers</p>
                 <p className="text-2xl font-bold">{stats.activeFarmers}</p>
               </div>
-              <IconTrendingUp className="h-8 w-8 text-green-600" />
+              <IconTrendingUp className="h-8 w-8 text-success" />
             </div>
           </CardContent>
         </Card>
@@ -210,9 +210,9 @@ export function Farmers() {
               <div>
                 <p className="text-sm text-muted-foreground">New Registrations</p>
                 <p className="text-2xl font-bold">{stats.newRegistrations}</p>
-                <p className="text-xs text-muted-foreground mt-1">This month</p>
+                <p className="text-sm text-muted-foreground mt-1">This month</p>
               </div>
-              <IconPackage className="h-8 w-8 text-blue-600" />
+              <IconPackage className="h-8 w-8 text-info" />
             </div>
           </CardContent>
         </Card>

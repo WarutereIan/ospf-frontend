@@ -163,7 +163,7 @@ export function RecurringOrders() {
                               }}
                             />
                           </div>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             {order.completedDeliveries || 0}/{order.totalDeliveries || 0}
                           </span>
                         </div>

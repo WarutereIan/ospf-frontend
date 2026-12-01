@@ -18,7 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LineChart, HorizontalBarChart, PieChart } from "@/components/visualizations";
+import { LineChart } from "@/components/visualizations/charts/LineChart";
+import { HorizontalBarChart } from "@/components/visualizations/charts/HorizontalBarChart";
+import { PieChart } from "@/components/visualizations/charts/PieChart";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -475,7 +477,7 @@ export function LocationSalesSummary() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{totalSales.toLocaleString()} kg</div>
-                <p className="text-xs text-muted-foreground mt-1">Across all locations</p>
+                <p className="text-sm text-muted-foreground mt-1">Across all locations</p>
               </CardContent>
             </Card>
             <Card>
@@ -484,7 +486,7 @@ export function LocationSalesSummary() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">KES {(totalValue / 1000).toFixed(0)}K</div>
-                <p className="text-xs text-muted-foreground mt-1">Total revenue</p>
+                <p className="text-sm text-muted-foreground mt-1">Total revenue</p>
               </CardContent>
             </Card>
             <Card>
@@ -493,7 +495,7 @@ export function LocationSalesSummary() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{totalOrders.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground mt-1">Completed orders</p>
+                <p className="text-sm text-muted-foreground mt-1">Completed orders</p>
               </CardContent>
             </Card>
             <Card>
@@ -502,7 +504,7 @@ export function LocationSalesSummary() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{totalFarmers}</div>
-                <p className="text-xs text-muted-foreground mt-1">Participating farmers</p>
+                <p className="text-sm text-muted-foreground mt-1">Participating farmers</p>
               </CardContent>
             </Card>
           </div>
@@ -563,11 +565,11 @@ export function LocationSalesSummary() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           {location.growthRate > 0 ? (
-                            <IconTrendingUp className="h-4 w-4 text-green-600" />
+                            <IconTrendingUp className="h-4 w-4 text-success" />
                           ) : (
-                            <IconTrendingDown className="h-4 w-4 text-red-600" />
+                            <IconTrendingDown className="h-4 w-4 text-destructive" />
                           )}
-                          <span className={location.growthRate > 0 ? "text-green-600" : "text-red-600"}>
+                          <span className={location.growthRate > 0 ? "text-success" : "text-destructive"}>
                             {location.growthRate > 0 ? "+" : ""}{location.growthRate}%
                           </span>
                         </div>
@@ -605,7 +607,7 @@ export function LocationSalesSummary() {
                 <div className="text-2xl font-bold">
                   {locationStock.reduce((sum, l) => sum + l.currentStock, 0).toLocaleString()} kg
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">Across all centers</p>
+                <p className="text-sm text-muted-foreground mt-1">Across all centers</p>
               </CardContent>
             </Card>
             <Card>
@@ -616,7 +618,7 @@ export function LocationSalesSummary() {
                 <div className="text-2xl font-bold">
                   {locationStock.reduce((sum, l) => sum + l.stockIn, 0).toLocaleString()} kg
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">This period</p>
+                <p className="text-sm text-muted-foreground mt-1">This period</p>
               </CardContent>
             </Card>
             <Card>
@@ -627,7 +629,7 @@ export function LocationSalesSummary() {
                 <div className="text-2xl font-bold">
                   {locationStock.reduce((sum, l) => sum + l.stockOut, 0).toLocaleString()} kg
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">This period</p>
+                <p className="text-sm text-muted-foreground mt-1">This period</p>
               </CardContent>
             </Card>
             <Card>
@@ -638,7 +640,7 @@ export function LocationSalesSummary() {
                 <div className="text-2xl font-bold">
                   {locationStock.reduce((sum, l) => sum + l.capacity, 0).toLocaleString()} kg
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">System capacity</p>
+                <p className="text-sm text-muted-foreground mt-1">System capacity</p>
               </CardContent>
             </Card>
           </div>
@@ -682,13 +684,13 @@ export function LocationSalesSummary() {
                       </TableCell>
                       <TableCell className="font-medium">{location.currentStock.toLocaleString()} kg</TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1 text-green-600">
+                        <div className="flex items-center gap-1 text-success">
                           <IconTrendingUp className="h-3 w-3" />
                           <span>{location.stockIn.toLocaleString()} kg</span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1 text-orange-600">
+                        <div className="flex items-center gap-1 text-primary">
                           <IconTrendingDown className="h-3 w-3" />
                           <span>{location.stockOut.toLocaleString()} kg</span>
                         </div>

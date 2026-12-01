@@ -200,28 +200,28 @@ export function AgronomicPracticesGuide() {
       <Card className="border-blue-200 bg-blue-50">
         <CardContent className="pt-6">
           <div className="flex gap-3">
-            <IconAlertCircle className="h-6 w-6 text-blue-600 flex-shrink-0" />
+            <IconAlertCircle className="h-6 w-6 text-info flex-shrink-0" />
             <div>
               <h3 className="font-semibold text-lg mb-2">Key Success Factors</h3>
               <ul className="space-y-2 text-base">
                 <li className="flex items-start gap-2">
-                  <IconCheck className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <IconCheck className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                   <span>Use certified, disease-free planting material</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <IconCheck className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <IconCheck className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                   <span>Maintain consistent soil moisture throughout growth</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <IconCheck className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <IconCheck className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                   <span>Practice crop rotation to reduce pest and disease pressure</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <IconCheck className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <IconCheck className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                   <span>Harvest at the right maturity for best quality and yield</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <IconCheck className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <IconCheck className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                   <span>Handle roots carefully during harvest to avoid damage</span>
                 </li>
               </ul>

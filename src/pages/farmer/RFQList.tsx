@@ -98,11 +98,11 @@ export function RFQList() {
   const getProductIcon = (type: SourcingProductType) => {
     switch (type) {
       case "fresh_roots":
-        return <IconCarrot className="h-5 w-5 text-orange-600" />;
+        return <IconCarrot className="h-5 w-5 text-primary" />;
       case "process_grade":
-        return <IconPackage className="h-5 w-5 text-blue-600" />;
+        return <IconPackage className="h-5 w-5 text-info" />;
       case "planting_vines":
-        return <IconSeeding className="h-5 w-5 text-green-600" />;
+        return <IconSeeding className="h-5 w-5 text-success" />;
     }
   };
 
@@ -255,18 +255,18 @@ export function RFQList() {
                           <h3 className="font-semibold">{rfq.title}</h3>
                         </div>
                         {myResponse && (
-                          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-xs flex items-center gap-1">
+                          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-sm flex items-center gap-1">
                             <IconCheck className="h-3 w-3" />
                             Responded
                           </Badge>
                         )}
                         {isUrgent && (
-                          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs">
+                          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-sm">
                             Urgent
                           </Badge>
                         )}
                         {myResponse && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-sm">
                             Status: {myResponse.status}
                           </Badge>
                         )}
@@ -292,7 +292,7 @@ export function RFQList() {
                           <span className="text-muted-foreground">Deadline: </span>
                           <span className={cn(
                             "font-medium",
-                            isUrgent && "text-red-600"
+                            isUrgent && "text-destructive"
                           )}>
                             {formatDate(rfq.quoteDeadline)} ({daysUntilDeadline} days)
                           </span>
@@ -305,7 +305,7 @@ export function RFQList() {
                         </div>
                       )}
                       {rfq.totalResponses !== undefined && rfq.totalResponses > 0 && (
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           {rfq.totalResponses} response{rfq.totalResponses !== 1 ? "s" : ""} received
                         </p>
                       )}

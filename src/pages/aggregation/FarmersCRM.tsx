@@ -66,7 +66,7 @@ function getGradeBadgeClass(grade: string) {
     case "B":
       return "bg-yellow-100 text-yellow-800";
     case "C":
-      return "bg-orange-100 text-orange-800";
+      return "bg-orange-100 text-primary";
     default:
       return "bg-gray-100 text-gray-800";
   }
@@ -289,7 +289,7 @@ export function FarmersCRM() {
                 <p className="text-sm text-muted-foreground">Active (30 days)</p>
                 <p className="text-2xl font-bold">{stats.activeFarmers}</p>
               </div>
-              <IconTrendingUp className="h-8 w-8 text-green-600" />
+              <IconTrendingUp className="h-8 w-8 text-success" />
             </div>
           </CardContent>
         </Card>
@@ -300,7 +300,7 @@ export function FarmersCRM() {
                 <p className="text-sm text-muted-foreground">Delivered (30 days)</p>
                 <p className="text-2xl font-bold">{stats.totalDelivered30dKg.toLocaleString()} kg</p>
               </div>
-              <IconCalendar className="h-8 w-8 text-blue-600" />
+              <IconCalendar className="h-8 w-8 text-info" />
             </div>
           </CardContent>
         </Card>
@@ -311,7 +311,7 @@ export function FarmersCRM() {
                 <p className="text-sm text-muted-foreground">Current centre stock</p>
                 <p className="text-2xl font-bold">{stats.totalCurrentStockKg.toLocaleString()} kg</p>
               </div>
-              <IconTrendingUp className="h-8 w-8 text-orange-600" />
+              <IconTrendingUp className="h-8 w-8 text-primary" />
             </div>
           </CardContent>
         </Card>
@@ -386,7 +386,7 @@ export function FarmersCRM() {
                         <TableCell className="font-medium">
                           <div className="flex flex-col">
                             <span>{r.farmerName}</span>
-                            <span className="text-xs text-muted-foreground">{r.farmerId}</span>
+                            <span className="text-sm text-muted-foreground">{r.farmerId}</span>
                           </div>
                         </TableCell>
                         <TableCell>
@@ -434,25 +434,25 @@ export function FarmersCRM() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <Card>
                   <CardContent className="pt-5">
-                    <p className="text-xs text-muted-foreground">Total delivered</p>
+                    <p className="text-sm text-muted-foreground">Total delivered</p>
                     <p className="text-lg font-semibold">{selectedFarmer.totalDeliveredKg.toLocaleString()} kg</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="pt-5">
-                    <p className="text-xs text-muted-foreground">Deliveries</p>
+                    <p className="text-sm text-muted-foreground">Deliveries</p>
                     <p className="text-lg font-semibold">{selectedFarmer.deliveriesCount}</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="pt-5">
-                    <p className="text-xs text-muted-foreground">Current stock (centre)</p>
+                    <p className="text-sm text-muted-foreground">Current stock (centre)</p>
                     <p className="text-lg font-semibold">{selectedFarmer.currentStockKg.toLocaleString()} kg</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="pt-5">
-                    <p className="text-xs text-muted-foreground">Last delivery</p>
+                    <p className="text-sm text-muted-foreground">Last delivery</p>
                     <p className="text-lg font-semibold">{formatDate(selectedFarmer.lastDeliveryAt)}</p>
                   </CardContent>
                 </Card>

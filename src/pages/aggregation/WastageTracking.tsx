@@ -21,7 +21,7 @@ import type { WastageEntry } from "@/types/aggregation";
 
 const wastageCategories = [
   { value: "spoilage", label: "Spoilage", color: "bg-red-100 text-red-800" },
-  { value: "damage", label: "Physical Damage", color: "bg-orange-100 text-orange-800" },
+  { value: "damage", label: "Physical Damage", color: "bg-orange-100 text-primary" },
   { value: "expired", label: "Expired", color: "bg-yellow-100 text-yellow-800" },
   { value: "other", label: "Other", color: "bg-gray-100 text-gray-800" },
 ];
@@ -217,7 +217,7 @@ export function WastageTracking() {
                   {newEntry.farmerName && (
                     <div className="p-2 bg-blue-50 border border-blue-200 rounded text-sm">
                       <p className="font-semibold">From Farmer: {newEntry.farmerName}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {newEntry.variety} - Grade {newEntry.qualityGrade}
                       </p>
                     </div>
@@ -296,8 +296,8 @@ export function WastageTracking() {
             <CardTitle className="text-sm font-medium">Total Wastage</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{totalWastage} kg</div>
-            <p className="text-xs text-muted-foreground mt-1">All time</p>
+            <div className="text-2xl font-bold text-destructive">{totalWastage} kg</div>
+            <p className="text-sm text-muted-foreground mt-1">All time</p>
           </CardContent>
         </Card>
         <Card>
@@ -308,7 +308,7 @@ export function WastageTracking() {
             <div className="text-2xl font-bold">
               {wastageByCategory["spoilage"] || 0} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Mold, rot, etc.</p>
+            <p className="text-sm text-muted-foreground mt-1">Mold, rot, etc.</p>
           </CardContent>
         </Card>
         <Card>
@@ -319,7 +319,7 @@ export function WastageTracking() {
             <div className="text-2xl font-bold">
               {wastageByCategory["damage"] || 0} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Bruising, cuts, etc.</p>
+            <p className="text-sm text-muted-foreground mt-1">Bruising, cuts, etc.</p>
           </CardContent>
         </Card>
         <Card>
@@ -330,7 +330,7 @@ export function WastageTracking() {
             <div className="text-2xl font-bold">
               {wastageByCategory["expired"] || 0} kg
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Exceeded storage</p>
+            <p className="text-sm text-muted-foreground mt-1">Exceeded storage</p>
           </CardContent>
         </Card>
       </div>
@@ -426,14 +426,14 @@ export function WastageTracking() {
                       <TableCell>
                         <div className="text-sm">
                           <p className="font-medium">{entry.farmerName}</p>
-                          <p className="text-xs text-muted-foreground">{entry.farmerId}</p>
+                          <p className="text-sm text-muted-foreground">{entry.farmerId}</p>
                         </div>
                       </TableCell>
                       <TableCell>{entry.variety}</TableCell>
                       <TableCell>
                         <Badge variant="outline">Grade {entry.qualityGrade}</Badge>
                       </TableCell>
-                      <TableCell className="font-semibold text-red-600">{entry.quantity} kg</TableCell>
+                      <TableCell className="font-semibold text-destructive">{entry.quantity} kg</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={getCategoryColor(entry.category)}>
                           {wastageCategories.find((c) => c.value === entry.category)?.label}
