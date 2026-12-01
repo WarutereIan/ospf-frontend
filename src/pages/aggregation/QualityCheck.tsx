@@ -91,9 +91,14 @@ export function QualityCheck() {
     fetchInventory();
   }, [fetchInventory]);
 
+  // Fetch the quality checks once (the effect below only reads them; re-fetching
+  // on every change of `qualityChecks` looped until the API rate-limited us).
+  useEffect(() => {
+    fetchQualityChecks();
+  }, [fetchQualityChecks]);
+
   useEffect(() => {
     if (!isNew && id) {
-      setIsLoading(true);
       // Find existing quality check
       const existingCheck = qualityChecks.find((qc) => qc.id === id);
       if (existingCheck) {
@@ -113,11 +118,8 @@ export function QualityCheck() {
         });
       }
       setIsLoading(false);
-    } else {
-      // Fetch quality checks to ensure we have latest data
-      fetchQualityChecks();
     }
-  }, [id, isNew, qualityChecks, fetchQualityChecks]);
+  }, [id, isNew, qualityChecks]);
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;

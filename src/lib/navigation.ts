@@ -206,10 +206,8 @@ const aggBottom: NavItem[] = [
   }),
 ];
 const aggMore: NavItem[] = [
-  item("overview", "common.nav.overview", PATHS.aggOverview, IconChartBar, { exact: true }),
   item("receiveWard", "common.nav.receiveFromWard", PATHS.aggReceiveWard, IconPackage),
   item("stockOut", "common.nav.stockOut", PATHS.aggStockOut, IconPackageExport),
-  item("buyerMatching", "common.nav.buyerMatching", PATHS.aggBuyerMatching, IconUsers),
   item("reports", "common.nav.reports", PATHS.aggReports, IconFileText),
   item("farmers", "common.nav.farmers", PATHS.aggFarmers, IconUsersGroup),
   profileItem,
@@ -228,11 +226,7 @@ const transportBottom: NavItem[] = [
   item("earnings", "common.nav.earnings", PATHS.transportEarnings, IconCash),
 ];
 const transportMore: NavItem[] = [
-  item("overview", "common.nav.overview", PATHS.transportOverview, IconChartBar, { exact: true }),
   item("schedules", "common.nav.pickupSchedules", PATHS.transportSchedules, IconTruckDelivery),
-  item("requests", "common.nav.transportRequests", PATHS.transportRequests, IconFileText),
-  item("collection", "common.nav.collection", PATHS.transportCollection, IconPackage),
-  item("completed", "common.nav.completed", PATHS.transportCompleted, IconClipboardCheck),
   profileItem,
 ];
 const transportNav: RoleNavigation = {
@@ -249,7 +243,7 @@ const inputBottom: NavItem[] = [
   item("customers", "common.nav.customers", PATHS.inputCustomers, IconUsers),
 ];
 const inputMore: NavItem[] = [
-  item("overview", "common.nav.overview", PATHS.inputOverview, IconChartBar),
+  item("sales", "ops.inputs.nav.sales", PATHS.inputOverview, IconChartBar),
   item("payments", "common.nav.payments", PATHS.payments, IconReceipt),
   profileItem,
 ];

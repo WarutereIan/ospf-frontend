@@ -29,23 +29,19 @@ import {
   ActivityLogs,
   Advisory,
   AggregationCenters,
-  AggregationManagerDashboard,
   AggregationOrderDetails,
   AggregationReports,
   AggregationToday,
   Analytics,
   BuyerDashboard,
-  BuyerDemandMatching,
   BuyerOrderDetails,
   BuyerOrders,
   BuyerRequests,
   CapacityManagement,
   Centers,
   ChangePasswordPage,
-  Collection,
   CollectionReceiving,
   CommoditySettings,
-  CompletedDeliveries,
   DashboardPage,
   FarmerAdvice,
   FarmerAnalytics,
@@ -95,9 +91,8 @@ import {
   StockInForm,
   StockOutForm,
   StorageManagement,
-  TransportProviderDashboard,
-  TransportRequests,
   TransporterJobs,
+  TransporterEarnings,
   Users,
 } from "@/routes/pages";
 
@@ -189,9 +184,9 @@ export function App() {
             {/* Other Role-based Dashboards */}
             <Route path="/dashboard/county-officer" element={<OfficerDashboard />} />
             <Route path="/dashboard/staff" element={<StaffDashboard />} />
-            <Route path="/dashboard/aggregation" element={<AggregationManagerDashboard />} />
+            <Route path="/dashboard/aggregation" element={<Navigate to="/dashboard/aggregation/today" replace />} />
             <Route path="/dashboard/input-provider" element={<InputProviderDashboard />} />
-            <Route path="/dashboard/transport-provider" element={<TransportProviderDashboard />} />
+            <Route path="/dashboard/transport-provider" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
             {/* Farmer Routes */}
             <Route path="/dashboard/produce" element={<ProduceManagement />} />
             <Route path="/dashboard/produce/new" element={<ProduceManagement />} />
@@ -210,7 +205,7 @@ export function App() {
             <Route path="/dashboard/aggregation/quality-checks" element={<QualityChecksList />} />
             <Route path="/dashboard/aggregation/quality-checks/new" element={<QualityCheck />} />
             <Route path="/dashboard/aggregation/quality-checks/:id" element={<QualityCheck />} />
-            <Route path="/dashboard/aggregation/buyer-matching" element={<BuyerDemandMatching />} />
+            <Route path="/dashboard/aggregation/buyer-matching" element={<Navigate to="/dashboard/aggregation/today" replace />} />
             <Route path="/dashboard/aggregation/reports" element={<AggregationReports />} />
             <Route path="/dashboard/aggregation/farmers" element={<FarmersCRM />} />
             {/* County Officer Routes */}
@@ -251,11 +246,11 @@ export function App() {
             <Route path="/dashboard/transport-provider/jobs" element={<TransporterJobs />} />
             <Route path="/dashboard/transport-provider/pickup-schedules/:id" element={<PickupScheduleDetails />} />
             <Route path="/dashboard/transport-provider/pickup-schedules" element={<PickupScheduleManagement />} />
-            <Route path="/dashboard/transport-requests" element={<TransportRequests />} />
-            <Route path="/dashboard/collection" element={<Collection />} />
+            <Route path="/dashboard/transport-requests" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
+            <Route path="/dashboard/collection" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
             <Route path="/dashboard/deliveries" element={<ActiveDeliveries />} />
-            <Route path="/dashboard/completed-deliveries" element={<CompletedDeliveries />} />
-            <Route path="/dashboard/earnings" element={<PaymentHistory />} /> {/* Reusing PaymentHistory for now */}
+            <Route path="/dashboard/completed-deliveries" element={<Navigate to="/dashboard/earnings" replace />} />
+            <Route path="/dashboard/earnings" element={<TransporterEarnings />} />
             {/* Account - available to all logged-in users */}
             <Route path="/dashboard/change-password" element={<ChangePasswordPage />} />
             <Route path="/dashboard/profile" element={<ProfileSettingsPage />} />
