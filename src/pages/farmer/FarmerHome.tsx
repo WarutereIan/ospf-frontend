@@ -28,7 +28,7 @@ import { PATHS } from "@/lib/navigation";
 import { setNavBadge } from "@/lib/nav-badges";
 import { cn } from "@/lib/utils";
 import { getFarmerHome, getFarmerOrder, escrowIdOf, type FarmerHomeData, type NeedsAction } from "@/services/farmerService";
-import { useLoad, useVarietyLabel, nairobiDate } from "@/components/farmer/farmer-utils";
+import { useLoad, useVarietyLabel, nairobiDate, returnedReasonText } from "@/components/farmer/farmer-utils";
 import { PaymentClaimCard } from "@/components/farmer/PaymentClaim";
 import { MpesaNumberSheet } from "@/components/farmer/MpesaNumberSheet";
 import { FarmerPushCard } from "@/components/farmer/FarmerPushCard";
@@ -134,13 +134,9 @@ function NeedsActionCard({ item, onChanged, onMpesa }: { item: NeedsAction; onCh
           icon={IconArrowBackUp}
           title={t("farmer.home.returnedTitle", { variety: variety(item.variety) })}
           body={
-            item.comment
-              ? t("farmer.sell.returnedReason", { reason: item.comment })
-              : item.reasons?.length
-                ? t("farmer.sell.returnedReason", {
-                    reason: item.reasons.map((c) => t.dynamic(`farmer.approvals.reasons.${c}`, undefined, "")).filter(Boolean).join(". "),
-                  })
-                : t("farmer.home.returnedBody")
+            returnedReasonText(t, item.reasons, item.comment)
+              ? t("farmer.sell.returnedReason", { reason: returnedReasonText(t, item.reasons, item.comment) })
+              : t("farmer.home.returnedBody")
           }
         >
           <Button size="lg" variant="outline" className="w-full" nativeButton={false} render={<Link to={`${PATHS.farmerSell}#my-produce`} />}>

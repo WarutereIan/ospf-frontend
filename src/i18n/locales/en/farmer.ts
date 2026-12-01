@@ -269,6 +269,7 @@ const farmer = {
   },
 
   editPrice: {
+    fixTitle: "Fix and send again",
     title: "Change price",
     intro: "{variety}, grade {grade}, {kg} left.",
     label: "New price per kg (KSh)",

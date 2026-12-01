@@ -257,7 +257,8 @@ function ReturnSheet({
       return;
     }
     setBusy(true);
-    // Plain words for the farmer (SMS / their listing card), plus the codes.
+    // Plain words (an older backend has only this text), plus the codes; the
+    // farmer's screens show the codes in the farmer's own language.
     const words = [...reasons.map((c) => t(`farmer.approvals.reasons.${c}`)), comment.trim()].filter(Boolean).join(". ");
     try {
       await returnListing(listing.id, words, reasons);

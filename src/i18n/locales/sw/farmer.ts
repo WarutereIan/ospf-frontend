@@ -268,6 +268,7 @@ const farmer: PartialMessages<typeof en> = {
   },
 
   editPrice: {
+    fixTitle: "Rekebisha na utume tena",
     title: "Badilisha bei",
     intro: "{variety}, daraja {grade}, zimebaki {kg}.",
     label: "Bei mpya kwa kilo (KSh)",

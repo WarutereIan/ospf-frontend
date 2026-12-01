@@ -242,8 +242,11 @@ export function updateListingPrice(id: string, pricePerKg: number): Promise<Farm
 }
 
 /** A returned listing, fixed and sent back to the lead farmer (REVISION_REQUESTED → PENDING_LEAD_APPROVAL). */
-export function resubmitListing(id: string, pricePerKg: number): Promise<FarmerListing> {
-  return apiPut<FarmerListing>(`/marketplace/listings/${encodeURIComponent(id)}`, { pricePerKg, status: "PENDING_LEAD_APPROVAL" }, quiet);
+export function resubmitListing(
+  id: string,
+  fix: { pricePerKg: number; quantity?: number; qualityGrade?: string; photos?: string[] },
+): Promise<FarmerListing> {
+  return apiPut<FarmerListing>(`/marketplace/listings/${encodeURIComponent(id)}`, { ...fix, status: "PENDING_LEAD_APPROVAL" }, quiet);
 }
 
 // ---------------------------------------------------------------- Buyer requests (Sell)

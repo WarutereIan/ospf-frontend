@@ -21,7 +21,8 @@ import { PATHS } from "@/lib/navigation";
 import { normalizeStatus } from "@/lib/status";
 import { showError, showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
-import { getImageFullUrl } from "@/services/uploadService";
+import { getImageFullUrl, uploadImage } from "@/services/uploadService";
+import { cn } from "@/lib/utils";
 import {
   getFarmerHome,
   getMyListings,
@@ -34,7 +35,7 @@ import {
   type FarmerHomeData,
   type FarmerListing,
 } from "@/services/farmerService";
-import { actionError, averagePrice, formatCalendarDate, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import { actionError, averagePrice, formatCalendarDate, parsePositive, returnedReasonText, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
 
 type Prices = FarmerHomeData["prices"];
 
@@ -186,30 +187,48 @@ function EditPriceSheet({
   const f = useFormat();
   const variety = useVarietyLabel();
   const [price, setPrice] = useState("");
+  const [kg, setKg] = useState("");
+  const [grade, setGrade] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (listing) {
       setPrice(String(listing.pricePerKg));
+      setKg(String(listing.quantity));
+      setGrade(listing.qualityGrade);
+      setPhoto(null);
+      setPhotoError(null);
       setTried(false);
     }
   }, [listing]);
 
   if (!listing) return null;
   const returned = normalizeStatus(listing.status) === "REVISION_REQUESTED";
-  const avg = averagePrice(prices, listing.variety, listing.qualityGrade);
+  const avg = averagePrice(prices, listing.variety, returned ? grade : listing.qualityGrade);
   const priceNum = parsePositive(price);
+  const kgNum = parsePositive(kg);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
-    if (!priceNum) return;
+    if (!priceNum || (returned && !kgNum)) return;
     setBusy(true);
     try {
       if (returned) {
+        let photos: string[] | undefined;
+        if (photo) {
+          try {
+            photos = [...(listing.photos ?? []), (await uploadImage(photo)).url];
+          } catch {
+            setPhotoError(t("farmer.sellForm.uploadFailed"));
+            return;
+          }
+        }
         // Resubmit: the backend moves REVISION_REQUESTED back to PENDING_LEAD_APPROVAL.
-        await resubmitListing(listing.id, priceNum);
+        await resubmitListing(listing.id, { pricePerKg: priceNum, quantity: kgNum!, qualityGrade: grade, photos });
       } else {
         await updateListingPrice(listing.id, priceNum);
       }
@@ -226,7 +245,7 @@ function EditPriceSheet({
   };
 
   return (
-    <Sheet open onOpenChange={(o) => !o && !busy && onClose()} title={t("farmer.editPrice.title")}>
+    <Sheet open onOpenChange={(o) => !o && !busy && onClose()} title={returned ? t("farmer.editPrice.fixTitle") : t("farmer.editPrice.title")}>
       <form onSubmit={save} noValidate className="flex flex-col gap-4 p-4">
         <p className="text-base">
           {t("farmer.editPrice.intro", { variety: variety(listing.variety), grade: listing.qualityGrade, kg: f.kg(listing.availableQuantity) })}
@@ -237,6 +256,51 @@ function EditPriceSheet({
           <FieldDescription>{avg ? t("farmer.editPrice.hint", { price: f.pricePerKg(avg) }) : t("farmer.editPrice.noAverage")}</FieldDescription>
           {tried && !priceNum && <FieldError>{t("farmer.common.numberRequired")}</FieldError>}
         </Field>
+        {returned && (
+          <>
+            <Field>
+              <FieldLabel>{t("farmer.sellForm.kgLabel")}</FieldLabel>
+              <Input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} />
+              {tried && !kgNum && <FieldError>{t("farmer.common.numberRequired")}</FieldError>}
+            </Field>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-base font-semibold">{t("farmer.sellForm.gradeLabel")}</legend>
+              {(["A", "B", "C"] as const).map((g) => (
+                <label
+                  key={g}
+                  className={cn(
+                    "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 text-base",
+                    grade === g ? "border-primary bg-brand-orange-tint font-semibold" : "border-input/60 bg-card",
+                  )}
+                >
+                  <input type="radio" name="fix-grade" checked={grade === g} onChange={() => setGrade(g)} className="size-5 accent-[var(--primary)]" />
+                  {t(`farmer.sellForm.grades.${g}`)}
+                </label>
+              ))}
+            </fieldset>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="fix-photo" className="text-base font-semibold">
+                {t("farmer.sellForm.photoLabel")}
+              </label>
+              <input
+                id="fix-photo"
+                type="file"
+                accept="image/*"
+                className="block w-full text-base file:mr-3 file:min-h-12 file:rounded-lg file:border file:border-input/60 file:bg-card file:px-4 file:text-base file:font-semibold"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  setPhotoError(file && file.size > 5 * 1024 * 1024 ? t("farmer.sellForm.photoTooBig") : null);
+                  setPhoto(file && file.size <= 5 * 1024 * 1024 ? file : null);
+                }}
+              />
+              {photoError && (
+                <p role="alert" className="text-sm font-semibold text-destructive">
+                  {photoError}
+                </p>
+              )}
+            </div>
+          </>
+        )}
         <p className="flex items-start gap-2 text-base text-muted-foreground">
           <IconInfoCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-info" />
           {t("farmer.editPrice.reapproval")}
@@ -281,8 +345,10 @@ function ListingCard({ listing, onEdit }: { listing: FarmerListing; onEdit: () =
         <span className="text-base">{t("farmer.sell.kgLeft", { left: f.kg(listing.availableQuantity), total: f.kg(listing.quantity) })}</span>
       </div>
       {listing.expectedReadyAt && <p className="text-base text-muted-foreground">{t("farmer.sell.readyOn", { date: f.date(listing.expectedReadyAt) })}</p>}
-      {returned && listing.rejectionReason && (
-        <p className="rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-ink">{t("farmer.sell.returnedReason", { reason: listing.rejectionReason })}</p>
+      {returned && returnedReasonText(t, listing.rejectionReasonCodes, listing.rejectionReason) && (
+        <p className="rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-ink">
+          {t("farmer.sell.returnedReason", { reason: returnedReasonText(t, listing.rejectionReasonCodes, listing.rejectionReason) })}
+        </p>
       )}
       {editable && (
         <Button variant={returned ? "default" : "outline"} className="w-full sm:w-auto sm:self-start" onClick={onEdit}>

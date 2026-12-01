@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCatalog } from "@/contexts/CatalogContext";
 import { isNetworkFailure } from "@/components/ui/error-state";
-import type { TFunction, TranslationKey } from "@/i18n";
+import { translateIn, type TFunction, type TranslationKey } from "@/i18n";
 import { formatDate, nairobiToday } from "@/lib/format";
 import { farmerOrderGroup } from "@/lib/status";
 
@@ -149,4 +149,26 @@ export function markFarmerActionDone() {
   } catch {
     /* storage unavailable */
   }
+}
+
+/**
+ * A returned listing's reason in the farmer's language: the quick-pick codes
+ * (when the backend sends them) translated, plus whatever extra comment the
+ * lead farmer wrote. The stored text starts with the code words in the lead
+ * farmer's language, so those parts are dropped to avoid saying them twice.
+ */
+export function returnedReasonText(t: TFunction, codes: readonly string[] | null | undefined, comment: string | null | undefined): string {
+  const list = (codes ?? []).map((c) => String(c).toUpperCase());
+  const text = (comment ?? "").trim();
+  if (list.length === 0) return text;
+  const words = list.map((c) => t.dynamic(`farmer.approvals.reasons.${c}`, undefined, "")).filter(Boolean);
+  const known = new Set(
+    list.flatMap((c) => (["en", "sw"] as const).map((l) => translateIn(l, `farmer.approvals.reasons.${c}` as TranslationKey).toLowerCase())),
+  );
+  const extra = text
+    .split(/\.\s+/)
+    .map((part) => part.trim().replace(/\.$/, ""))
+    .filter((part) => part && !known.has(part.toLowerCase()))
+    .join(". ");
+  return [...words, extra].filter(Boolean).join(". ");
 }

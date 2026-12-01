@@ -49,15 +49,15 @@ export function OrderProgress({ status, history, paidAt, className }: Props) {
           label: currentLabel,
         })}
       </p>
-      <ol aria-label={t("status.farmerSteps.progressLabel")} className="grid grid-cols-4 gap-1">
+      <ol aria-label={t("status.farmerSteps.progressLabel")} className="flex flex-col">
         {FARMER_STEPS.map((s, i) => {
           const done = i < step.completed;
           const current = i === currentIndex;
           const date = done ? dateOf(s) : null;
+          const last = i === FARMER_STEPS.length - 1;
           return (
-            <li key={s} aria-current={current ? "step" : undefined} className="flex min-w-0 flex-col items-center gap-1 text-center">
-              <div className="flex w-full items-center">
-                <span className={cn("h-1 flex-1 rounded-full", i === 0 ? "invisible" : done || current ? "bg-success" : "bg-border")} />
+            <li key={s} aria-current={current ? "step" : undefined} className="flex gap-3">
+              <div className="flex flex-col items-center">
                 <span
                   className={cn(
                     "flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold",
@@ -68,12 +68,14 @@ export function OrderProgress({ status, history, paidAt, className }: Props) {
                 >
                   {done ? <IconCheck aria-hidden="true" className="size-5" stroke={3} /> : i + 1}
                 </span>
-                <span className={cn("h-1 flex-1 rounded-full", i === FARMER_STEPS.length - 1 ? "invisible" : done ? "bg-success" : "bg-border")} />
+                {!last && <span aria-hidden="true" className={cn("w-1 flex-1 rounded-full", done ? "bg-success" : "bg-border")} style={{ minHeight: "0.75rem" }} />}
               </div>
-              <span className={cn("text-sm leading-tight", done || current ? "font-semibold text-foreground" : "text-muted-foreground")}>
-                {t(`status.farmerSteps.${s}`)}
-              </span>
-              {date && <span className="text-sm leading-tight text-muted-foreground">{f.date(date)}</span>}
+              <div className={cn("flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 pt-1.5", !last && "pb-3")}>
+                <span className={cn("text-base", done || current ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                  {t(`status.farmerSteps.${s}`)}
+                </span>
+                {date && <span className="text-sm text-muted-foreground">{f.date(date)}</span>}
+              </div>
             </li>
           );
         })}
