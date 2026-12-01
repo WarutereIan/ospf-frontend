@@ -1,18 +1,14 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Link } from "react-router-dom";
 import { IconEye, IconEyeOff } from "@tabler/icons-react";
-import { useAuth, type UserRole } from "@/contexts/AuthContext";
-
-function homePathForRole(role: UserRole | null): string {
-  if (role === "buyer") return "/dashboard/buyer/marketplace";
-  if (role === "farmer") return "/dashboard/farmer/orders";
-  return "/dashboard";
-}
+import { useAuth } from "@/contexts/AuthContext";
+import { homePathForRole } from "@/lib/navigation";
+import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 
 export function LoginPage() {
   const [identifier, setIdentifier] = useState("");
@@ -49,10 +45,13 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
+    <main id="main-content" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-4">
+      <div className="flex w-full max-w-md justify-end">
+        <LanguageSwitch />
+      </div>
       <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
+            <h1 className="text-2xl font-bold">Welcome back</h1>
             <CardDescription>
               Sign in to your OFSP Marketplace account
             </CardDescription>
@@ -96,11 +95,14 @@ export function LoginPage() {
                     </Button>
                   </div>
                 </Field>
-                {error && (
-                  <div className="text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
-                    {error}
-                  </div>
-                )}
+                {/* Always-present live region so the error is announced when it appears. */}
+                <div role="alert" aria-live="assertive">
+                  {error && (
+                    <p className="text-base font-semibold text-destructive-ink bg-destructive-tint p-3 rounded-lg">
+                      {error}
+                    </p>
+                  )}
+                </div>
                 <div className="flex items-center justify-end">
                   <Link
                     to="/forgot-password"
@@ -116,6 +118,6 @@ export function LoginPage() {
             </form>
           </CardContent>
         </Card>
-    </div>
+    </main>
   );
 }

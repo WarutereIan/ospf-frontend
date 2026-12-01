@@ -1,126 +1,87 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { IconLogout, IconMenu2, IconUserCircle } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { IconMenu2 } from "@tabler/icons-react";
+import { Sheet } from "@/components/ui/sheet";
+import { useT } from "@/i18n";
 import { useAuth } from "@/contexts/AuthContext";
-import { useSidebarContext } from "@/contexts/SidebarContext";
-import { useEffect, useState } from "react";
+import { useIsCompact } from "@/hooks/useMediaQuery";
+import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
+import { PATHS, roleLabelKey, type NavItem } from "@/lib/navigation";
+import { BrandMark } from "./BrandMark";
+import { MoreMenu } from "./MoreMenu";
+import { NotificationBell } from "./NotificationBell";
+import { OfflineBanner } from "./OfflineBanner";
+import { SidebarNav } from "./Sidebar";
+import { SignOutDialog } from "./SignOutDialog";
 
-export function Header() {
-  const navigate = useNavigate();
-  const { logout, user, isAuthenticated } = useAuth();
-  const { toggled, setToggled } = useSidebarContext();
-  const [isMobile, setIsMobile] = useState(false);
-  const [showSignOutDialog, setShowSignOutDialog] = useState(false);
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
-
-  const handleLogout = async () => {
-    // Wait for the server session (and push subscription) to be cleared before
-    // leaving, so the next screen never renders with the previous user's data.
-    await logout();
-    navigate("/login", { replace: true });
-  };
-
-  const toggleSidebar = () => {
-    setToggled(!toggled);
-  };
+/**
+ * Top bar for desktop (all roles), for officer/staff on phones, and for every
+ * role on portrait tablets (768–1023 px). Below 1024 px the menu button opens
+ * the navigation drawer (a modal sheet: focus trapped, Escape closes,
+ * unmounted when closed) and no sidebar gutter is reserved.
+ */
+export function Header({ navItems, homePath, title }: { navItems: NavItem[]; homePath: string; title: string }) {
+  const t = useT();
+  const { user } = useAuth();
+  // Phones and portrait tablets (<1024 px): menu button + drawer; the sidebar column starts at lg.
+  const isCompact = useIsCompact();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-14 sm:h-16 items-center justify-between px-3 sm:px-4">
-        {/* Logo and Menu Button */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {isMobile && (
+    <header className="sticky top-0 z-40 border-b border-border bg-card">
+      <div className="flex min-h-16 items-center gap-2 px-2 lg:px-6">
+        {isCompact && (
+          <>
             <Button
+              ref={menuButton}
               variant="ghost"
               size="icon"
-              onClick={toggleSidebar}
-              className="mr-1"
-              aria-label="Toggle menu"
+              aria-label={t("common.shell.openMenu")}
+              aria-haspopup="dialog"
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen(true)}
             >
-              <IconMenu2 className="h-5 w-5" />
+              <IconMenu2 aria-hidden="true" className="size-6" />
             </Button>
-          )}
-          <Link to="/" className="flex items-center gap-2">
-            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-              <span className="text-primary-foreground font-bold text-base sm:text-lg">O</span>
-            </div>
-            <span className="font-semibold text-base sm:text-lg whitespace-nowrap">
-              <span className="hidden sm:inline">OFSP Marketplace</span>
-              <span className="sm:hidden">OFSP</span>
-            </span>
-          </Link>
-        </div>
-
-        {/* User Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {isAuthenticated && user && (
-            <>
-              <span className="text-xs sm:text-sm text-muted-foreground hidden sm:inline">
-                {user.name}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs sm:text-sm font-medium"
-                onClick={() => navigate("/dashboard/profile")}
-              >
-                Settings
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs sm:text-sm font-medium"
-                onClick={() => setShowSignOutDialog(true)}
-              >
-                Sign Out
-              </Button>
-            </>
-          )}
-          {!isAuthenticated && (
-            <Link to="/login">
-              <Button variant="default" size="sm" className="text-xs sm:text-sm">
-                Sign In
-              </Button>
+            <Link to={homePath} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-base font-bold text-foreground">
+              <BrandMark />
+              <span className="truncate">{title}</span>
             </Link>
-          )}
-        </div>
+          </>
+        )}
+        {!isCompact && <p className="min-w-0 flex-1 truncate text-lg font-bold text-foreground">{title}</p>}
+        <LanguageSwitch variant={isCompact ? "compact" : "full"} />
+        <NotificationBell />
+        {!isCompact && user && (
+          <>
+            <span className="hidden max-w-56 truncate text-sm text-muted-foreground xl:inline">
+              {user.name} · {t(roleLabelKey(user.role))}
+            </span>
+            <Link
+              to={PATHS.profile}
+              className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-base font-semibold text-foreground hover:bg-muted"
+            >
+              <IconUserCircle aria-hidden="true" className="size-5" />
+              {t("common.nav.profileLanguage")}
+            </Link>
+            <Button variant="outline" onClick={() => setConfirmSignOut(true)}>
+              <IconLogout aria-hidden="true" />
+              {t("common.actions.signOut")}
+            </Button>
+          </>
+        )}
       </div>
-
-      <AlertDialog open={showSignOutDialog} onOpenChange={setShowSignOutDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Sign out</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to sign out? You will need to sign in again to access your account.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleLogout}>
-              Sign Out
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <OfflineBanner />
+      {isCompact && (
+        <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} side="left" title={t("common.brand.name")} finalFocus={menuButton}>
+          <SidebarNav items={navItems} onNavigate={() => setDrawerOpen(false)} />
+          <MoreMenu onNavigate={() => setDrawerOpen(false)} className="border-t border-border" />
+        </Sheet>
+      )}
+      <SignOutDialog open={confirmSignOut} onOpenChange={setConfirmSignOut} />
     </header>
   );
 }

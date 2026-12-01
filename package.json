@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:landing-css": "npx --yes tailwindcss@3.4.17 -c scripts/landing/tailwind.config.cjs -i scripts/landing/input.css -o public/landing-page.css --minify"
+    "build:landing-css": "npx --yes tailwindcss@3.4.17 -c scripts/landing/tailwind.config.cjs -i scripts/landing/input.css -o public/landing-page.css --minify",
+    "i18n:review": "node scripts/kiswahili-review.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.0.0",
@@ -30,7 +31,6 @@
     "react-circular-progressbar": "^2.2.0",
     "react-dom": "^19.2.0",
     "react-leaflet": "^5.0.0",
-    "react-pro-sidebar": "^1.1.0",
     "react-qr-code": "^2.0.18",
     "react-router-dom": "^7.18.7",
     "react-to-pdf": "^3.2.1",

@@ -88,9 +88,15 @@ export function mapUserRole(backendRole: string): UserRole {
     AGGREGATION_MANAGER: 'aggregation_manager',
     INPUT_PROVIDER: 'input_provider',
     TRANSPORT_PROVIDER: 'transport_provider',
-    ADMIN: 'staff', // Admin maps to staff in frontend
+    ADMIN: 'admin', // Same screens as staff, plus admin-only powers (built on top)
   };
   return roleMap[String(backendRole || '').toUpperCase()] ?? 'unknown';
+}
+
+/** 'en' | 'sw' from the API (any case), else null. Older backends omit the field. */
+function normalizeLanguage(value: unknown): 'en' | 'sw' | null {
+  const v = typeof value === 'string' ? value.toLowerCase() : '';
+  return v === 'en' || v === 'sw' ? v : null;
 }
 
 /**
@@ -106,6 +112,8 @@ export function transformUser(backendUser: any): {
   subCounty?: string;
   createdAt?: string;
   lastLogin?: string;
+  preferredLanguage?: 'en' | 'sw' | null;
+  effectiveLanguage?: 'en' | 'sw';
 } {
   return {
     id: backendUser.id,
@@ -119,6 +127,8 @@ export function transformUser(backendUser: any): {
     subCounty: backendUser.profile?.subCounty,
     createdAt: backendUser.createdAt,
     lastLogin: backendUser.lastLogin,
+    preferredLanguage: normalizeLanguage(backendUser.preferredLanguage),
+    effectiveLanguage: normalizeLanguage(backendUser.effectiveLanguage) ?? undefined,
   };
 }
 

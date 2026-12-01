@@ -17,14 +17,16 @@ const ROUTE_ROLE_RULES: RouteRoleRule[] = [
   { pattern: "/login", roles: [] },
   { pattern: "/register", roles: [] },
   { pattern: "/verify", roles: [] },
+  { pattern: "/forgot-password", roles: [] },
+  { pattern: "/unauthorized", roles: [] },
 
-  { pattern: "/dashboard/staff", roles: ["staff"] },
+  { pattern: "/dashboard/staff", roles: ["staff", "admin"] },
   { pattern: "/dashboard/county-officer", roles: ["officer", "county_officer"] },
   { pattern: "/dashboard/aggregation", roles: ["aggregation_manager"] },
   { pattern: "/dashboard/input-provider", roles: ["input_provider"] },
   { pattern: "/dashboard/transport-provider", roles: ["transport_provider"] },
 
-  { pattern: "/dashboard/lead-farmer", roles: ["lead_farmer", "staff"] },
+  { pattern: "/dashboard/lead-farmer", roles: ["lead_farmer", "staff", "admin"] },
   { pattern: "/dashboard/farmer", roles: ["farmer", "lead_farmer"] },
   { pattern: "/farmer/marketplace", roles: ["farmer", "lead_farmer"] },
 
@@ -47,10 +49,10 @@ const ROUTE_ROLE_RULES: RouteRoleRule[] = [
   { pattern: "/dashboard/completed-deliveries", roles: ["transport_provider"] },
   { pattern: "/dashboard/earnings", roles: ["transport_provider"] },
 
-  { pattern: "/dashboard/payments", roles: ["farmer", "buyer", "input_provider", "transport_provider"] },
+  { pattern: "/dashboard/payments", roles: ["farmer", "lead_farmer", "buyer", "input_provider", "transport_provider"] },
 
   { pattern: "/marketplace", roles: ["farmer", "lead_farmer", "buyer"] },
-  { pattern: "/", roles: ["farmer", "lead_farmer", "buyer", "officer", "county_officer", "staff", "aggregation_manager", "input_provider", "transport_provider"] },
+  { pattern: "/", roles: ["farmer", "lead_farmer", "buyer", "officer", "county_officer", "staff", "admin", "aggregation_manager", "input_provider", "transport_provider"] },
 ];
 
 function pathMatches(pattern: string, pathname: string): boolean {
@@ -69,7 +71,7 @@ export function getAllowedRolesForPath(pathname: string): UserRole[] {
     const p = pattern.replace(/\/$/, "") || "/";
     if (pathMatches(p, norm)) return roles;
   }
-  return ["farmer", "lead_farmer", "buyer", "officer", "county_officer", "staff", "aggregation_manager", "input_provider", "transport_provider"];
+  return ["farmer", "lead_farmer", "buyer", "officer", "county_officer", "staff", "admin", "aggregation_manager", "input_provider", "transport_provider"];
 }
 
 /**
