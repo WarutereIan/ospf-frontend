@@ -1,3 +1,8 @@
+/**
+ * Barrel kept for compatibility. Import components directly
+ * ("@/components/visualizations/StatCard"): importing this barrel pulls the
+ * map (leaflet) and chart libraries into every page that uses it.
+ */
 export { StatCard } from "./StatCard";
 export { TrendArrow } from "./TrendArrow";
 export { StarRating } from "./StarRating";
