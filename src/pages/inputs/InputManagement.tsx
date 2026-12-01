@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,21 +30,31 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { IconEdit, IconTrash, IconPlus, IconSeeding, IconPhoto, IconX, IconLoader2 } from "@tabler/icons-react";
 import { useInput } from "@/contexts/InputContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { uploadImage, getImageFullUrl } from "@/services/uploadService";
 import { showError } from "@/lib/toast";
 import type { Input as InputType, InputCategory } from "@/types/input";
 
 export default function InputManagement() {
-  const { inputs, fetchInputs, createInput, updateInput, deleteInput, isLoading } = useInput();
+  const { inputs, fetchInputs: fetchAllInputs, createInput, updateInput, deleteInput, isLoading, error } = useInput();
+  const { user } = useAuth();
+  const providerId = user?.id;
+  // Providers manage only their own products (backend returns 403 for others').
+  const fetchInputs = useCallback(
+    () => (providerId ? fetchAllInputs({ providerId }) : Promise.resolve()),
+    [fetchAllInputs, providerId],
+  );
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingInput, setEditingInput] = useState<InputType | null>(null);
 
   // Fetch inputs on mount
   useEffect(() => {
-    fetchInputs();
+    void fetchInputs();
+    // fetchAllInputs identity changes with context filters; only refetch when the provider changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [providerId]);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -414,6 +424,10 @@ export default function InputManagement() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <ErrorState message={error} onRetry={() => void fetchInputs()} className="mb-4" />
+          {isLoading && inputs.length === 0 && (
+            <p className="mb-4 text-sm text-muted-foreground">Loading inputs...</p>
+          )}
           <Table>
             <TableHeader>
               <TableRow>
