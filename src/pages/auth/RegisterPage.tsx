@@ -1,110 +1,59 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from "react-router-dom";
+import { IconBuildingStore, IconPhone, IconPlant2 } from "@tabler/icons-react";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
+import { SUPPORT_PHONE, USSD_CODE, telHref } from "@/lib/config";
+import { AuthShell } from "./AuthShell";
 
-// Only farmers and buyers can self-register; other roles are created by staff.
-const userRoles = [
-  { label: "OFSP Farmer", value: "farmer" },
-  { label: "Buyer", value: "buyer" },
-];
-
+/**
+ * /register → "How to join". Accounts are opened by lead farmers, extension
+ * officers and staff, so there is no self-registration form here.
+ */
 export function RegisterPage() {
+  const t = useT();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
-      <Card className="relative w-full max-w-md">
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 rounded-lg bg-background/80 backdrop-blur-sm">
-          <div className="mx-4 rounded-lg border-2 border-dashed border-muted-foreground/40 bg-muted/50 px-6 py-8 text-center">
-            <h2 className="text-xl font-semibold text-foreground">Coming Soon</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Registration is not yet available. Please contact the concerned admin for more information.
-            </p>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link to="/login" className="text-primary hover:underline">
-              Sign in here
-            </Link>
-          </p>
-        </div>
-        <CardHeader className="space-y-1 opacity-50 pointer-events-none">
-          <CardTitle className="text-2xl font-bold">Create an account</CardTitle>
-          <CardDescription>
-            Register for OFSP Marketplace
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="opacity-50 pointer-events-none">
-          <form className="space-y-4">
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="name">Full Name</FieldLabel>
-                <Input
-                  id="name"
-                  type="text"
-                  placeholder="Enter your full name"
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="phone">Phone Number</FieldLabel>
-                <Input
-                  id="phone"
-                  type="tel"
-                  placeholder="+254 7XX XXX XXX"
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="email">Email (Optional)</FieldLabel>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="your.email@example.com"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="role">I am a</FieldLabel>
-                <Select items={userRoles} defaultValue={null}>
-                  <SelectTrigger id="role">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {userRoles.map((role) => (
-                      <SelectItem key={role.value} value={role.value}>
-                        {role.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="password">Password</FieldLabel>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Create a password"
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="confirm-password">Confirm Password</FieldLabel>
-                <Input
-                  id="confirm-password"
-                  type="password"
-                  placeholder="Confirm your password"
-                  required
-                />
-              </Field>
-              <Button type="submit" className="w-full">
-                Create Account
-              </Button>
-            </FieldGroup>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell
+      title={t("auth.join.title")}
+      description={t("auth.join.description")}
+      footer={
+        <p>
+          {t("auth.join.haveAccount")}{" "}
+          <Link to="/login" className="inline-flex min-h-12 items-center px-1 font-semibold text-primary underline underline-offset-4">
+            {t("auth.join.signIn")}
+          </Link>
+        </p>
+      }
+    >
+      <section aria-labelledby="join-farmers" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-6">
+        <h2 id="join-farmers" className="flex items-center gap-2 text-xl font-bold">
+          <IconPlant2 aria-hidden="true" className="size-6 text-success" />
+          {t("auth.join.farmersTitle")}
+        </h2>
+        <p className="text-base">{t("auth.join.farmersBody", { code: USSD_CODE })}</p>
+        <a href={telHref(USSD_CODE)} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
+          <IconPhone aria-hidden="true" />
+          {t("auth.join.dial", { code: USSD_CODE })}
+        </a>
+      </section>
+
+      <section aria-labelledby="join-buyers" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-6">
+        <h2 id="join-buyers" className="flex items-center gap-2 text-xl font-bold">
+          <IconBuildingStore aria-hidden="true" className="size-6 text-primary" />
+          {t("auth.join.buyersTitle")}
+        </h2>
+        <p className="text-base">{t("auth.join.buyersBody")}</p>
+        {SUPPORT_PHONE ? (
+          <a href={telHref(SUPPORT_PHONE)} className={cn(buttonVariants({ size: "lg" }), "w-full")}>
+            <IconPhone aria-hidden="true" />
+            {t("auth.join.callUs", { phone: SUPPORT_PHONE })}
+          </a>
+        ) : (
+          <p className="text-base text-muted-foreground">{t("auth.join.buyersNoPhone")}</p>
+        )}
+      </section>
+    </AuthShell>
   );
 }
 
+export default RegisterPage;

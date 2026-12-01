@@ -1,492 +1,193 @@
-<html lang="en" class="scroll-smooth"><head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OFSP Connect | Strengthening the OFSP Value Chain in Machakos County</title>
-    <!-- Pre-built Tailwind CSS (npm run build:landing-css); no runtime CDN -->
-    <link rel="stylesheet" href="/landing-page.css">
-    
-    <style>
-      svg.iconify { display: inline-block; vertical-align: -0.125em; }
-      :root {
-          --ofsp-green: #007D53;
-          --ofsp-green-dark: #006040;
-          --ofsp-orange: #F97316;
-          --ofsp-orange-light: #FFedd5;
-      }
-      body {
-          /* Match app's default Tailwind sans font stack */
-          font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          background-color: #FAFAFA;
-          color: #0f172a;
-          overflow-x: hidden;
-      }
-
-      /* Custom Utilities */
-      .text-balance { text-wrap: balance; }
-
-      /* Mesh Gradient Animation */
-      .mesh-bg {
-          background-color: #FAFAFA;
-          background-image:
-              radial-gradient(at 80% 0%, hsla(148, 100%, 25%, 0.1) 0px, transparent 50%),
-              radial-gradient(at 0% 50%, hsla(28, 100%, 74%, 0.1) 0px, transparent 50%),
-              radial-gradient(at 80% 50%, hsla(148, 100%, 25%, 0.05) 0px, transparent 50%),
-              radial-gradient(at 0% 100%, hsla(28, 100%, 74%, 0.1) 0px, transparent 50%);
-      }
-
-      /* Card Hover Effects */
-      .feature-card {
-          transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-      .feature-card:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-      }
-
-      /* UI Mockup Animations */
-      @keyframes float {
-          0% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
-          100% { transform: translateY(0px); }
-      }
-      .float-animation {
-          animation: float 6s ease-in-out infinite;
-      }
-
-      /* Custom Scrollbar */
-      ::-webkit-scrollbar { width: 8px; }
-      ::-webkit-scrollbar-track { background: transparent; }
-      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-      ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    </style>
-  </head>
-  <body class="antialiased selection:bg-[#007D53] selection:text-white">
-    <!-- NAVIGATION -->
-    <nav class="fixed w-full z-50 top-0 start-0 border-b border-white/10 bg-white/80 backdrop-blur-md">
-      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between px-6 py-4">
-        <a href="#" class="flex items-center gap-2 group">
-          <div class="bg-gradient-to-br from-[#007D53] to-[#006040] text-white p-2 rounded-lg shadow-sm group-hover:shadow-md transition-all">
-            <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4a4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3M4 9a5 5 0 0 1 8 4a5 5 0 0 1-8-4m1 12h14"/></svg>
-          </div>
-          <span class="font-bold text-xl tracking-tight text-slate-900">
-            OFSP
-            <span class="text-[#007D53]">Connect</span>
-          </span>
-        </a>
-
-        <div class="hidden md:flex items-center space-x-8 text-sm font-medium text-slate-600">
-          <a href="#about" class="hover:text-[#007D53] transition-colors">
-            About
-          </a>
-          <a href="#how-it-works" class="hover:text-[#007D53] transition-colors">
-            How It Works
-          </a>
-          <a href="#partners" class="hover:text-[#007D53] transition-colors">
-            Partners
-          </a>
-          <a href="/marketplace" class="hover:text-[#007D53] transition-colors">
-            Marketplace
-          </a>
-        </div>
-
-        <div class="flex items-center space-x-3">
-          <a href="/login" class="hidden sm:block text-slate-600 hover:text-slate-900 font-medium text-sm px-3 py-2">
-            Log in
-          </a>
-          <a href="/register" class="flex items-center gap-2 bg-[#007D53] hover:bg-[#006040] text-white px-5 py-2.5 rounded-full font-medium text-sm transition-all shadow-sm shadow-green-200">
-            <span>Join Network</span>
-            <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-7-7l7 7l-7 7"/></svg>
-          </a>
-        </div>
-      </div>
+<!doctype html>
+<html lang="en" data-lang="en" data-title-sw="OFSP Marketplace — uza na ununue viazi vitamu vya chungwa Machakos" data-title-en="OFSP Marketplace — sell and buy orange sweet potatoes in Machakos">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OFSP Marketplace — sell and buy orange sweet potatoes in Machakos</title>
+<meta name="description" content="Farmers in Machakos sell orange-fleshed sweet potatoes straight to buyers, get paid on M-Pesa and get produce collected at the Kangundo centre.">
+<meta name="theme-color" content="#FAF9F6">
+<link rel="icon" type="image/svg+xml" href="/sweet-potato_1.svg">
+<link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Picks the saved / phone language before first paint (external: the CSP blocks inline scripts). -->
+<script src="/landing.js"></script>
+<!--
+  GENERATED by `npm run build:landing` from scripts/landing/landing.template.html and
+  src/i18n/locales/{en,sw}/landing.ts. Edit those, not this file.
+-->
+<style>
+@font-face{font-family:"Plus Jakarta Sans";src:url(/fonts/plus-jakarta-sans-latin.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--bg:#FAF9F6;--card:#fff;--fg:#0F172A;--muted:#4B5563;--primary:#A84300;--primary-hover:#8F3900;--orange:#E67E00;--tint:#FFF1E5;--green:#166534;--green-tint:#E8F5E9;--border:#D1D5DB;--input:#6B7280}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.55 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+::selection{background:var(--primary);color:#fff}
+a{color:var(--primary);text-underline-offset:3px}
+a:hover{color:var(--primary-hover)}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px;border-radius:6px}
+html[data-lang=en] [lang=sw],html[data-lang=sw] [lang=en]{display:none!important}
+.wrap{max-width:68rem;margin:0 auto;padding:0 16px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--card);padding:12px 16px;z-index:10}
+.skip:focus{left:8px}
+header.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--border)}
+.top .wrap{display:flex;align-items:center;gap:8px;min-height:64px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.125rem;color:var(--fg);text-decoration:none;min-height:48px;margin-right:auto}
+.brand img{width:32px;height:32px}
+.navlinks{display:none;gap:4px}
+.navlinks a{display:inline-flex;align-items:center;min-height:48px;padding:0 12px;color:var(--fg);text-decoration:none;font-weight:600;border-radius:10px}
+.navlinks a:hover{background:var(--tint);color:var(--fg)}
+.lang{display:inline-flex;border:1px solid rgba(107,114,128,.6);border-radius:10px;overflow:hidden;flex-shrink:0}
+.lang button{min-width:48px;min-height:48px;padding:0 12px;border:0;background:var(--card);color:var(--fg);font:600 1rem "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--primary);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:10px;font-weight:600;font-size:1rem;line-height:1.2;text-decoration:none;text-align:center;border:1px solid transparent}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover);color:#fff}
+.btn-outline{background:var(--card);color:var(--fg);border-color:rgba(107,114,128,.6)}
+.btn-outline:hover{background:var(--tint);color:var(--fg)}
+.btn-lg{min-height:56px;font-size:1.125rem;padding:12px 24px}
+.top .btn{padding:10px 16px}
+.hero{padding:32px 0 40px}
+.hero .wrap{display:grid;gap:32px;align-items:center}
+.hero h1{font-size:2rem;line-height:1.15;letter-spacing:-.02em;margin:0 0 16px;text-wrap:balance}
+.hero p.lead{font-size:1.125rem;color:var(--muted);margin:0 0 24px;max-width:38rem}
+.actions{display:flex;flex-direction:column;gap:12px}
+.actions .btn,.join .btn{width:100%}
+.hint{font-size:.875rem;color:var(--muted);margin:4px 0 0}
+.phone{justify-self:center;width:min(100%,300px);background:#1F2937;border-radius:28px;padding:18px 14px 26px;box-shadow:0 18px 40px -18px rgba(15,23,42,.45)}
+.screen{background:#E9F2E4;color:#0F172A;border-radius:12px;padding:14px 16px;min-height:300px;display:flex;flex-direction:column}
+.screen .sh{font-weight:700;border-bottom:1px solid #9CB394;padding-bottom:6px;margin-bottom:8px}
+.screen ol{list-style:none;margin:0;padding:0;font-size:.95rem;line-height:1.7}
+.screen .reply{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #9CB394;padding-top:8px;font-weight:600}
+.screen .caret{display:inline-block;width:10px;height:1.1em;background:#0F172A;vertical-align:-3px;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.screen .caret{animation:none}}
+.caption{text-align:center;color:#E5E7EB;font-size:.875rem;margin:12px 0 0}
+section.band{padding:40px 0;border-top:1px solid var(--border)}
+section.band h2{font-size:1.5rem;line-height:1.25;margin:0 0 24px;letter-spacing:-.01em;text-wrap:balance}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 16px 16px 64px;position:relative;counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:16px;width:36px;height:36px;border-radius:50%;background:var(--tint);color:var(--primary);font-weight:700;display:flex;align-items:center;justify-content:center}
+.steps h3{margin:0 0 4px;font-size:1.125rem}
+.steps p{margin:0;color:var(--muted)}
+.checks{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:12px}
+.checks li{display:flex;gap:12px;align-items:flex-start;font-size:1.0625rem}
+.checks svg{flex-shrink:0;margin-top:2px;color:var(--green)}
+.join{display:grid;gap:12px}
+.join article{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.join h3{margin:0;font-size:1.25rem}
+.join p{margin:0}
+footer{border-top:1px solid var(--border);padding:32px 0 48px;color:var(--muted);font-size:.9375rem}
+.logos{display:flex;flex-wrap:wrap;align-items:center;gap:24px;margin:12px 0 20px}
+.logos img{height:40px;width:auto;object-fit:contain}
+@media (min-width:768px){
+  .navlinks{display:flex}
+  .hero{padding:56px 0 64px}
+  .hero .wrap{grid-template-columns:1.25fr 1fr}
+  .hero h1{font-size:2.75rem}
+  .actions{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+  .actions .btn,.join .btn{width:auto}
+  .steps{grid-template-columns:repeat(2,1fr)}
+  .join{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1100px){.steps{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to main content</span><span lang="sw">Ruka hadi maudhui</span></a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/sweet-potato_1.svg" alt="" width="32" height="32"><span>OFSP Marketplace</span></a>
+    <nav class="navlinks" aria-label="OFSP Marketplace">
+      <a href="#how"><span lang="en">How it works</span><span lang="sw">Jinsi inavyofanya kazi</span></a>
+      <a href="#buyers"><span lang="en">For buyers</span><span lang="sw">Kwa wanunuzi</span></a>
+      <a href="#join"><span lang="en">How to join</span><span lang="sw">Jinsi ya kujiunga</span></a>
     </nav>
+    <div class="lang" role="group" aria-label="Language / Lugha">
+      <button type="button" data-set-lang="en" aria-pressed="true" aria-label="English">EN</button>
+      <button type="button" data-set-lang="sw" aria-pressed="false" aria-label="Kiswahili">SW</button>
+    </div>
+    <a class="btn btn-primary" href="/login"><span lang="en">Log in</span><span lang="sw">Ingia</span></a>
+  </div>
+</header>
 
-    <!-- HERO SECTION -->
-    <section class="relative pt-32 pb-20 lg:pt-40 lg:pb-28 overflow-hidden mesh-bg">
-      <div class="max-w-7xl mx-auto px-6 relative z-10">
-        <div class="grid lg:grid-cols-2 gap-12 lg:gap-8 items-center">
-          <!-- Hero Text -->
-          <div class="text-center lg:text-left">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-100 text-orange-700 text-xs font-semibold uppercase tracking-wide mb-6">
-              <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
-              Machakos County · Orange-Fleshed Sweet Potato
-            </div>
-            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 mb-6 text-balance">
-              Strengthening the Orange-Fleshed Sweet Potato Value Chain in
-              <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#007D53] to-emerald-500">
-                Machakos County
-              </span>
-            </h1>
-            <p class="text-lg text-slate-600 mb-6 max-w-2xl mx-auto lg:mx-0 text-balance leading-relaxed">
-              OFSP Connect is a digital marketplace platform supporting farmers, buyers, aggregation centres, and other value chain actors within Machakos County. The platform strengthens market access, aggregation, traceability, and coordination across the Orange-Fleshed Sweet Potato (OFSP) value chain.
-            </p>
-            <p class="text-sm text-slate-500 mb-4 max-w-2xl mx-auto lg:mx-0 leading-relaxed border-l-2 border-[#007D53]/30 pl-4">
-              Implemented by Concern Worldwide with support from KOICA in partnership with the County Government of Machakos.
-            </p>
-            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-6 md:gap-8 mb-8">
-              <img src="/KOICA_official_logo_in_english.png" alt="KOICA" width="120" height="48" class="h-10 md:h-12 w-auto object-contain">
-              <img src="/concern-logo.png" alt="Concern Worldwide" width="140" height="48" class="h-10 md:h-12 w-auto object-contain">
-              <img src="/County-Government-of-Machakos.webp" alt="County Government of Machakos" width="160" height="48" class="h-10 md:h-12 w-auto object-contain">
-            </div>
-
-            <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 justify-center lg:justify-start">
-              <a href="/marketplace" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#007D53] hover:bg-[#006040] text-white px-6 py-3.5 rounded-xl font-semibold transition-all shadow-lg shadow-green-900/10">
-                <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5m8.774-10.69a1.12 1.12 0 0 0-1.549 0a2.5 2.5 0 0 1-3.451 0a1.12 1.12 0 0 0-1.548 0a2.5 2.5 0 0 1-3.452 0a1.12 1.12 0 0 0-1.549 0a2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></g></svg>
-                Explore Marketplace
-              </a>
-              <a href="/register" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-6 py-3.5 rounded-xl font-semibold transition-all">
-                <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4a4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3M4 9a5 5 0 0 1 8 4a5 5 0 0 1-8-4m1 12h14"/></svg>
-                Register as Farmer
-              </a>
-              <a href="/register" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 px-6 py-3.5 rounded-xl font-semibold transition-all">
-                <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></g></svg>
-                Register as Buyer
-              </a>
-            </div>
-          </div>
-
-          <!-- Hero Visual (UI Mockup) -->
-          <div class="relative lg:h-[600px] flex items-center justify-center">
-            <!-- Decorative Circles -->
-            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-br from-orange-100/40 to-green-100/40 rounded-full blur-3xl -z-10"></div>
-
-            <!-- Dashboard Mockup Card -->
-            <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-100 p-2 float-animation z-10">
-              <!-- Mockup Header -->
-              <div class="h-10 border-b border-slate-100 flex items-center px-4 gap-2 mb-2">
-                <div class="flex gap-1.5">
-                  <div class="w-2.5 h-2.5 rounded-full bg-red-400"></div>
-                  <div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
-                  <div class="w-2.5 h-2.5 rounded-full bg-green-400"></div>
-                </div>
-                <div class="ml-4 h-5 w-32 bg-slate-50 rounded-md"></div>
-              </div>
-
-              <!-- Mockup Content -->
-              <div class="p-4 space-y-4">
-                <div class="grid grid-cols-2 gap-3">
-                  <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
-                    <div class="text-[10px] uppercase text-slate-400 font-bold">
-                      Active RFQs
-                    </div>
-                    <div class="text-xl font-bold text-[#007D53]">12 Open</div>
-                  </div>
-                  <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
-                    <div class="text-[10px] uppercase text-slate-400 font-bold">
-                      Batches in Transit
-                    </div>
-                    <div class="text-xl font-bold text-slate-900">8 Loads</div>
-                  </div>
-                </div>
-
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between p-2.5 rounded bg-slate-50 border border-slate-100">
-                    <div class="flex items-center gap-3">
-                      <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
-                        <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2m10 0H9m10 0h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></g></svg>
-                      </div>
-                      <div>
-                        <div class="text-xs font-bold text-slate-900">
-                          Pickup Schedule #402
-                        </div>
-                        <div class="text-[10px] text-slate-500">
-                          Route A • 4 slots booked
-                        </div>
-                      </div>
-                    </div>
-                    <span class="text-xs font-bold text-blue-600">
-                      Arriving
-                    </span>
-                  </div>
-
-                  <div class="flex items-center justify-between p-2.5 rounded bg-slate-50 border border-slate-100">
-                    <div class="flex items-center gap-3">
-                      <div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
-                        <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10 9H8m8 4H8m8 4H8"/></g></svg>
-                      </div>
-                      <div>
-                        <div class="text-xs font-bold text-slate-900">
-                          Sourcing Request
-                        </div>
-                        <div class="text-[10px] text-slate-500">
-                          Offer accepted by Farmer
-                        </div>
-                      </div>
-                    </div>
-                    <span class="text-xs font-bold text-[#007D53]">
-                      Success
-                    </span>
-                  </div>
-
-                  <div class="flex items-center justify-between p-2.5 rounded bg-slate-50 border border-slate-100">
-                    <div class="flex items-center gap-3">
-                      <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600">
-                        <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18h8M3 22h18m-7 0a7 7 0 1 0 0-14h-1m-4 6h2m-2-2a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Zm3-6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>
-                      </div>
-                      <div>
-                        <div class="text-xs font-bold text-slate-900">
-                          Quality Check
-                        </div>
-                        <div class="text-[10px] text-slate-500">
-                          Batch B-92 • Grade A
-                        </div>
-                      </div>
-                    </div>
-                    <span class="text-xs font-bold text-purple-600">
-                      Passed
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Floating Badge: Farmer -->
-            <div class="absolute -bottom-6 -left-4 sm:left-0 bg-white p-3 rounded-xl shadow-xl border border-slate-100 flex items-center gap-3 animate-bounce" style="animation-duration: 3s;">
-              <div class="w-10 h-10 rounded-full overflow-hidden bg-slate-200 relative">
-                <img src="https://hoirqrkdgbmvpwutwuwj.supabase.co/storage/v1/object/public/assets/assets/917d6f93-fb36-439a-8c48-884b67b35381_1600w.jpg" alt="Farmer" class="object-cover w-full h-full opacity-90">
-              </div>
-              <div>
-                <div class="text-xs font-bold text-slate-900">
-                  Batch #B-492 Created
-                </div>
-                <div class="text-[10px] text-slate-500">
-                  Farmer Jane • QR Generated
-                </div>
-              </div>
-            </div>
-
-            <!-- Floating Badge: Quality -->
-            <div class="absolute top-10 -right-4 sm:right-0 bg-[#007D53] p-3 rounded-xl shadow-xl shadow-green-900/20 flex items-center gap-3 float-animation" style="animation-delay: 1s;">
-              <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white">
-                <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m15.477 12.89l1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></g></svg>
-              </div>
-              <div>
-                <div class="text-xs font-bold text-white">Quality Grade A</div>
-                <div class="text-[10px] text-green-100">98% Acceptance</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ABOUT THE PLATFORM -->
-    <section id="about" class="py-24 bg-[#FAFAFA]">
-      <div class="max-w-7xl mx-auto px-6">
-        <div class="text-center max-w-3xl mx-auto mb-16">
-          <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4 tracking-tight">
-            Why OFSP Connect?
-          </h2>
-          <p class="text-slate-600 text-lg leading-relaxed">
-            Farmers within the OFSP value chain often face challenges accessing reliable markets, coordinating aggregation, and connecting efficiently with buyers and other value chain actors. OFSP Connect was developed to support more structured, transparent, and digitally enabled market systems that strengthen coordination, improve market access, and promote sustainable agricultural commercialization within Machakos County.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div class="bg-white rounded-3xl p-8 border border-slate-200 feature-card">
-            <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center text-[#007D53] mb-6">
-              <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g></svg>
-            </div>
-            <h3 class="text-xl font-bold text-slate-900 mb-3">
-              Improved Market Linkages
-            </h3>
-            <p class="text-slate-500 text-sm leading-relaxed">
-              Supporting stronger connections between farmers, buyers, and market opportunities.
-            </p>
-          </div>
-
-          <div class="bg-white rounded-3xl p-8 border border-slate-200 feature-card">
-            <div class="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600 mb-6">
-              <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></g></svg>
-            </div>
-            <h3 class="text-xl font-bold text-slate-900 mb-3">
-              Better Coordination
-            </h3>
-            <p class="text-slate-500 text-sm leading-relaxed">
-              Enhancing aggregation, produce handling, and value chain coordination across different actors.
-            </p>
-          </div>
-
-          <div class="bg-white rounded-3xl p-8 border border-slate-200 feature-card">
-            <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 mb-6">
-              <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2m4-5h10"/></svg>
-            </div>
-            <h3 class="text-xl font-bold text-slate-900 mb-3">
-              Transparency &amp; Traceability
-            </h3>
-            <p class="text-slate-500 text-sm leading-relaxed">
-              Promoting produce verification, quality assurance, and traceability within the marketplace.
-            </p>
-          </div>
-
-          <div class="bg-white rounded-3xl p-8 border border-slate-200 feature-card">
-            <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center text-purple-600 mb-6">
-              <svg class="iconify" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="12" height="20" x="6" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g></svg>
-            </div>
-            <h3 class="text-xl font-bold text-slate-900 mb-3">
-              Inclusive Digital Access
-            </h3>
-            <p class="text-slate-500 text-sm leading-relaxed">
-              Supporting accessibility through web, SMS, and USSD integration for different user groups.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- HOW THE PLATFORM WORKS -->
-    <section id="how-it-works" class="py-24 bg-white">
-      <div class="max-w-7xl mx-auto px-6">
-        <div class="text-center max-w-2xl mx-auto mb-16">
-          <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4 tracking-tight">
-            How OFSP Connect Works
-          </h2>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div class="relative">
-            <div class="flex items-center gap-3 mb-4">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#007D53] text-sm font-bold text-white">1</span>
-              <h3 class="text-lg font-bold text-slate-900">Farmers List Produce</h3>
-            </div>
-            <p class="text-slate-600 text-sm leading-relaxed pl-[52px] md:pl-0">
-              Farmers and farmer groups post available OFSP produce, including quantity, grade, location, and expected availability timelines.
-            </p>
-          </div>
-
-          <div class="relative">
-            <div class="flex items-center gap-3 mb-4">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#007D53] text-sm font-bold text-white">2</span>
-              <h3 class="text-lg font-bold text-slate-900">Aggregation &amp; Verification</h3>
-            </div>
-            <p class="text-slate-600 text-sm leading-relaxed pl-[52px] md:pl-0">
-              Lead farmers and aggregation centres verify produce details, quality, and readiness before listings become available within the marketplace.
-            </p>
-          </div>
-
-          <div class="relative">
-            <div class="flex items-center gap-3 mb-4">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#007D53] text-sm font-bold text-white">3</span>
-              <h3 class="text-lg font-bold text-slate-900">Buyers Access Listings</h3>
-            </div>
-            <p class="text-slate-600 text-sm leading-relaxed pl-[52px] md:pl-0">
-              Buyers browse available produce, submit sourcing requests, and engage directly with suppliers and aggregation centres.
-            </p>
-          </div>
-
-          <div class="relative">
-            <div class="flex items-center gap-3 mb-4">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#007D53] text-sm font-bold text-white">4</span>
-              <h3 class="text-lg font-bold text-slate-900">Coordination &amp; Delivery</h3>
-            </div>
-            <p class="text-slate-600 text-sm leading-relaxed pl-[52px] md:pl-0">
-              Aggregation centres, transport providers, and value chain actors coordinate produce collection, logistics, and delivery processes.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PARTNERS SECTION -->
-    <section id="partners" class="border-y border-slate-100 bg-[#FAFAFA] py-20">
-      <div class="max-w-7xl mx-auto px-6">
-        <div class="text-center max-w-3xl mx-auto mb-12">
-          <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4 tracking-tight">
-            Implemented Through Partnership
-          </h2>
-          <p class="text-slate-600 text-lg leading-relaxed">
-            OFSP Connect is implemented through collaboration between development, government, and technology partners working together to strengthen inclusive agricultural market systems and support sustainable OFSP value chain development in Machakos County.
-          </p>
-        </div>
-
-        <div class="flex flex-wrap justify-center items-stretch gap-8 md:gap-10">
-          <div class="flex flex-col items-center justify-center gap-4 px-10 py-8 bg-white rounded-2xl border border-slate-200 shadow-sm w-full sm:w-auto sm:min-w-[220px] max-w-[320px]">
-            <img src="/KOICA_official_logo_in_english.png" alt="KOICA" width="200" height="80" class="h-14 md:h-16 w-full max-w-[200px] object-contain">
-          </div>
-          <div class="flex flex-col items-center justify-center gap-4 px-10 py-8 bg-white rounded-2xl border border-slate-200 shadow-sm w-full sm:w-auto sm:min-w-[220px] max-w-[320px]">
-            <img src="/concern-logo.png" alt="Concern Worldwide" width="200" height="80" class="h-14 md:h-16 w-full max-w-[200px] object-contain">
-          </div>
-          <div class="flex flex-col items-center justify-center gap-4 px-10 py-8 bg-white rounded-2xl border border-slate-200 shadow-sm w-full sm:w-auto sm:min-w-[220px] max-w-[320px]">
-            <img src="/County-Government-of-Machakos.webp" alt="County Government of Machakos" width="220" height="80" class="h-14 md:h-16 w-full max-w-[220px] object-contain">
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FOOTER -->
-    <footer class="bg-slate-900 text-slate-300 py-12 border-t border-slate-800">
-      <div class="max-w-7xl mx-auto px-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1><span lang="en">Sell your sweet potatoes at a fair price. Get paid on M-Pesa.</span><span lang="sw">Uza viazi vyako vitamu kwa bei nzuri. Lipwa kwa M-Pesa.</span></h1>
+        <p class="lead"><span lang="en">OFSP Marketplace connects orange-fleshed sweet potato farmers in Machakos with buyers. You see the price first, the buyer pays you directly, and the collection centre weighs and grades your harvest.</span><span lang="sw">OFSP Marketplace inaunganisha wakulima wa viazi vitamu vya chungwa wa Machakos na wanunuzi. Unaona bei kwanza, mnunuzi anakulipa moja kwa moja, na kituo cha kukusanya kinapima na kupanga daraja la mavuno yako.</span></p>
+        <div class="actions">
           <div>
-            <div class="flex items-center gap-2 mb-4">
-              <div class="bg-white/10 p-1.5 rounded">
-                <svg class="iconify text-white" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4a4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3M4 9a5 5 0 0 1 8 4a5 5 0 0 1-8-4m1 12h14"/></svg>
-              </div>
-              <span class="font-bold text-white text-lg">OFSP Connect</span>
-            </div>
-            <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              Supported by KOICA | Implemented by Concern Worldwide | In partnership with the County Government of Machakos.
-            </p>
-            <div class="flex flex-wrap items-center gap-4">
-              <div class="rounded-lg bg-white px-3 py-2">
-                <img src="/KOICA_official_logo_in_english.png" alt="KOICA" width="100" height="36" class="h-8 w-auto object-contain">
-              </div>
-              <div class="rounded-lg bg-white px-3 py-2">
-                <img src="/concern-logo.png" alt="Concern Worldwide" width="100" height="36" class="h-8 w-auto object-contain">
-              </div>
-              <div class="rounded-lg bg-white px-3 py-2">
-                <img src="/County-Government-of-Machakos.webp" alt="County Government of Machakos" width="120" height="36" class="h-8 w-auto object-contain">
-              </div>
-            </div>
+            <a class="btn btn-primary btn-lg" href="tel:*789*3030%23"><span lang="en">Dial *789*3030#</span><span lang="sw">Piga *789*3030#</span></a>
+            <p class="hint"><span lang="en">Works on any phone, no internet needed.</span><span lang="sw">Inafanya kazi kwa simu yoyote, bila intaneti.</span></p>
           </div>
-          <div>
-            <h4 class="font-bold text-white mb-4">Quick Links</h4>
-            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-              <li>
-                <a href="#about" class="hover:text-[#007D53] transition-colors">
-                  About the Platform
-                </a>
-              </li>
-              <li>
-                <a href="/marketplace" class="hover:text-[#007D53] transition-colors">
-                  Marketplace
-                </a>
-              </li>
-              <li>
-                <a href="/register" class="hover:text-[#007D53] transition-colors">
-                  Farmer Registration
-                </a>
-              </li>
-              <li>
-                <a href="/register" class="hover:text-[#007D53] transition-colors">
-                  Buyer Registration
-                </a>
-              </li>
-              <li>
-                <a href="mailto:info@ofspconnect.org" class="hover:text-[#007D53] transition-colors">
-                  Contact Us
-                </a>
-              </li>
-              <li>
-                <a href="mailto:support@ofspconnect.org" class="hover:text-[#007D53] transition-colors">
-                  User Support
-                </a>
-              </li>
-              <li>
-                <a href="#" class="hover:text-[#007D53] transition-colors">
-                  Privacy Policy
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div class="pt-8 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-4">
-          <p>© 2026 OFSP Connect. All rights reserved.</p>
-          <p class="text-center sm:text-right text-slate-400">
-            Supported by KOICA | Implemented by Concern Worldwide | In partnership with the County Government of Machakos.
-          </p>
+          <a class="btn btn-outline btn-lg" href="/login"><span lang="en">Log in</span><span lang="sw">Ingia</span></a>
         </div>
       </div>
-    </footer>
-  
-</body></html>
+      <figure class="phone" style="margin:0">
+        <div class="screen" aria-hidden="true">
+          <div class="sh"><span lang="en">OFSP Marketplace</span><span lang="sw">OFSP Marketplace</span></div>
+          <ol lang="en"><li>1. My orders</li><li>2. My payments</li><li>3. Collection</li><li>4. Market prices</li><li>5. Buyer requests</li><li>6. Buy vines/inputs</li><li>7. Farming advice</li><li>8. Language</li></ol><ol lang="sw"><li>1. Maagizo yangu</li><li>2. Malipo yangu</li><li>3. Ukusanyaji</li><li>4. Bei za soko</li><li>5. Maombi ya wanunuzi</li><li>6. Nunua miche/pembejeo</li><li>7. Ushauri wa kilimo</li><li>8. Lugha/Language</li></ol>
+          <div class="reply"><span><span lang="en">Reply</span><span lang="sw">Jibu</span>: <span class="caret"></span></span><span>OK</span></div>
+        </div>
+        <figcaption class="caption"><span lang="en">What you see when you dial *789*3030#</span><span lang="sw">Unachoona ukipiga *789*3030#</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title"><span lang="en">How it works for farmers</span><span lang="sw">Jinsi inavyofanya kazi kwa wakulima</span></h2>
+      <ol class="steps">
+        <li><h3><span lang="en">List your harvest</span><span lang="sw">Weka mavuno yako</span></h3><p><span lang="en">Add how many kg you have and your price, on the app or with your lead farmer.</span><span lang="sw">Andika una kilo ngapi na bei yako, kwenye programu au kupitia mkulima kiongozi wako.</span></p></li>
+        <li><h3><span lang="en">Accept the order</span><span lang="sw">Kubali agizo</span></h3><p><span lang="en">A buyer orders. You get an SMS and accept or decline.</span><span lang="sw">Mnunuzi anaagiza. Unapata SMS na unakubali au unakataa.</span></p></li>
+        <li><h3><span lang="en">Get paid on M-Pesa</span><span lang="sw">Lipwa kwa M-Pesa</span></h3><p><span lang="en">The buyer pays you directly. Check your M-Pesa and confirm the money arrived.</span><span lang="sw">Mnunuzi anakulipa moja kwa moja. Angalia M-Pesa yako na uthibitishe pesa zimefika.</span></p></li>
+        <li><h3><span lang="en">Produce collected</span><span lang="sw">Mazao yanakusanywa</span></h3><p><span lang="en">Bring it to the Kangundo collection centre or book a pickup. The centre weighs and grades it.</span><span lang="sw">Peleka kituo cha kukusanya cha Kangundo au panga yachukuliwe. Kituo kinapima na kupanga daraja.</span></p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band" id="buyers" aria-labelledby="buyers-title">
+    <div class="wrap">
+      <h2 id="buyers-title"><span lang="en">For buyers: graded sweet potatoes at a known price</span><span lang="sw">Kwa wanunuzi: viazi vitamu vilivyopangwa daraja kwa bei inayojulikana</span></h2>
+      <ul class="checks">
+        <li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span><span lang="en">See the price per kg, the kg left, the grade and the farmer before you order.</span><span lang="sw">Ona bei kwa kilo, kilo zilizobaki, daraja na mkulima kabla ya kuagiza.</span></span></li>
+        <li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span><span lang="en">Pay the farmer directly on M-Pesa after they accept. No fees.</span><span lang="sw">Mlipe mkulima moja kwa moja kwa M-Pesa baada ya kukubali. Hakuna ada.</span></span></li>
+        <li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span><span lang="en">Collect at the Kangundo centre or ask for delivery.</span><span lang="sw">Chukua kituo cha Kangundo au uombe uletewe.</span></span></li>
+        <li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span><span lang="en">Post what you need and farmers send you offers.</span><span lang="sw">Weka unachohitaji na wakulima watakutumia ofa.</span></span></li>
+      </ul>
+      <a class="btn btn-primary btn-lg" href="/login"><span lang="en">Log in to buy</span><span lang="sw">Ingia ununue</span></a>
+    </div>
+  </section>
+
+  <section class="band" id="join" aria-labelledby="join-title">
+    <div class="wrap">
+      <h2 id="join-title"><span lang="en">How to join</span><span lang="sw">Jinsi ya kujiunga</span></h2>
+      <div class="join">
+        <article>
+          <h3><span lang="en">Farmers</span><span lang="sw">Wakulima</span></h3>
+          <p><span lang="en">Ask your lead farmer or the extension officer in your ward to register you. Then dial *789*3030# or log in here.</span><span lang="sw">Mwombe mkulima kiongozi wako au afisa ugani wa wadi yako akusajili. Kisha piga *789*3030# au uingie hapa.</span></p>
+          <a class="btn btn-outline" href="tel:*789*3030%23"><span lang="en">Dial *789*3030#</span><span lang="sw">Piga *789*3030#</span></a>
+        </article>
+        <article>
+          <h3><span lang="en">Buyers and partners</span><span lang="sw">Wanunuzi na washirika</span></h3>
+          <p><span lang="en">Processors, traders, transporters and input sellers: we open your account for you.</span><span lang="sw">Wasindikaji, wafanyabiashara, wasafirishaji na wauzaji wa pembejeo: tunakufungulia akaunti.</span></p>
+          <a class="btn btn-outline" href="/register"><span lang="en">How to contact us</span><span lang="sw">Jinsi ya kuwasiliana nasi</span></a>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0"><span lang="en">Supported by</span><span lang="sw">Kwa ufadhili wa</span></p>
+    <div class="logos">
+      <img src="/County-Government-of-Machakos.webp" alt="County Government of Machakos" width="120" height="40" loading="lazy" decoding="async">
+      <img src="/KOICA_official_logo_in_english.png" alt="KOICA" width="100" height="40" loading="lazy" decoding="async">
+      <img src="/concern-logo.png" alt="Concern Worldwide" width="110" height="40" loading="lazy" decoding="async">
+    </div>
+    <p style="margin:0">OFSP Marketplace · ofspmarketplace.com · <span lang="en">Pilot in Kangundo, Machakos County, Kenya.</span><span lang="sw">Mradi wa majaribio Kangundo, Kaunti ya Machakos, Kenya.</span></p>
+  </div>
+</footer>
+</body>
+</html>

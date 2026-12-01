@@ -153,7 +153,7 @@ export interface AuthActionResult {
 export async function login(
   identifier: string,
   password: string
-): Promise<{ success: boolean; user?: ReturnType<typeof transformUser>; error?: string }> {
+): Promise<{ success: boolean; user?: ReturnType<typeof transformUser>; error?: string; status?: number }> {
   try {
     const trimmed = identifier.trim();
     const body: Record<string, string> = { password };
@@ -173,6 +173,8 @@ export async function login(
     return {
       success: false,
       error: authErrorMessage(error, 'Invalid phone number or password'),
+      // HTTP status (0 = network) so the sign-in screen can show its own translated message.
+      status: isApiError(error) ? error.status : undefined,
     };
   }
 }

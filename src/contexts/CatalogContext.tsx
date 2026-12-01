@@ -56,6 +56,8 @@ export interface CatalogContextType {
   refetch: () => Promise<void>;
   /** Get badge color for a grade code (A/B/C or any from catalog). */
   getGradeColor: (code: string) => string;
+  /** Internal: called by useCatalog() so the catalog loads only for screens that use it. */
+  request?: () => void;
 }
 
 const CatalogContext = createContext<CatalogContextType | undefined>(undefined);
@@ -90,6 +92,10 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [quantityTypesByProductType, setQuantityTypesByProductType] = useState<Record<string, QuantityTypeConfig[]>>(FALLBACK_QUANTITY_TYPES);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Loaded on first use (useCatalog), not on every sign-in: screens that never
+  // read the catalog (e.g. the buyer's Buy screen) save four requests.
+  const [requested, setRequested] = useState(false);
+  const request = useCallback(() => setRequested(true), []);
 
   const load = useCallback(async () => {
     setError(null);
@@ -125,7 +131,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && requested) {
       load();
     } else {
       setVarieties(FALLBACK_VARIETIES);
@@ -135,7 +141,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       setError(null);
     }
-  }, [user?.id, load]);
+  }, [user?.id, requested, load]);
 
   const getQuantityTypes = useCallback((productTypeCode: string) => {
     return quantityTypesByProductType[productTypeCode] ?? FALLBACK_QUANTITY_TYPES[productTypeCode] ?? [];
@@ -155,6 +161,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     error,
     refetch: load,
     getGradeColor,
+    request,
   };
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
@@ -179,6 +186,10 @@ function createFallbackContext(): CatalogContextType {
 
 export function useCatalog(): CatalogContextType {
   const ctx = useContext(CatalogContext);
+  const request = ctx?.request;
+  useEffect(() => {
+    request?.();
+  }, [request]);
   if (ctx === undefined) {
     if (typeof window !== "undefined") {
       console.warn("useCatalog used outside CatalogProvider – using fallback data. Ensure CatalogProvider wraps your app.");

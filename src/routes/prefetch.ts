@@ -10,7 +10,7 @@ import { loaders, type PageName } from "./loaders";
 const CORE_PAGES: Partial<Record<UserRole, PageName[]>> = {
   farmer: ["FarmerHome", "FarmerOrders", "FarmerOrderDetails", "FarmerSell", "FarmerPickups"],
   lead_farmer: ["FarmerHome", "FarmerOrders", "FarmerOrderDetails", "FarmerSell", "PendingApprovalPage"],
-  buyer: ["MarketplacePage", "BuyerOrders", "BuyerOrderDetails", "SourcingRequests"],
+  buyer: ["BuyerMarketplace", "BuyerOrders", "BuyerOrderDetails", "BuyerTrack", "SourcingRequests"],
   aggregation_manager: ["AggregationToday", "StockInForm", "OrderProcessing", "InventoryManagement"],
   transport_provider: ["TransporterJobs", "ActiveDeliveries", "PaymentHistory"],
   input_provider: ["InputOrders", "InputManagement", "InputCustomers"],

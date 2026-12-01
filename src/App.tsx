@@ -34,15 +34,16 @@ import {
   AggregationReports,
   AggregationToday,
   Analytics,
-  BuyerDashboard,
   BuyerDemandMatching,
   BuyerOrderDetails,
+  BuyerMarketplace,
   BuyerOrders,
+  BuyerPayments,
+  BuyerTrack,
   CapacityManagement,
   Centers,
   ChangePasswordPage,
   Collection,
-  CollectionReceiving,
   CommoditySettings,
   CompletedDeliveries,
   DashboardPage,
@@ -66,8 +67,6 @@ import {
   InventoryManagement,
   LocationSalesSummary,
   Locations,
-  LogisticsDeliveries,
-  MarketplacePage,
   MorePage,
   NegotiationList,
   NotificationsPage,
@@ -81,9 +80,6 @@ import {
   QualityCheck,
   QualityChecksList,
   QualityStandards,
-  RFQManagement,
-  RateFarmerPage,
-  Ratings,
   ReceiveFromWard,
   Reports,
   Settings,
@@ -129,10 +125,11 @@ function UserScopedProviders({ children }: { children: ReactNode }) {
   );
 }
 
-/** Farmers have their own payments screen; everyone else keeps the shared one. */
+/** Farmers and buyers have their own payments screens; everyone else keeps the shared one. */
 function PaymentsRoute() {
   const { role } = useAuth();
   if (role === "farmer" || role === "lead_farmer") return <Navigate to="/dashboard/farmer/payments" replace />;
+  if (role === "buyer") return <Navigate to="/dashboard/buyer/payments" replace />;
   return <PaymentHistory />;
 }
 
@@ -140,6 +137,12 @@ function PaymentsRoute() {
 function LegacyFarmerOrderRedirect() {
   const { id = "" } = useParams();
   return <Navigate to={`/dashboard/farmer/orders/${encodeURIComponent(id)}`} replace />;
+}
+
+/** Old buyer rating link → the order (rating lives on the order after it is done). */
+function BuyerRateRedirect() {
+  const { orderId = "" } = useParams();
+  return <Navigate to={`/dashboard/buyer/orders/${encodeURIComponent(orderId)}`} replace />;
 }
 
 function LandingPageRedirect() {
@@ -169,9 +172,9 @@ export function App() {
 
               {/* Signed-in routes inside the app shell */}
               <Route element={<Layout />}>
-            <Route path="/marketplace" element={<MarketplacePage />} />
+            <Route path="/marketplace" element={<Navigate to="/dashboard" replace />} />
             <Route path="/farmer/marketplace" element={<Navigate to="/dashboard/farmer/sell" replace />} />
-            <Route path="/dashboard/buyer/marketplace" element={<MarketplacePage />} />
+            <Route path="/dashboard/buyer/marketplace" element={<BuyerMarketplace />} />
             {/* General Dashboard - redirects based on role */}
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/dashboard/more" element={<MorePage />} />
@@ -191,16 +194,17 @@ export function App() {
             <Route path="/dashboard/farmer/negotiations" element={<Navigate to="/dashboard/farmer/sell" replace />} />
             <Route path="/dashboard/farmer/analytics" element={<Navigate to="/dashboard/farmer/sell" replace />} />
             <Route path="/dashboard/farmer" element={<Navigate to="/dashboard/farmer/home" replace />} />
-            {/* Buyer Routes - More specific routes first */}
-            <Route path="/dashboard/buyer/rfqs" element={<RFQManagement />} />
-            <Route path="/dashboard/buyer/negotiations" element={<NegotiationList />} />
+            {/* Buyer routes (DESIGN.md "Routes"): Buy · Orders · Track · Requests, Payments under More */}
             <Route path="/dashboard/buyer/orders/:id" element={<BuyerOrderDetails />} />
             <Route path="/dashboard/buyer/orders" element={<BuyerOrders />} />
-            <Route path="/dashboard/buyer/ratings" element={<Ratings />} />
-            <Route path="/dashboard/buyer/rate/:orderId" element={<RateFarmerPage />} />
-            <Route path="/dashboard/buyer/collection" element={<CollectionReceiving />} />
-            <Route path="/dashboard/buyer/deliveries" element={<LogisticsDeliveries />} />
-            <Route path="/dashboard/buyer" element={<BuyerDashboard />} />
+            <Route path="/dashboard/buyer/deliveries" element={<BuyerTrack />} />
+            <Route path="/dashboard/buyer/payments" element={<BuyerPayments />} />
+            <Route path="/dashboard/buyer/collection" element={<Navigate to="/dashboard/buyer/deliveries" replace />} />
+            <Route path="/dashboard/buyer/rate/:orderId" element={<BuyerRateRedirect />} />
+            <Route path="/dashboard/buyer/ratings" element={<Navigate to="/dashboard/buyer/orders?show=done" replace />} />
+            <Route path="/dashboard/buyer/rfqs" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
+            <Route path="/dashboard/buyer/negotiations" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
+            <Route path="/dashboard/buyer" element={<Navigate to="/dashboard/buyer/marketplace" replace />} />
             {/* Other Role-based Dashboards */}
             <Route path="/dashboard/county-officer" element={<OfficerDashboard />} />
             <Route path="/dashboard/staff" element={<StaffDashboard />} />
@@ -250,7 +254,7 @@ export function App() {
             <Route path="/dashboard/staff/activity-logs" element={<ActivityLogs />} />
             <Route path="/dashboard/staff/reports" element={<StaffReports />} />
             {/* Buyer Additional Routes */}
-            <Route path="/dashboard/buyer/recurring-orders" element={<SourcingRequests />} />
+            <Route path="/dashboard/buyer/recurring-orders" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
             <Route path="/dashboard/buyer/sourcing-requests" element={<SourcingRequests />} />
             {/* Payment Routes */}
             <Route path="/dashboard/payments" element={<PaymentsRoute />} />

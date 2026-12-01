@@ -1,530 +1,396 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, type ReactNode } from "react";
+import { useLoad } from "@/hooks/useLoad";
+import { Link } from "react-router-dom";
+import { IconChevronRight, IconLogout } from "@tabler/icons-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import {
-  IconUser,
-  IconPhone,
-  IconMail,
-  IconShieldCheck,
-  IconCreditCard,
-  IconBuildingBank,
-  IconDeviceMobile,
-  IconLoader2,
-  IconPencil,
-  IconX,
-} from "@tabler/icons-react";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { ErrorState } from "@/components/ui/error-state";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
+import { SignOutDialog } from "@/components/layout/SignOutDialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { getMyProfile, updateMyProfile, sendOtp, verifyOtp } from "@/services/userService";
-import { showSuccess, showError } from "@/lib/toast";
+import { useT } from "@/i18n";
+import { isApiError } from "@/lib/api-client";
+import { isNetworkFailure } from "@/components/ui/error-state";
+import { PATHS, roleLabelKey } from "@/lib/navigation";
+import { showSuccess } from "@/lib/toast";
+import { announce } from "@/lib/announce";
+import { getMyProfile, sendOtp, updateMyProfile, verifyOtp } from "@/services/userService";
 
-interface ProfileData {
+interface Me {
   id: string;
-  email?: string;
-  phone?: string;
-  role?: string;
-  profile?: {
-    firstName?: string;
-    lastName?: string;
-    county?: string;
-    subCounty?: string;
-    ward?: string;
-    village?: string;
-    address?: string;
-    alternatePhone?: string;
-    nationalId?: string;
-    bankName?: string;
-    bankAccount?: string;
-    mpesaNumber?: string;
-    businessName?: string;
-    businessRegNo?: string;
-    farmSize?: number;
-    bio?: string;
-  };
+  email?: string | null;
+  phone?: string | null;
+  profile?: { firstName?: string | null; lastName?: string | null; mpesaNumber?: string | null } | null;
 }
 
-type OtpPurpose = "PHONE_CHANGE" | "EMAIL_CHANGE";
+/** "+254712345678" from 0712345678 / 712345678 / 254712345678 / +254 712 345 678; null if not a Kenyan mobile. */
+function toKenyanMobile(raw: string): string | null {
+  const digits = raw.replace(/[^\d]/g, "");
+  const m = digits.match(/^(?:254|0)?([17]\d{8})$/);
+  return m ? `+254${m[1]}` : null;
+}
 
+/** "0712 345 678" for display. */
+function localPhone(raw: string | null | undefined): string {
+  const e164 = raw ? toKenyanMobile(raw) : null;
+  if (!e164) return raw ?? "";
+  const local = `0${e164.slice(4)}`;
+  return `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`;
+}
+
+function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 md:p-6">
+      <div className="flex flex-col gap-1">
+        <h2 id={id} className="text-lg font-bold">
+          {title}
+        </h2>
+        {description && <p className="text-base text-muted-foreground">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function InlineError({ message }: { message: string | null }) {
+  return (
+    <div role="alert" aria-live="assertive">
+      {message && <p className="rounded-lg bg-destructive-tint p-3 text-base font-semibold text-destructive-ink">{message}</p>}
+    </div>
+  );
+}
+
+/**
+ * Profile and language (every role, from More): name, phone number (changed
+ * with an SMS code + the current password), the M-Pesa payout number for
+ * farmers and lead farmers, language, password and sign out.
+ */
 export function ProfileSettingsPage() {
-  const { user } = useAuth();
+  const t = useT();
+  const { user, updateUser } = useAuth();
   const isFarmer = user?.role === "farmer" || user?.role === "lead_farmer";
-
-  const [profileData, setProfileData] = useState<ProfileData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Basic info editing
-  const [editingBasic, setEditingBasic] = useState(false);
-  const [basicForm, setBasicForm] = useState({
-    firstName: "",
-    lastName: "",
-    county: "",
-    subCounty: "",
-    ward: "",
-    village: "",
-    address: "",
-    alternatePhone: "",
-    bio: "",
-  });
-  const [savingBasic, setSavingBasic] = useState(false);
-
-  // Secure field (OTP) editing
-  const [otpPurpose, setOtpPurpose] = useState<OtpPurpose | null>(null);
-  const [newSecureValue, setNewSecureValue] = useState("");
-  // Re-authentication for phone/email changes (backend requires the current password)
-  const [otpCurrentPassword, setOtpCurrentPassword] = useState("");
-  const [otpCode, setOtpCode] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpChannel, setOtpChannel] = useState("");
-  const [otpMaskedTarget, setOtpMaskedTarget] = useState("");
-  const [sendingOtp, setSendingOtp] = useState(false);
-  const [verifyingOtp, setVerifyingOtp] = useState(false);
-
-  // Payment details editing
-  const [editingPayment, setEditingPayment] = useState(false);
-  const [paymentForm, setPaymentForm] = useState({
-    bankName: "",
-    bankAccount: "",
-    mpesaNumber: "",
-  });
-  const [savingPayment, setSavingPayment] = useState(false);
-
-  useEffect(() => {
-    loadProfile();
-  }, []);
-
-  const loadProfile = async () => {
-    setIsLoading(true);
-    try {
-      const data = await getMyProfile();
-      setProfileData(data as any);
-      const p = (data as any).profile || {};
-      setBasicForm({
-        firstName: p.firstName || "",
-        lastName: p.lastName || "",
-        county: p.county || "",
-        subCounty: p.subCounty || "",
-        ward: p.ward || "",
-        village: p.village || "",
-        address: p.address || "",
-        alternatePhone: p.alternatePhone || "",
-        bio: p.bio || "",
-      });
-      setPaymentForm({
-        bankName: p.bankName || "",
-        bankAccount: p.bankAccount || "",
-        mpesaNumber: p.mpesaNumber || "",
-      });
-    } catch {
-      showError("Error", "Failed to load profile");
-    } finally {
-      setIsLoading(false);
-    }
+  const { data, error, reload: load, setData } = useLoad(async () => (await getMyProfile()) as unknown as Me, []);
+  const me = data ?? null;
+  const setMe = (fn: (m: Me | null) => Me | null) => {
+    const next = fn(me);
+    if (next) setData(next);
   };
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
-  const handleSaveBasic = async () => {
-    setSavingBasic(true);
-    try {
-      await updateMyProfile(basicForm);
-      showSuccess("Profile Updated", "Your profile details have been saved");
-      setEditingBasic(false);
-      await loadProfile();
-    } catch {
-      showError("Error", "Failed to update profile");
-    } finally {
-      setSavingBasic(false);
-    }
-  };
+  const saveError = (e: unknown) => (isNetworkFailure(e) ? t("common.errors.network") : t("auth.profile.saveFailed"));
 
-  const handleSendOtp = async () => {
-    if (!otpPurpose || !newSecureValue.trim() || !otpCurrentPassword) return;
-    setSendingOtp(true);
-    try {
-      const result = await sendOtp(otpPurpose, newSecureValue.trim(), otpCurrentPassword);
-      setOtpSent(true);
-      setOtpChannel(result.channel);
-      setOtpMaskedTarget(result.maskedTarget);
-      showSuccess("Code Sent", result.message);
-    } catch (err: any) {
-      showError("Error", err?.message || "Failed to send verification code");
-    } finally {
-      setSendingOtp(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    if (!otpPurpose || !otpCode.trim()) return;
-    setVerifyingOtp(true);
-    try {
-      await verifyOtp(otpCode.trim(), otpPurpose);
-      showSuccess("Updated", `${otpPurpose === "PHONE_CHANGE" ? "Phone number" : "Email"} updated successfully`);
-      resetOtpState();
-      await loadProfile();
-    } catch (err: any) {
-      showError("Verification Failed", err?.message || "Invalid code");
-    } finally {
-      setVerifyingOtp(false);
-    }
-  };
-
-  const resetOtpState = () => {
-    setOtpPurpose(null);
-    setNewSecureValue("");
-    setOtpCurrentPassword("");
-    setOtpCode("");
-    setOtpSent(false);
-    setOtpChannel("");
-    setOtpMaskedTarget("");
-  };
-
-  const handleSavePayment = async () => {
-    setSavingPayment(true);
-    try {
-      await updateMyProfile(paymentForm);
-      showSuccess("Payment Details Saved", "Your payment details have been updated");
-      setEditingPayment(false);
-      await loadProfile();
-    } catch {
-      showError("Error", "Failed to update payment details");
-    } finally {
-      setSavingPayment(false);
-    }
-  };
-
-  if (isLoading) {
+  if (error !== undefined && !me) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <IconLoader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="mx-auto w-full max-w-2xl">
+        <PageHeader title={t("auth.profile.title")} />
+        <ErrorState error={error} message={isNetworkFailure(error) ? undefined : t("auth.profile.loadFailed")} onRetry={load} />
       </div>
     );
   }
-
-  const profile = profileData?.profile || {};
+  if (!me) return <PageSkeleton />;
 
   return (
-    <div className="mx-auto max-w-2xl py-6 px-4 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Profile Settings</h1>
-        <p className="text-sm text-muted-foreground mt-1">Manage your account information and preferences</p>
-      </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <PageHeader title={t("auth.profile.title")} description={t("auth.profile.description")} />
 
-      {/* Basic Information */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <IconUser className="h-5 w-5 text-primary" />
-              <CardTitle className="text-lg">Personal Information</CardTitle>
-            </div>
-            {!editingBasic ? (
-              <Button variant="outline" size="sm" onClick={() => setEditingBasic(true)}>
-                <IconPencil className="h-3.5 w-3.5 mr-1" /> Edit
-              </Button>
-            ) : (
-              <Button variant="ghost" size="sm" onClick={() => setEditingBasic(false)}>
-                <IconX className="h-3.5 w-3.5 mr-1" /> Cancel
-              </Button>
-            )}
-          </div>
-          <CardDescription>Your name, location, and other details</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {editingBasic ? (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="firstName">First name</Label>
-                  <Input id="firstName" value={basicForm.firstName} onChange={(e) => setBasicForm({ ...basicForm, firstName: e.target.value })} />
-                </div>
-                <div>
-                  <Label htmlFor="lastName">Last name</Label>
-                  <Input id="lastName" value={basicForm.lastName} onChange={(e) => setBasicForm({ ...basicForm, lastName: e.target.value })} />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="county">County</Label>
-                  <Input id="county" value={basicForm.county} onChange={(e) => setBasicForm({ ...basicForm, county: e.target.value })} />
-                </div>
-                <div>
-                  <Label htmlFor="subCounty">Sub-county</Label>
-                  <Input id="subCounty" value={basicForm.subCounty} onChange={(e) => setBasicForm({ ...basicForm, subCounty: e.target.value })} />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="ward">Ward</Label>
-                  <Input id="ward" value={basicForm.ward} onChange={(e) => setBasicForm({ ...basicForm, ward: e.target.value })} />
-                </div>
-                <div>
-                  <Label htmlFor="village">Village</Label>
-                  <Input id="village" value={basicForm.village} onChange={(e) => setBasicForm({ ...basicForm, village: e.target.value })} />
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="address">Address</Label>
-                <Input id="address" value={basicForm.address} onChange={(e) => setBasicForm({ ...basicForm, address: e.target.value })} />
-              </div>
-              <div>
-                <Label htmlFor="alternatePhone">Alternate phone</Label>
-                <Input id="alternatePhone" value={basicForm.alternatePhone} onChange={(e) => setBasicForm({ ...basicForm, alternatePhone: e.target.value })} placeholder="+254..." />
-              </div>
-              <div>
-                <Label htmlFor="bio">Bio</Label>
-                <Input id="bio" value={basicForm.bio} onChange={(e) => setBasicForm({ ...basicForm, bio: e.target.value })} placeholder="Brief description..." />
-              </div>
-              <Button onClick={handleSaveBasic} disabled={savingBasic} className="w-full">
-                {savingBasic ? <><IconLoader2 className="h-4 w-4 animate-spin mr-2" /> Saving...</> : "Save Changes"}
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <InfoRow label="Name" value={[profile.firstName, profile.lastName].filter(Boolean).join(" ") || "Not set"} />
-              <InfoRow label="County" value={profile.county || "Not set"} />
-              <InfoRow label="Sub-county" value={profile.subCounty || "Not set"} />
-              <InfoRow label="Ward" value={profile.ward || "Not set"} />
-              <InfoRow label="Village" value={profile.village || "Not set"} />
-              {profile.address && <InfoRow label="Address" value={profile.address} />}
-              {profile.alternatePhone && <InfoRow label="Alternate phone" value={profile.alternatePhone} />}
-              {profile.bio && <InfoRow label="Bio" value={profile.bio} />}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <NameSection
+        me={me}
+        onSaved={(first, last) => {
+          setMe((m) => (m ? { ...m, profile: { ...m.profile, firstName: first, lastName: last } } : m));
+          updateUser({ name: `${first} ${last}` });
+        }}
+        saveError={saveError}
+      />
 
-      {/* Secure Fields (Phone & Email) */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <IconShieldCheck className="h-5 w-5 text-warning" />
-            <CardTitle className="text-lg">Account Security</CardTitle>
-          </div>
-          <CardDescription>Phone and email changes require verification via a one-time code</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Current values */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-3">
-                <IconPhone className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm font-medium">Phone number</p>
-                  <p className="text-sm text-muted-foreground">{profileData?.phone || "Not set"}</p>
-                </div>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => { resetOtpState(); setOtpPurpose("PHONE_CHANGE"); }}
-                disabled={otpPurpose !== null}
-              >
-                Change
-              </Button>
-            </div>
-            <div className="border-t" />
-            <div className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-3">
-                <IconMail className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm font-medium">Email address</p>
-                  <p className="text-sm text-muted-foreground">{profileData?.email || "Not set"}</p>
-                </div>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => { resetOtpState(); setOtpPurpose("EMAIL_CHANGE"); }}
-                disabled={otpPurpose !== null}
-              >
-                Change
-              </Button>
-            </div>
-          </div>
+      <PhoneSection
+        phone={me.phone ?? user?.phone ?? ""}
+        onChanged={(phone) => {
+          setMe((m) => (m ? { ...m, phone } : m));
+          updateUser({ phone });
+        }}
+      />
 
-          {/* OTP Flow */}
-          {otpPurpose && (
-            <div className="border rounded-lg p-4 bg-muted/30 space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold">
-                  {otpPurpose === "PHONE_CHANGE" ? "Change Phone Number" : "Change Email Address"}
-                </p>
-                <Button variant="ghost" size="sm" onClick={resetOtpState}>
-                  <IconX className="h-4 w-4" />
-                </Button>
-              </div>
-
-              {!otpSent ? (
-                <>
-                  <div>
-                    <Label>{otpPurpose === "PHONE_CHANGE" ? "New phone number" : "New email address"}</Label>
-                    <Input
-                      type={otpPurpose === "PHONE_CHANGE" ? "tel" : "email"}
-                      placeholder={otpPurpose === "PHONE_CHANGE" ? "+254712345678" : "you@example.com"}
-                      value={newSecureValue}
-                      onChange={(e) => setNewSecureValue(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="otp-current-password">Current password</Label>
-                    <Input
-                      id="otp-current-password"
-                      type="password"
-                      autoComplete="current-password"
-                      placeholder="Confirm it's you"
-                      value={otpCurrentPassword}
-                      onChange={(e) => setOtpCurrentPassword(e.target.value)}
-                    />
-                  </div>
-                  <Button onClick={handleSendOtp} disabled={sendingOtp || !newSecureValue.trim() || !otpCurrentPassword} className="w-full">
-                    {sendingOtp ? <><IconLoader2 className="h-4 w-4 animate-spin mr-2" /> Sending code...</> : "Send Verification Code"}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-lg p-3">
-                    <IconShieldCheck className="h-4 w-4 text-info mt-0.5 shrink-0" />
-                    <p className="text-sm text-blue-700">
-                      A 6-digit code has been sent via <strong>{otpChannel}</strong> to <strong>{otpMaskedTarget}</strong>.
-                      Enter it below to confirm the change.
-                    </p>
-                  </div>
-                  <div>
-                    <Label>Verification code</Label>
-                    <Input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      placeholder="000000"
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      className="text-center text-lg tracking-widest font-mono"
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" onClick={handleSendOtp} disabled={sendingOtp} className="flex-1">
-                      Resend Code
-                    </Button>
-                    <Button onClick={handleVerifyOtp} disabled={verifyingOtp || otpCode.length !== 6} className="flex-1">
-                      {verifyingOtp ? <><IconLoader2 className="h-4 w-4 animate-spin mr-2" /> Verifying...</> : "Verify & Update"}
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Payment Details (Farmers only) */}
       {isFarmer && (
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <IconCreditCard className="h-5 w-5 text-success" />
-                <CardTitle className="text-lg">Payment Details</CardTitle>
-              </div>
-              {!editingPayment ? (
-                <Button variant="outline" size="sm" onClick={() => setEditingPayment(true)}>
-                  <IconPencil className="h-3.5 w-3.5 mr-1" /> Edit
-                </Button>
-              ) : (
-                <Button variant="ghost" size="sm" onClick={() => setEditingPayment(false)}>
-                  <IconX className="h-3.5 w-3.5 mr-1" /> Cancel
-                </Button>
-              )}
-            </div>
-            <CardDescription>How buyers can pay you. Configure the methods that work for you.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {editingPayment ? (
-              <div className="space-y-4">
-                <div className="border rounded-lg p-4 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <IconDeviceMobile className="h-4 w-4 text-success" />
-                    <p className="text-sm font-semibold">M-PESA</p>
-                    <Badge variant="outline" className="text-sm">Recommended</Badge>
-                  </div>
-                  <div>
-                    <Label htmlFor="mpesaNumber">M-PESA phone number</Label>
-                    <Input
-                      id="mpesaNumber"
-                      value={paymentForm.mpesaNumber}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, mpesaNumber: e.target.value })}
-                      placeholder="+254712345678"
-                    />
-                  </div>
-                </div>
-                <div className="border rounded-lg p-4 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <IconBuildingBank className="h-4 w-4 text-info" />
-                    <p className="text-sm font-semibold">Bank Transfer</p>
-                  </div>
-                  <div>
-                    <Label htmlFor="bankName">Bank name</Label>
-                    <Input
-                      id="bankName"
-                      value={paymentForm.bankName}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, bankName: e.target.value })}
-                      placeholder="e.g. KCB, Equity Bank"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="bankAccount">Account number</Label>
-                    <Input
-                      id="bankAccount"
-                      value={paymentForm.bankAccount}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, bankAccount: e.target.value })}
-                      placeholder="Account number"
-                    />
-                  </div>
-                </div>
-                <Button onClick={handleSavePayment} disabled={savingPayment} className="w-full">
-                  {savingPayment ? <><IconLoader2 className="h-4 w-4 animate-spin mr-2" /> Saving...</> : "Save Payment Details"}
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <IconDeviceMobile className="h-4 w-4 text-success" />
-                    <div>
-                      <p className="text-sm font-medium">M-PESA</p>
-                      <p className="text-sm text-muted-foreground">{profile.mpesaNumber || "Not configured"}</p>
-                    </div>
-                  </div>
-                  {profile.mpesaNumber && <Badge className="bg-green-100 text-green-700 border-green-200">Active</Badge>}
-                </div>
-                <div className="border-t" />
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <IconBuildingBank className="h-4 w-4 text-info" />
-                    <div>
-                      <p className="text-sm font-medium">Bank Transfer</p>
-                      <p className="text-sm text-muted-foreground">
-                        {profile.bankName && profile.bankAccount
-                          ? `${profile.bankName} – ****${(profile.bankAccount as string).slice(-4)}`
-                          : "Not configured"}
-                      </p>
-                    </div>
-                  </div>
-                  {profile.bankName && profile.bankAccount && <Badge className="bg-blue-100 text-blue-700 border-blue-200">Active</Badge>}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <PayoutSection
+          current={me.profile?.mpesaNumber ?? null}
+          loginPhone={me.phone ?? ""}
+          onSaved={(n) => setMe((m) => (m ? { ...m, profile: { ...m.profile, mpesaNumber: n } } : m))}
+          saveError={saveError}
+        />
       )}
+
+      <Section id="profile-language" title={t("auth.profile.languageTitle")} description={t("auth.profile.languageBody")}>
+        <LanguageSwitch />
+      </Section>
+
+      <Section id="profile-password" title={t("auth.profile.passwordTitle")} description={t("auth.profile.passwordBody")}>
+        <Link to={PATHS.changePassword} className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-input/60 px-4 text-base font-semibold hover:bg-accent">
+          {t("auth.changePassword.title")}
+          <IconChevronRight aria-hidden="true" className="size-5 text-muted-foreground" />
+        </Link>
+      </Section>
+
+      <Section id="profile-account" title={t("auth.profile.accountTitle")}>
+        <div className="flex flex-col gap-1 text-base">
+          <p>{t("auth.profile.role", { role: t(roleLabelKey(user?.role)) })}</p>
+          {me.email && <p className="break-all text-muted-foreground">{t("auth.profile.email", { email: me.email })}</p>}
+        </div>
+        <Button variant="destructive-outline" className="w-full md:w-auto" onClick={() => setSignOutOpen(true)}>
+          <IconLogout aria-hidden="true" />
+          {t("auth.profile.signOut")}
+        </Button>
+      </Section>
+      <SignOutDialog open={signOutOpen} onOpenChange={setSignOutOpen} />
     </div>
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function NameSection({ me, onSaved, saveError }: { me: Me; onSaved: (first: string, last: string) => void; saveError: (e: unknown) => string }) {
+  const t = useT();
+  const [first, setFirst] = useState(me.profile?.firstName ?? "");
+  const [last, setLast] = useState(me.profile?.lastName ?? "");
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const changed = first.trim() !== (me.profile?.firstName ?? "") || last.trim() !== (me.profile?.lastName ?? "");
+  const invalid = !first.trim() || !last.trim();
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    setError(null);
+    if (invalid) return;
+    setBusy(true);
+    try {
+      await updateMyProfile({ firstName: first.trim(), lastName: last.trim() });
+      onSaved(first.trim(), last.trim());
+      showSuccess(t("auth.profile.nameSaved"));
+    } catch (err) {
+      setError(saveError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div className="flex items-start justify-between py-1">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-sm font-medium text-right max-w-[60%]">{value}</span>
-    </div>
+    <Section id="profile-name" title={t("auth.profile.nameTitle")}>
+      <form onSubmit={save} noValidate className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel>{t("auth.profile.firstName")}</FieldLabel>
+            <Input value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" maxLength={100} />
+          </Field>
+          <Field>
+            <FieldLabel>{t("auth.profile.lastName")}</FieldLabel>
+            <Input value={last} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" maxLength={100} />
+          </Field>
+        </div>
+        {tried && invalid && <p className="text-sm font-semibold text-destructive">{t("auth.profile.nameRequired")}</p>}
+        <InlineError message={error} />
+        <Button type="submit" variant={changed ? "default" : "outline"} disabled={busy || !changed} className="w-full md:w-auto md:self-start">
+          {busy ? t("common.states.saving") : t("auth.profile.saveName")}
+        </Button>
+      </form>
+    </Section>
   );
 }
+
+type PhoneStep = "idle" | "details" | "code";
+
+function PhoneSection({ phone, onChanged }: { phone: string; onChanged: (phone: string) => void }) {
+  const t = useT();
+  const [step, setStep] = useState<PhoneStep>("idle");
+  const [newPhone, setNewPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [masked, setMasked] = useState("");
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const normalized = toKenyanMobile(newPhone);
+  const phoneError = tried && !normalized ? t("auth.profile.phoneInvalid") : null;
+  const passwordError = tried && !password ? t("auth.profile.passwordRequired") : null;
+  const cleanCode = code.replace(/\s+/g, "");
+  const codeError = tried && !/^\d{6}$/.test(cleanCode) ? t("auth.profile.codeInvalid") : null;
+
+  const reset = () => {
+    setStep("idle");
+    setNewPhone("");
+    setPassword("");
+    setCode("");
+    setTried(false);
+    setError(null);
+  };
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    setError(null);
+    if (!normalized || !password) return;
+    setBusy(true);
+    try {
+      const res = await sendOtp("PHONE_CHANGE", normalized, password);
+      setMasked(res?.maskedTarget || localPhone(normalized));
+      setStep("code");
+      setTried(false);
+      announce(t("auth.profile.codeSent", { target: res?.maskedTarget || localPhone(normalized) }));
+    } catch (err) {
+      const msg = isApiError(err) ? err.message : "";
+      if (isNetworkFailure(err)) setError(t("common.errors.network"));
+      else if (isApiError(err) && err.status === 429) setError(t("auth.profile.waitBeforeResend"));
+      else if (/password/i.test(msg)) setError(t("auth.profile.wrongPassword"));
+      else if (/in use|already/i.test(msg)) setError(t("auth.profile.phoneInUse"));
+      else if (/valid/i.test(msg)) setError(t("auth.profile.phoneInvalid"));
+      else setError(t("auth.profile.phoneFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    setError(null);
+    if (!/^\d{6}$/.test(cleanCode) || !normalized) return;
+    setBusy(true);
+    try {
+      await verifyOtp(cleanCode, "PHONE_CHANGE");
+      onChanged(normalized);
+      showSuccess(t("auth.profile.phoneChanged", { phone: localPhone(normalized) }));
+      reset();
+    } catch (err) {
+      if (isNetworkFailure(err)) setError(t("common.errors.network"));
+      else if (isApiError(err) && err.status === 429) setError(t("auth.errors.tooMany"));
+      else if (isApiError(err) && err.status === 400) setError(t("auth.profile.codeWrong"));
+      else setError(t("auth.profile.phoneFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section id="profile-phone" title={t("auth.profile.phoneTitle")} description={t("auth.profile.phoneBody")}>
+      <p className="text-2xl font-bold tabular-nums">{localPhone(phone) || "—"}</p>
+      {step === "idle" && (
+        <Button variant="outline" className="w-full md:w-auto md:self-start" onClick={() => setStep("details")}>
+          {t("auth.profile.changePhone")}
+        </Button>
+      )}
+      {step === "details" && (
+        <form onSubmit={send} noValidate className="flex flex-col gap-4">
+          <Field>
+            <FieldLabel>{t("auth.profile.newPhone")}</FieldLabel>
+            <Input type="tel" inputMode="tel" autoComplete="tel" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
+            {phoneError ? <FieldError>{phoneError}</FieldError> : <FieldDescription>{t("auth.profile.newPhoneHint")}</FieldDescription>}
+          </Field>
+          <Field>
+            <FieldLabel>{t("auth.profile.currentPassword")}</FieldLabel>
+            <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            {passwordError ? <FieldError>{passwordError}</FieldError> : <FieldDescription>{t("auth.profile.currentPasswordHint")}</FieldDescription>}
+          </Field>
+          <InlineError message={error} />
+          <div className="flex flex-col gap-2 md:flex-row">
+            <Button type="submit" disabled={busy} className="w-full md:w-auto">
+              {busy ? t("auth.profile.sendingCode") : t("auth.profile.sendCode")}
+            </Button>
+            <Button type="button" variant="ghost" className="w-full md:w-auto" onClick={reset}>
+              {t("auth.profile.cancel")}
+            </Button>
+          </div>
+        </form>
+      )}
+      {step === "code" && (
+        <form onSubmit={confirm} noValidate className="flex flex-col gap-4">
+          <p className="text-base">{t("auth.profile.codeSent", { target: masked })}</p>
+          <Field>
+            <FieldLabel>{t("auth.profile.code")}</FieldLabel>
+            <Input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={7}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^\d\s]/g, ""))}
+              className="text-xl font-bold tracking-[0.3em] tabular-nums"
+            />
+            {codeError && <FieldError>{codeError}</FieldError>}
+          </Field>
+          <InlineError message={error} />
+          <div className="flex flex-col gap-2 md:flex-row">
+            <Button type="submit" disabled={busy} className="w-full md:w-auto">
+              {busy ? t("auth.profile.confirming") : t("auth.profile.confirmPhone")}
+            </Button>
+            <Button type="button" variant="ghost" className="w-full md:w-auto" onClick={reset}>
+              {t("auth.profile.cancel")}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Section>
+  );
+}
+
+function PayoutSection({
+  current,
+  loginPhone,
+  onSaved,
+  saveError,
+}: {
+  current: string | null;
+  loginPhone: string;
+  onSaved: (n: string) => void;
+  saveError: (e: unknown) => string;
+}) {
+  const t = useT();
+  const [value, setValue] = useState(current ? localPhone(current) : "");
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const normalized = toKenyanMobile(value);
+  const invalid = tried && !normalized ? t("auth.profile.mpesaInvalid") : null;
+  const unchanged = !!current && normalized === toKenyanMobile(current);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    setError(null);
+    if (!normalized) return;
+    setBusy(true);
+    try {
+      await updateMyProfile({ mpesaNumber: normalized });
+      onSaved(normalized);
+      showSuccess(t("auth.profile.payoutSaved", { phone: localPhone(normalized) }));
+    } catch (err) {
+      setError(saveError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section id="profile-payout" title={t("auth.profile.payoutTitle")} description={t("auth.profile.payoutBody")}>
+      {!current && <p className="rounded-lg bg-warning-tint p-3 text-base font-semibold text-warning-ink">{t("auth.profile.payoutMissing")}</p>}
+      <form onSubmit={save} noValidate className="flex flex-col gap-4">
+        <Field>
+          <FieldLabel>{t("auth.profile.mpesaNumber")}</FieldLabel>
+          <Input type="tel" inputMode="tel" value={value} onChange={(e) => setValue(e.target.value)} className="text-lg font-semibold tabular-nums" />
+          {invalid && <FieldError>{invalid}</FieldError>}
+        </Field>
+        {loginPhone && toKenyanMobile(loginPhone) && normalized !== toKenyanMobile(loginPhone) && (
+          <Button type="button" variant="outline" className="w-full md:w-auto md:self-start" onClick={() => setValue(localPhone(loginPhone))}>
+            {t("auth.profile.useLoginPhone", { phone: localPhone(loginPhone) })}
+          </Button>
+        )}
+        <InlineError message={error} />
+        <Button type="submit" disabled={busy || unchanged} className="w-full md:w-auto md:self-start">
+          {busy ? t("common.states.saving") : t("auth.profile.savePayout")}
+        </Button>
+      </form>
+    </Section>
+  );
+}
+
+export default ProfileSettingsPage;

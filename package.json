@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/landing/build-landing.mjs && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:landing-css": "npx --yes tailwindcss@3.4.17 -c scripts/landing/tailwind.config.cjs -i scripts/landing/input.css -o public/landing-page.css --minify",
+    "build:landing": "node scripts/landing/build-landing.mjs",
     "i18n:review": "node scripts/kiswahili-review.mjs"
   },
   "dependencies": {

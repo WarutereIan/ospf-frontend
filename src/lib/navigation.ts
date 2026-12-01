@@ -24,7 +24,6 @@ import {
   IconRoute,
   IconSeeding,
   IconShoppingCart,
-  IconStar,
   IconSun,
   IconTruck,
   IconTruckDelivery,
@@ -58,10 +57,8 @@ export const PATHS = {
   buyerBuy: "/dashboard/buyer/marketplace",
   buyerOrders: "/dashboard/buyer/orders",
   buyerTrack: "/dashboard/buyer/deliveries",
-  buyerCollection: "/dashboard/buyer/collection",
   buyerRequests: "/dashboard/buyer/sourcing-requests",
-  buyerRatings: "/dashboard/buyer/ratings",
-  buyerInsights: "/dashboard/buyer",
+  buyerPayments: "/dashboard/buyer/payments",
 
   aggToday: "/dashboard/aggregation/today",
   aggOverview: "/dashboard/aggregation",
@@ -179,19 +176,11 @@ const leadFarmerNav: RoleNavigation = {
 // ---- Buyer ----
 const buyerBottom: NavItem[] = [
   item("buy", "common.nav.buy", PATHS.buyerBuy, IconBuildingStore, { match: ["/marketplace"] }),
-  item("orders", "common.nav.orders", PATHS.buyerOrders, IconClipboardList, { match: ["/dashboard/buyer/rate"] }),
+  item("orders", "common.nav.orders", PATHS.buyerOrders, IconClipboardList),
   item("track", "common.nav.track", PATHS.buyerTrack, IconTruckDelivery),
-  item("requests", "common.nav.requests", PATHS.buyerRequests, IconFileText, {
-    match: ["/dashboard/buyer/recurring-orders", "/dashboard/buyer/rfqs", "/dashboard/buyer/negotiations"],
-  }),
+  item("requests", "common.nav.requests", PATHS.buyerRequests, IconFileText),
 ];
-const buyerMore: NavItem[] = [
-  item("payments", "common.nav.payments", PATHS.payments, IconCash),
-  item("collection", "common.nav.collection", PATHS.buyerCollection, IconPackage),
-  item("ratings", "common.nav.ratings", PATHS.buyerRatings, IconStar),
-  item("insights", "common.nav.insights", PATHS.buyerInsights, IconChartBar, { exact: true }),
-  profileItem,
-];
+const buyerMore: NavItem[] = [item("payments", "common.nav.payments", PATHS.buyerPayments, IconCash), profileItem];
 const buyerNav: RoleNavigation = {
   bottom: buyerBottom,
   more: buyerMore,
