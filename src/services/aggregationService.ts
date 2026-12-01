@@ -632,7 +632,8 @@ export async function createQualityCheck(check: Partial<QualityCheck>): Promise<
 export async function getWastageEntries(filters?: WastageFilters): Promise<WastageEntry[]> {
   const params: Record<string, any> = {};
   if (filters?.centerId) params.centerId = filters.centerId;
-  if (filters?.category) params.category = filters.category;
+  // Backend WastageCategory enum is upper-case (SPOILAGE, ...)
+  if (filters?.category) params.category = String(filters.category).toUpperCase();
   if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
   if (filters?.dateTo) params.dateTo = filters.dateTo;
 
