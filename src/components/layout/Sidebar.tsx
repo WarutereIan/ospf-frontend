@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 import { activeNavKey, type NavItem } from "@/lib/navigation";
 import { BrandMark } from "./BrandMark";
+import { NavBadge } from "./NavBadge";
 
 /** Vertical list of nav links (real hrefs, aria-current on the active item). */
 export function SidebarNav({ items, onNavigate, className }: { items: NavItem[]; onNavigate?: () => void; className?: string }) {
@@ -27,7 +28,11 @@ export function SidebarNav({ items, onNavigate, className }: { items: NavItem[];
                 )}
               >
                 <Icon aria-hidden="true" className={cn("size-5 shrink-0", !isActive && "text-primary")} />
-                <span className="min-w-0">{t(item.labelKey)}</span>
+                <span className="min-w-0 flex-1">
+                  {t(item.labelKey)}
+                  <NavBadge badgeKey={item.badgeKey} labelKey={item.badgeLabelKey} srOnly />
+                </span>
+                <NavBadge badgeKey={item.badgeKey} />
               </Link>
             </li>
           );

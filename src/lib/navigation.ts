@@ -48,12 +48,11 @@ export const PATHS = {
   farmerHome: "/dashboard/farmer/home",
   farmerOrders: "/dashboard/farmer/orders",
   farmerSell: "/dashboard/farmer/sell",
+  farmerSellNew: "/dashboard/farmer/sell/new",
   farmerPickups: "/dashboard/farmer/pickup-schedules",
   farmerAdvice: "/dashboard/farmer/advice",
-  farmerMarketInfo: "/dashboard/farmer/analytics",
-  farmerBuyerRequests: "/farmer/marketplace",
-  farmerProduce: "/dashboard/produce",
-  farmerInputs: "/marketplace/inputs",
+  farmerPayments: "/dashboard/farmer/payments",
+  farmerInputs: "/dashboard/farmer/inputs",
   leadApprovals: "/dashboard/lead-farmer",
 
   buyerBuy: "/dashboard/buyer/marketplace",
@@ -102,6 +101,10 @@ export interface NavItem {
   match?: string[];
   /** Active only on exactly `path` (for overview pages that prefix others). */
   exact?: boolean;
+  /** Count badge published with `setNavBadge(badgeKey, n)` (src/lib/nav-badges.ts). */
+  badgeKey?: string;
+  /** Plural message ({count}) read by screen readers for the badge. */
+  badgeLabelKey?: TranslationKey;
 }
 
 export interface RoleNavigation {
@@ -146,15 +149,12 @@ const farmerHome = item("home", "common.nav.home", PATHS.farmerHome, IconHome);
 const farmerOrders = item("orders", "common.nav.orders", PATHS.farmerOrders, IconClipboardList, {
   match: ["/dashboard/orders"],
 });
-const farmerSell = item("sell", "common.nav.sell", PATHS.farmerSell, IconPlant2, {
-  match: [PATHS.farmerBuyerRequests, PATHS.farmerProduce, "/dashboard/farmer/rfqs", "/dashboard/farmer/negotiations"],
-});
+const farmerSell = item("sell", "common.nav.sell", PATHS.farmerSell, IconPlant2);
 const farmerPickups = item("pickups", "common.nav.pickups", PATHS.farmerPickups, IconTruck);
 const farmerMore: NavItem[] = [
-  item("payments", "common.nav.payments", PATHS.payments, IconCash),
+  item("payments", "common.nav.payments", PATHS.farmerPayments, IconCash),
   item("inputs", "common.nav.buyInputs", PATHS.farmerInputs, IconSeeding),
   item("advice", "common.nav.advice", PATHS.farmerAdvice, IconBulb),
-  item("market", "common.nav.marketInfo", PATHS.farmerMarketInfo, IconChartBar),
   profileItem,
 ];
 
@@ -165,7 +165,10 @@ const farmerNav: RoleNavigation = {
   home: PATHS.farmerHome,
 };
 
-const leadApprovals = item("approvals", "common.nav.approvals", PATHS.leadApprovals, IconClipboardCheck);
+const leadApprovals = item("approvals", "common.nav.approvals", PATHS.leadApprovals, IconClipboardCheck, {
+  badgeKey: "leadApprovals",
+  badgeLabelKey: "farmer.approvals.badge",
+});
 const leadFarmerNav: RoleNavigation = {
   bottom: [farmerHome, farmerOrders, farmerSell, leadApprovals],
   more: [farmerPickups, ...farmerMore],

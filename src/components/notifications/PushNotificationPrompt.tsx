@@ -17,6 +17,15 @@ const PROMPT_DISMISSED_KEY = 'push_notification_prompt_dismissed';
 
 export function PushNotificationPrompt() {
   const { user } = useAuth();
+  // Farmers get a small card on Home after their first action instead
+  // (src/components/farmer/FarmerPushCard.tsx), never an overlay — and no
+  // push-subscription requests on every page.
+  if (!user || user.role === 'farmer' || user.role === 'lead_farmer') return null;
+  return <PushNotificationPromptCard />;
+}
+
+function PushNotificationPromptCard() {
+  const { user } = useAuth();
   const {
     isSupported,
     permission,

@@ -6,6 +6,7 @@ import { useT } from "@/i18n";
 import { Sheet } from "@/components/ui/sheet";
 import { PATHS, activeNavKey, type NavItem } from "@/lib/navigation";
 import { MoreMenu } from "./MoreMenu";
+import { NavBadge } from "./NavBadge";
 
 const cellClass =
   "flex h-full min-h-14 w-full flex-col items-center justify-center gap-0.5 px-0.5 pt-1.5 pb-1 text-center text-sm leading-tight font-semibold tracking-tight";
@@ -58,10 +59,14 @@ export function BottomNav({ items, moreItems }: { items: NavItem[]; moreItems: N
                   aria-current={isActive ? "page" : undefined}
                   className={cn(cellClass, isActive ? "text-primary" : "text-muted-foreground hover:text-foreground")}
                 >
-                  <span className={cn("flex h-8 w-14 items-center justify-center rounded-full", isActive && "bg-brand-orange-tint")}>
+                  <span className={cn("relative flex h-8 w-14 items-center justify-center rounded-full", isActive && "bg-brand-orange-tint")}>
                     <Icon aria-hidden="true" className="size-6" stroke={isActive ? 2.25 : 1.75} />
+                    <NavBadge badgeKey={item.badgeKey} className="absolute -top-1 right-0" />
                   </span>
-                  <span className="max-w-full">{t(item.labelKey)}</span>
+                  <span className="max-w-full">
+                    {t(item.labelKey)}
+                    <NavBadge badgeKey={item.badgeKey} labelKey={item.badgeLabelKey} srOnly />
+                  </span>
                 </Link>
               </li>
             );

@@ -8,7 +8,7 @@ import type { UserRole } from "@/contexts/AuthContext";
 import { loaders, type PageName } from "./loaders";
 
 const CORE_PAGES: Partial<Record<UserRole, PageName[]>> = {
-  farmer: ["FarmerHome", "FarmerOrders", "FarmerOrderDetails", "FarmerSell", "PickupManagement"],
+  farmer: ["FarmerHome", "FarmerOrders", "FarmerOrderDetails", "FarmerSell", "FarmerPickups"],
   lead_farmer: ["FarmerHome", "FarmerOrders", "FarmerOrderDetails", "FarmerSell", "PendingApprovalPage"],
   buyer: ["MarketplacePage", "BuyerOrders", "BuyerOrderDetails", "SourcingRequests"],
   aggregation_manager: ["AggregationToday", "StockInForm", "OrderProcessing", "InventoryManagement"],

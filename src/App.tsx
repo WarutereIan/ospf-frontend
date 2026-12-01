@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { type ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ProfileProvider } from "@/contexts/ProfileContext";
@@ -38,7 +38,6 @@ import {
   BuyerDemandMatching,
   BuyerOrderDetails,
   BuyerOrders,
-  BuyerRequests,
   CapacityManagement,
   Centers,
   ChangePasswordPage,
@@ -48,18 +47,20 @@ import {
   CompletedDeliveries,
   DashboardPage,
   FarmerAdvice,
-  FarmerAnalytics,
   FarmerGroups,
   FarmerHome,
+  FarmerInputs,
   FarmerOrderDetails,
   FarmerOrders,
+  FarmerPayments,
+  FarmerPickups,
   FarmerSell,
+  SellProduce,
   Farmers,
   FarmersCRM,
   InputCustomerDetails,
   InputCustomers,
   InputManagement,
-  InputMarketplace,
   InputOrders,
   InputProviderDashboard,
   InventoryManagement,
@@ -74,15 +75,12 @@ import {
   OrderProcessing,
   PaymentHistory,
   PendingApprovalPage,
-  PickupManagement,
   PickupScheduleDetails,
   PickupScheduleManagement,
-  ProduceManagement,
   ProfileSettingsPage,
   QualityCheck,
   QualityChecksList,
   QualityStandards,
-  RFQList,
   RFQManagement,
   RateFarmerPage,
   Ratings,
@@ -131,6 +129,19 @@ function UserScopedProviders({ children }: { children: ReactNode }) {
   );
 }
 
+/** Farmers have their own payments screen; everyone else keeps the shared one. */
+function PaymentsRoute() {
+  const { role } = useAuth();
+  if (role === "farmer" || role === "lead_farmer") return <Navigate to="/dashboard/farmer/payments" replace />;
+  return <PaymentHistory />;
+}
+
+/** /dashboard/orders/:id (old farmer link) → /dashboard/farmer/orders/:id */
+function LegacyFarmerOrderRedirect() {
+  const { id = "" } = useParams();
+  return <Navigate to={`/dashboard/farmer/orders/${encodeURIComponent(id)}`} replace />;
+}
+
 function LandingPageRedirect() {
   window.location.replace("/landing-page.html");
   return null;
@@ -159,7 +170,7 @@ export function App() {
               {/* Signed-in routes inside the app shell */}
               <Route element={<Layout />}>
             <Route path="/marketplace" element={<MarketplacePage />} />
-            <Route path="/farmer/marketplace" element={<BuyerRequests />} />
+            <Route path="/farmer/marketplace" element={<Navigate to="/dashboard/farmer/sell" replace />} />
             <Route path="/dashboard/buyer/marketplace" element={<MarketplacePage />} />
             {/* General Dashboard - redirects based on role */}
             <Route path="/dashboard" element={<DashboardPage />} />
@@ -167,14 +178,18 @@ export function App() {
             <Route path="/dashboard/notifications" element={<NotificationsPage />} />
             {/* Farmer Routes - More specific routes first */}
             <Route path="/dashboard/farmer/home" element={<FarmerHome />} />
+            <Route path="/dashboard/farmer/sell/new" element={<SellProduce />} />
             <Route path="/dashboard/farmer/sell" element={<FarmerSell />} />
             <Route path="/dashboard/farmer/advice" element={<FarmerAdvice />} />
+            <Route path="/dashboard/farmer/payments" element={<FarmerPayments />} />
+            <Route path="/dashboard/farmer/inputs" element={<FarmerInputs />} />
             <Route path="/dashboard/farmer/orders/:id" element={<FarmerOrderDetails />} />
             <Route path="/dashboard/farmer/orders" element={<FarmerOrders />} />
-            <Route path="/dashboard/farmer/rfqs" element={<RFQList />} />
-            <Route path="/dashboard/farmer/negotiations" element={<NegotiationList />} />
-            <Route path="/dashboard/farmer/pickup-schedules" element={<PickupManagement />} />
-            <Route path="/dashboard/farmer/analytics" element={<FarmerAnalytics />} />
+            <Route path="/dashboard/farmer/pickup-schedules" element={<FarmerPickups />} />
+            {/* Old farmer paths (RFQs, negotiations, analytics) now live under Sell */}
+            <Route path="/dashboard/farmer/rfqs" element={<Navigate to="/dashboard/farmer/sell" replace />} />
+            <Route path="/dashboard/farmer/negotiations" element={<Navigate to="/dashboard/farmer/sell" replace />} />
+            <Route path="/dashboard/farmer/analytics" element={<Navigate to="/dashboard/farmer/sell" replace />} />
             <Route path="/dashboard/farmer" element={<Navigate to="/dashboard/farmer/home" replace />} />
             {/* Buyer Routes - More specific routes first */}
             <Route path="/dashboard/buyer/rfqs" element={<RFQManagement />} />
@@ -192,11 +207,11 @@ export function App() {
             <Route path="/dashboard/aggregation" element={<AggregationManagerDashboard />} />
             <Route path="/dashboard/input-provider" element={<InputProviderDashboard />} />
             <Route path="/dashboard/transport-provider" element={<TransportProviderDashboard />} />
-            {/* Farmer Routes */}
-            <Route path="/dashboard/produce" element={<ProduceManagement />} />
-            <Route path="/dashboard/produce/new" element={<ProduceManagement />} />
-            <Route path="/dashboard/orders" element={<FarmerOrders />} />
-            <Route path="/dashboard/orders/:id" element={<FarmerOrders />} />
+            {/* Older farmer paths */}
+            <Route path="/dashboard/produce" element={<Navigate to="/dashboard/farmer/sell" replace />} />
+            <Route path="/dashboard/produce/new" element={<Navigate to="/dashboard/farmer/sell/new" replace />} />
+            <Route path="/dashboard/orders" element={<Navigate to="/dashboard/farmer/orders" replace />} />
+            <Route path="/dashboard/orders/:id" element={<LegacyFarmerOrderRedirect />} />
             {/* Aggregation Manager Routes */}
             <Route path="/dashboard/aggregation/today" element={<AggregationToday />} />
             <Route path="/dashboard/aggregation/stock-in" element={<StockInForm />} />
@@ -238,15 +253,15 @@ export function App() {
             <Route path="/dashboard/buyer/recurring-orders" element={<SourcingRequests />} />
             <Route path="/dashboard/buyer/sourcing-requests" element={<SourcingRequests />} />
             {/* Payment Routes */}
-            <Route path="/dashboard/payments" element={<PaymentHistory />} />
+            <Route path="/dashboard/payments" element={<PaymentsRoute />} />
             {/* Input Provider Routes */}
             <Route path="/dashboard/inputs" element={<InputManagement />} />
             <Route path="/dashboard/input-inventory" element={<InputManagement />} />
             <Route path="/dashboard/input-orders" element={<InputOrders />} />
             <Route path="/dashboard/customers" element={<InputCustomers />} />
             <Route path="/dashboard/customers/:id" element={<InputCustomerDetails />} />
-            {/* Input Marketplace for Farmers */}
-            <Route path="/marketplace/inputs" element={<InputMarketplace />} />
+            {/* Input marketplace for farmers (old path) */}
+            <Route path="/marketplace/inputs" element={<Navigate to="/dashboard/farmer/inputs" replace />} />
             {/* Transport Provider Routes */}
             <Route path="/dashboard/transport-provider/jobs" element={<TransporterJobs />} />
             <Route path="/dashboard/transport-provider/pickup-schedules/:id" element={<PickupScheduleDetails />} />

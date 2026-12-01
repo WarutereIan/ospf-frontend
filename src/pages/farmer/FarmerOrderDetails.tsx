@@ -1,563 +1,352 @@
-import { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Farmer order detail: the summary first (produce, grade, kg × price = total,
+ * buyer with a call link, place), "what happens next", the buyer's payment claim
+ * (the money moment), the 4-step progress, and the action in a sticky bottom bar.
+ */
+import { useState, type ReactNode } from "react";
+import { useParams } from "react-router-dom";
+import { IconAlertTriangle, IconCheck, IconCircleCheck, IconLoader2, IconPhone } from "@tabler/icons-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  IconArrowLeft,
-  IconCheck,
-  IconX,
-  IconMapPin,
-  IconClipboardCheck,
-  IconStar,
-  IconLoader2,
-} from "@tabler/icons-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatusChip } from "@/components/ui/status-chip";
+import { Money } from "@/components/ui/money";
+import { Sheet } from "@/components/ui/sheet";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { OrderTimeline, type OrderStage } from "@/components/orders/OrderTimeline";
-import { OrderStatusHistory } from "@/components/orders/OrderStatusHistory";
-import { EscrowStatus, type EscrowStatus as EscrowStatusType } from "@/components/payments/EscrowStatus";
-import { FarmerPaymentConfirmationDialog } from "@/components/payments/FarmerPaymentConfirmationDialog";
-import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { usePayment } from "@/contexts/PaymentContext";
-import { showSuccess, showError } from "@/lib/toast";
+import { useFormat, useT, type TranslationKey } from "@/i18n";
+import { PATHS } from "@/lib/navigation";
+import { telHref } from "@/lib/config";
+import { farmerOrderGroup, normalizeStatus } from "@/lib/status";
+import { showError, showSuccess } from "@/lib/toast";
+import { announce } from "@/lib/announce";
+import { isApiError } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
+import { acceptOrder, declineOrder, escrowIdOf, getFarmerOrder, personName, type FarmerOrder } from "@/services/farmerService";
+import { actionError, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import { OrderProgress } from "@/components/farmer/OrderProgress";
+import { PaymentClaimText } from "@/components/farmer/PaymentClaim";
+import { usePaymentClaim } from "@/components/farmer/usePaymentClaim";
 
-export function FarmerOrderDetails() {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const { selectedOrder, fetchOrderById, isLoading, updateOrderStatus, cancelOrder } = useMarketplace();
-  const { payments, fetchPayments } = usePayment();
-  
-  const [paymentConfirmationOpen, setPaymentConfirmationOpen] = useState(false);
-  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
-  const [cancelReason, setCancelReason] = useState("");
+const DECLINE_REASONS = ["noProduce", "price", "time", "otherReason"] as const;
+type DeclineReason = (typeof DECLINE_REASONS)[number];
 
-  // Fetch order details on mount
-  useEffect(() => {
-    if (id) {
-      fetchOrderById(id);
-      fetchPayments({ orderId: id });
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-base">{children}</dd>
+    </div>
+  );
+}
+
+function DeclineSheet({
+  order,
+  open,
+  onOpenChange,
+  onDone,
+}: {
+  order: FarmerOrder;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onDone: () => void;
+}) {
+  const t = useT();
+  const [reason, setReason] = useState<DeclineReason | null>(null);
+  const [more, setMore] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const buyer = personName(order.buyer) || t("farmer.common.someone");
+
+  const submit = async () => {
+    if (!reason) {
+      setError(t("farmer.order.declinePick"));
+      return;
     }
-  }, [id, fetchOrderById, fetchPayments]);
-
-  const order = selectedOrder;
-  const payment = payments.find((p) => p.orderId === id);
-  
-  // Determine if farmer needs to confirm payment
-  // Payment should be "secured" (buyer confirmed) but not yet "confirmed_by_farmer"
-  const needsFarmerConfirmation = payment && 
-    (payment.status?.toLowerCase() === "secured" || payment.status === "SECURED") &&
-    payment.status?.toLowerCase() !== "confirmed_by_farmer" &&
-    payment.status !== "CONFIRMED_BY_FARMER" &&
-    (order?.status === "payment_secured" || order?.status === "order_accepted" || order?.status === "order_placed");
-
-  const canAccept = order?.status === "order_placed";
-
-  const PAID_STATUSES = ["secured", "confirmed_by_farmer", "released"];
-  const TERMINAL_STATUSES = ["completed", "cancelled", "order_rejected", "refunded", "disputed"];
-  const canCancel =
-    order &&
-    !TERMINAL_STATUSES.includes(order.status) &&
-    !PAID_STATUSES.includes(order.paymentStatus?.toLowerCase() ?? "");
-
-  const handleAcceptOrder = async () => {
-    if (!order || !id) return;
-    setIsUpdatingStatus(true);
+    setBusy(true);
     try {
-      await updateOrderStatus(id, "order_accepted");
-      showSuccess("Order Accepted", "The order has been accepted successfully");
-      await fetchOrderById(id);
-    } catch (error) {
-      showError("Failed to Accept Order", error instanceof Error ? error.message : "An error occurred");
+      const words = t(`farmer.order.declineReasons.${reason}`);
+      await declineOrder(order, more.trim() ? `${words}: ${more.trim()}` : words);
+      onOpenChange(false);
+      showSuccess(t("farmer.order.declined"));
+      announce(t("farmer.order.declined"));
+      onDone();
+    } catch (e) {
+      showError(actionError(t, e, "farmer.order.declineFailed"));
     } finally {
-      setIsUpdatingStatus(false);
+      setBusy(false);
     }
   };
-
-  const handleCancelOrder = async () => {
-    if (!order || !id || !cancelReason.trim()) return;
-    setIsUpdatingStatus(true);
-    try {
-      await cancelOrder(id, cancelReason.trim());
-      showSuccess("Order Cancelled", "The order has been cancelled successfully");
-      setCancelDialogOpen(false);
-      setCancelReason("");
-      await fetchOrderById(id);
-    } catch (error) {
-      showError("Failed to Cancel Order", error instanceof Error ? error.message : "An error occurred");
-    } finally {
-      setIsUpdatingStatus(false);
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <div className="h-8 bg-muted animate-pulse rounded w-48" />
-        <div className="h-64 bg-muted animate-pulse rounded-lg" />
-      </div>
-    );
-  }
-
-  if (!order) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <Link to="/dashboard/farmer/orders">
-            <Button variant="ghost" size="sm" className="mb-4">
-              <IconArrowLeft className="mr-2 h-4 w-4" />
-              Back to Orders
-            </Button>
-          </Link>
-          <h1 className="text-2xl sm:text-3xl font-bold">Order Not Found</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            The order you're looking for doesn't exist.
-          </p>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <Link to="/dashboard/farmer/orders">
-          <Button variant="ghost" size="sm" className="mb-4">
-            <IconArrowLeft className="mr-2 h-4 w-4" />
-            Back to Orders
-          </Button>
-        </Link>
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Order Details</h1>
-            <p className="text-sm text-muted-foreground mt-1">Order #{order.id}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {canAccept && (
-              <Button
-                onClick={handleAcceptOrder}
-                disabled={isUpdatingStatus}
-                className="bg-green-600 hover:bg-green-700"
-              >
-                {isUpdatingStatus ? (
-                  <>
-                    <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Accepting...
-                  </>
-                ) : (
-                  <>
-                    <IconCheck className="mr-2 h-4 w-4" />
-                    Accept Order
-                  </>
-                )}
-              </Button>
-            )}
-            {canCancel && (
-              <Button
-                onClick={() => setCancelDialogOpen(true)}
-                disabled={isUpdatingStatus}
-                variant="destructive"
-              >
-                <IconX className="mr-2 h-4 w-4" />
-                Cancel Order
-              </Button>
-            )}
-            {needsFarmerConfirmation && (
-              <Button
-                onClick={() => setPaymentConfirmationOpen(true)}
-                className="bg-green-600 hover:bg-green-700"
-              >
-                <IconClipboardCheck className="mr-2 h-4 w-4" />
-                Confirm Payment Received
-              </Button>
-            )}
-            <Badge
-              variant="outline"
-              className={
-                order.status === "completed" || order.status === "delivered"
-                  ? "bg-green-100 text-green-800"
-                  : order.status === "quality_rejected" || order.status === "rejected" || order.status === "cancelled"
-                  ? "bg-red-100 text-red-800"
-                  : "bg-blue-100 text-blue-800"
-              }
+    <Sheet open={open} onOpenChange={(o) => !busy && onOpenChange(o)} title={t("farmer.order.declineTitle")}>
+      <div className="flex flex-col gap-4 p-4">
+        <p className="text-base">{t("farmer.order.declineBody", { name: buyer })}</p>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-base font-semibold">{t("farmer.order.declineReasonLabel")}</legend>
+          {DECLINE_REASONS.map((r) => (
+            <label
+              key={r}
+              className={cn(
+                "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 text-base",
+                reason === r ? "border-primary bg-brand-orange-tint" : "border-input/60 bg-card",
+              )}
             >
-              {order.status.replace(/_/g, " ")}
-            </Badge>
-          </div>
-        </div>
+              <input
+                type="radio"
+                name="decline-reason"
+                value={r}
+                checked={reason === r}
+                onChange={() => {
+                  setReason(r);
+                  setError(null);
+                }}
+                className="size-5 accent-[var(--primary)]"
+              />
+              {t(`farmer.order.declineReasons.${r}`)}
+            </label>
+          ))}
+          {error && (
+            <p role="alert" className="text-sm font-semibold text-destructive">
+              {error}
+            </p>
+          )}
+        </fieldset>
+        <Field>
+          <FieldLabel>{t("farmer.order.declineOtherLabel")}</FieldLabel>
+          <Textarea value={more} onChange={(e) => setMore(e.target.value)} rows={2} maxLength={500} />
+        </Field>
+        <Button variant="destructive" size="lg" className="w-full" onClick={submit} disabled={busy}>
+          {busy && <IconLoader2 aria-hidden="true" className="animate-spin" />}
+          {t("farmer.order.declineConfirm")}
+        </Button>
+        <Button variant="outline" className="w-full" onClick={() => onOpenChange(false)} disabled={busy}>
+          {t("farmer.order.declineKeep")}
+        </Button>
       </div>
+    </Sheet>
+  );
+}
 
-      {/* Order Timeline */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Order Progress</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <OrderTimeline
-            currentStage={order.status as OrderStage}
-            fulfillmentType={order.fulfillmentType}
-            stages={[
-              {
-                stage: "order_placed",
-                timestamp: order.createdAt,
-                completed: true,
-              },
-              {
-                stage: "order_accepted",
-                timestamp: order.status !== "order_placed" ? new Date(Date.now() - 15 * 60 * 1000).toISOString() : undefined,
-                completed: order.status !== "order_placed",
-              },
-              {
-                stage: "payment_secured",
-                timestamp: payment?.confirmedAt || (["payment_secured", "ready_to_process", "processing", "ready_for_collection", "collected", "in_transit", "at_aggregation", "quality_approved", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? new Date(Date.now() - 12 * 60 * 1000).toISOString()
-                  : undefined),
-                completed: payment && (payment.status?.toLowerCase() === "secured" || payment.status === "SECURED" || payment.status?.toLowerCase() === "confirmed_by_farmer" || payment.status === "CONFIRMED_BY_FARMER") || ["payment_secured", "ready_to_process", "processing", "ready_for_collection", "collected", "in_transit", "at_aggregation", "quality_approved", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "payment_confirmed_by_farmer",
-                timestamp: payment?.farmerConfirmedAt || (payment && (
-                  payment.status?.toLowerCase() === "confirmed_by_farmer" || 
-                  payment.status === "CONFIRMED_BY_FARMER" ||
-                  payment.farmerConfirmedBy !== undefined
-                )
-                  ? (payment.confirmedAt || new Date().toISOString())
-                  : undefined),
-                completed: payment && (
-                  payment.status?.toLowerCase() === "confirmed_by_farmer" || 
-                  payment.status === "CONFIRMED_BY_FARMER" ||
-                  payment.farmerConfirmedAt !== undefined ||
-                  payment.farmerConfirmedBy !== undefined
-                ) || ["ready_to_process", "processing", "ready_for_collection", "released", "collected", "in_transit", "at_aggregation", "quality_approved", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "ready_to_process",
-                timestamp: ["ready_to_process", "processing", "ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? new Date(Date.now() - 6 * 60 * 1000).toISOString()
-                  : undefined,
-                completed: ["ready_to_process", "processing", "ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "processing",
-                timestamp: ["processing", "ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? new Date(Date.now() - 4 * 60 * 1000).toISOString()
-                  : undefined,
-                completed: ["processing", "ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "ready_for_collection",
-                timestamp: ["ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? new Date(Date.now() - 2 * 60 * 1000).toISOString()
-                  : undefined,
-                completed: ["ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "released",
-                timestamp: ["released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? (order.stockOutRecorded ? new Date(Date.now() - 1.5 * 60 * 1000).toISOString() : undefined)
-                  : undefined,
-                completed: ["released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "collected",
-                timestamp: ["collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? (order.collected ? new Date(Date.now() - 1 * 60 * 1000).toISOString() : undefined)
-                  : undefined,
-                completed: ["collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              // Only include delivery stages if fulfillmentType is request_transport
-              ...(order.fulfillmentType === "request_transport" ? [
-                {
-                  stage: "out_for_delivery" as OrderStage,
-                  timestamp: ["out_for_delivery", "delivered", "completed"].includes(order.status)
-                    ? new Date(Date.now() - 1 * 60 * 1000).toISOString()
-                    : undefined,
-                  completed: ["out_for_delivery", "delivered", "completed"].includes(order.status),
-                },
-              ] : []),
-              {
-                stage: "delivered",
-                timestamp: order.status === "delivered" || order.status === "completed"
-                  ? order.actualDeliveryDate || new Date().toISOString()
-                  : undefined,
-                completed: order.status === "delivered" || order.status === "completed",
-              },
-              {
-                stage: "completed",
-                timestamp: order.status === "completed"
-                  ? order.actualDeliveryDate || new Date().toISOString()
-                  : undefined,
-                completed: order.status === "completed",
-              },
-            ]}
-          />
-        </CardContent>
-      </Card>
+/** Sticky on phones (above the bottom nav), a normal block from md up. */
+function ActionBar({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="sticky z-30 -mx-4 mt-6 flex flex-col gap-2 border-t border-border bg-card px-4 py-3 shadow-[0_-4px_12px_rgba(15,23,42,0.08)] md:static md:mx-0 md:flex-row md:rounded-xl md:border md:shadow-none"
+      style={{ bottom: "var(--shell-bottom-offset, 0px)" }}
+    >
+      {children}
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Buyer Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Buyer Information</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Name</p>
-              <p className="font-medium">{order.buyerName}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Phone</p>
-              <p>{order.buyerPhone}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Delivery To</p>
-              <p className="font-medium">{order.deliveryLocation}</p>
-            </div>
-          </CardContent>
-        </Card>
+function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }) {
+  const t = useT();
+  const f = useFormat();
+  const variety = useVarietyLabel();
+  const [declineOpen, setDeclineOpen] = useState(false);
+  const [accepting, setAccepting] = useState(false);
 
-        {/* Aggregation Center */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Aggregation Center</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Center</p>
-              <p className="font-medium">{order.aggregationCenter}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Location</p>
-              <p className="flex items-center gap-1">
-                <IconMapPin className="h-4 w-4" />
-                {order.centerLocation}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+  const group = farmerOrderGroup(order.status);
+  const raw = normalizeStatus(order.status);
+  const pay = String(order.payment?.status ?? order.paymentStatus ?? "").toUpperCase();
+  const buyer = personName(order.buyer);
+  const phone = order.buyer?.phone ?? null;
+  const grade = order.listing?.qualityGrade;
+  const claimPending = group === "PAYMENT_SECURED" && pay === "SECURED" && !!order.payment;
+  const paidConfirmed = ["CONFIRMED_BY_FARMER", "RELEASED"].includes(pay);
+  const canDecline = raw === "ORDER_PLACED" || (raw === "ORDER_ACCEPTED" && ["", "PENDING"].includes(pay));
 
-      {/* Order Details */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Order Details</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Variety</p>
-              <p className="font-medium">{order.variety}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Quality Grade</p>
-              <Badge variant="outline">Grade {order.qualityGrade}</Badge>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Quantity</p>
-              <p className="font-medium">{order.quantity} kg</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Price per kg</p>
-              <p className="font-medium">KES {order.pricePerKg}</p>
-            </div>
+  const claim = usePaymentClaim(
+    {
+      orderId: order.id,
+      buyerName: buyer,
+      amount: order.payment?.amount ?? order.totalAmount,
+      method: order.payment?.method,
+      code: order.payment?.transactionReference,
+    },
+    async () => escrowIdOf(order) ?? escrowIdOf(await getFarmerOrder(order.id)),
+    reload,
+  );
+
+  const accept = async () => {
+    setAccepting(true);
+    try {
+      await acceptOrder(order.id);
+      showSuccess(t("farmer.order.accepted"));
+      announce(t("farmer.order.accepted"));
+      markFarmerActionDone();
+      reload();
+    } catch (e) {
+      showError(actionError(t, e, "farmer.order.acceptFailed"));
+    } finally {
+      setAccepting(false);
+    }
+  };
+
+  const nextKey = `farmer.order.next.${group}` as TranslationKey;
+  const place =
+    order.fulfillmentType === "request_transport" && order.deliveryAddress
+      ? t("farmer.order.placeDelivery", { place: order.deliveryAddress })
+      : order.listing?.location
+        ? t("farmer.order.placeFarm", { place: order.listing.location })
+        : t("farmer.order.placeCentre");
+
+  return (
+    <>
+      <div className="flex flex-col gap-4">
+        {/* Summary first */}
+        <section aria-labelledby="order-summary" className="rounded-xl border border-border bg-card p-4">
+          <h2 id="order-summary" className="sr-only">
+            {t("farmer.order.summary")}
+          </h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-muted-foreground tabular-nums">{order.orderNumber}</span>
+            <StatusChip kind="farmerOrder" status={order.status} />
           </div>
-          <div className="border-t pt-4">
-            <div className="flex justify-between items-center">
-              <p className="text-sm font-semibold">Total Amount</p>
-              <p className="text-2xl font-bold">KES {order.totalAmount.toLocaleString()}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          <p className="text-xl font-bold">
+            {variety(order.variety)}
+            {grade && <span className="font-semibold text-muted-foreground"> · {t("farmer.common.grade", { grade })}</span>}
+          </p>
+          <p className="mt-1 text-lg tabular-nums">
+            {t("farmer.common.kgTimesPrice", { kg: f.kg(order.quantity), price: f.pricePerKg(order.pricePerKg) })}
+          </p>
+          <p className="mt-2 flex items-baseline justify-between gap-2 border-t border-border pt-3">
+            <span className="text-base font-semibold">{t("farmer.order.total")}</span>
+            <Money amount={order.totalAmount} size="xl" />
+          </p>
+          <dl className="mt-3 divide-y divide-border border-t border-border pt-3">
+            <Row label={t("farmer.order.buyerLabel")}>
+              <span className="font-semibold">{buyer || t("farmer.common.buyer")}</span>
+              {phone ? (
+                <Button variant="outline" className="mt-2 w-full sm:w-auto" nativeButton={false} render={<a href={telHref(phone)} />}>
+                  <IconPhone aria-hidden="true" />
+                  {t("farmer.common.callPerson", { name: buyer ? buyer.split(" ")[0] : phone })}
+                </Button>
+              ) : null}
+            </Row>
+            <Row label={t("farmer.order.placeLabel")}>{place}</Row>
+            <Row label={t("farmer.order.placedLabel")}>{f.date(order.placedAt ?? order.createdAt)}</Row>
+          </dl>
+        </section>
 
-      {/* Quality Assessment */}
-      {order.qualityScore && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Quality Assessment</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <div className="flex items-center gap-2 mb-2">
-                <IconStar className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                <span className="text-2xl font-bold">{order.qualityScore}%</span>
-                <Badge
-                  variant="outline"
-                  className={
-                    order.status === "quality_approved"
-                      ? "bg-green-100 text-green-800"
-                      : "bg-red-100 text-red-800"
-                  }
-                >
-                  {order.status === "quality_approved" ? "Approved" : "Rejected"}
-                </Badge>
-              </div>
-              {order.qualityFeedback && (
-                <p className="text-sm text-muted-foreground italic">
-                  "{order.qualityFeedback}"
+        {claimPending && (
+          <div className="rounded-xl border-2 border-warning bg-card p-4">
+            <PaymentClaimText
+              info={{
+                orderId: order.id,
+                buyerName: buyer,
+                amount: order.payment!.amount,
+                method: order.payment!.method,
+                code: order.payment!.transactionReference,
+              }}
+            />
+          </div>
+        )}
+
+        {/* What happens next */}
+        <section aria-labelledby="order-next" className="rounded-xl border border-border bg-muted/60 p-4">
+          <h2 id="order-next" className="text-base font-semibold">
+            {t("farmer.order.nextTitle")}
+          </h2>
+          <p className="mt-1 text-base">{t.has(nextKey) ? t(nextKey) : ""}</p>
+          {order.cancellationReason && ["CANCELLED", "REJECTED"].includes(group) && (
+            <p className="mt-1 text-base text-muted-foreground">{t("farmer.order.cancelledReason", { reason: order.cancellationReason })}</p>
+          )}
+        </section>
+
+        {paidConfirmed && order.payment && (
+          <div className="flex items-start gap-3 rounded-xl bg-success-tint p-4">
+            <IconCircleCheck aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-success" />
+            <div>
+              <p className="text-base font-semibold text-success-ink">{t("farmer.order.paidDone", { amount: f.money(order.payment.amount) })}</p>
+              {order.payment.transactionReference && (
+                <p className="text-base">
+                  {t("farmer.common.mpesaCode")}: <span className="font-semibold tabular-nums">{order.payment.transactionReference}</span>
                 </p>
               )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        )}
+
+        {group === "DISPUTED" && (
+          <div className="flex items-start gap-3 rounded-xl bg-destructive-tint p-4">
+            <IconAlertTriangle aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-destructive" />
+            <p className="text-base font-semibold text-destructive-ink">{t("status.farmerOrder.DISPUTED")}</p>
+          </div>
+        )}
+
+        <section aria-labelledby="order-progress" className="rounded-xl border border-border bg-card p-4">
+          <h2 id="order-progress" className="mb-3 text-base font-semibold">
+            {t("farmer.order.progress")}
+          </h2>
+          {["CANCELLED", "REJECTED", "DISPUTED"].includes(group) ? (
+            <StatusChip kind="farmerOrderShort" status={order.status} />
+          ) : (
+            <OrderProgress status={order.status} history={order.statusHistory} paidAt={order.payment?.farmerConfirmedAt} />
+          )}
+        </section>
+
+        {canDecline && raw === "ORDER_ACCEPTED" && (
+          <Button variant="destructive-outline" className="w-full md:w-auto md:self-start" onClick={() => setDeclineOpen(true)}>
+            {t("farmer.order.decline")}
+          </Button>
+        )}
+      </div>
+
+      {raw === "ORDER_PLACED" && (
+        <ActionBar>
+          <Button size="lg" variant="success" className="w-full md:w-auto" onClick={accept} disabled={accepting}>
+            {accepting ? <IconLoader2 aria-hidden="true" className="animate-spin" /> : <IconCheck aria-hidden="true" />}
+            {t("farmer.order.accept")}
+          </Button>
+          <Button variant="destructive-outline" className="w-full md:w-auto" onClick={() => setDeclineOpen(true)} disabled={accepting}>
+            {t("farmer.order.decline")}
+          </Button>
+        </ActionBar>
       )}
 
-      {/* Payment Status */}
-      {payment && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Payment Status</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EscrowStatus
-              status={(payment.status || '').toLowerCase() as EscrowStatusType}
-              amount={payment.amount || order.totalAmount}
-              orderId={order.id}
-              createdAt={payment.confirmedAt}
-              releasedAt={payment.releasedAt}
-            />
-          </CardContent>
-        </Card>
+      {claimPending && (
+        <ActionBar>
+          <Button size="lg" variant="success" className="w-full md:w-auto" onClick={claim.openConfirm}>
+            <IconCheck aria-hidden="true" />
+            {t("farmer.payment.yesReceived", { amount: claim.amountText })}
+          </Button>
+          <Button variant="outline" className="w-full md:w-auto" onClick={claim.openNotReceived}>
+            {t("farmer.payment.notReceived")}
+          </Button>
+        </ActionBar>
       )}
 
-      {/* Status History */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Status History</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <OrderStatusHistory
-            orderId={order.id}
-            currentStatus={order.status as any}
-            history={[
-              {
-                id: "1",
-                status: "order_placed" as any,
-                timestamp: order.createdAt,
-                changedBy: { id: order.buyerId, name: order.buyerName, role: "buyer" as const },
-              },
-              ...(order.status !== "order_placed"
-                ? [
-                    {
-                      id: "2",
-                      status: "order_accepted" as any,
-                      timestamp: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-                      changedBy: { id: "F001", name: "Farmer", role: "farmer" as const },
-                    },
-                  ]
-                : []),
-              ...(payment && payment.confirmedAt
-                ? [
-                    {
-                      id: "3",
-                      status: "payment_secured" as any,
-                      timestamp: payment.confirmedAt,
-                      changedBy: { id: order.buyerId, name: order.buyerName, role: "buyer" as const },
-                      notes: "Buyer confirmed payment",
-                      metadata: {
-                        amount: `KES ${(payment.amount || order.totalAmount).toLocaleString()}`,
-                        method: payment.method || "N/A",
-                      },
-                    },
-                  ]
-                : []),
-              ...(payment && (
-                payment.farmerConfirmedAt || 
-                payment.farmerConfirmedBy ||
-                payment.status?.toLowerCase() === "confirmed_by_farmer" ||
-                payment.status === "CONFIRMED_BY_FARMER"
-              )
-                ? [
-                    {
-                      id: "4",
-                      status: "payment_confirmed_by_farmer" as any,
-                      timestamp: payment.farmerConfirmedAt || payment.confirmedAt || new Date().toISOString(),
-                      changedBy: { id: "F001", name: "You", role: "farmer" as const },
-                      notes: payment.farmerConfirmationNotes || "Farmer confirmed payment receipt",
-                    },
-                  ]
-                : []),
-              ...(["at_aggregation", "quality_approved", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                ? [
-                    {
-                      id: "5",
-                      status: "at_aggregation" as any,
-                      timestamp: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
-                      changedBy: { id: "M001", name: "Center Staff", role: "manager" as const },
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </CardContent>
-      </Card>
+      {claim.sheets}
+      <DeclineSheet order={order} open={declineOpen} onOpenChange={setDeclineOpen} onDone={reload} />
+    </>
+  );
+}
 
-      {/* Farmer Payment Confirmation Dialog */}
-      {payment && (
-        <FarmerPaymentConfirmationDialog
-          open={paymentConfirmationOpen}
-          onOpenChange={setPaymentConfirmationOpen}
-          orderId={order.id}
-          orderNumber={order.orderNumber || order.id}
-          paymentAmount={payment.amount || order.totalAmount}
-          paymentMethod={payment.method}
-          transactionReference={payment.transactionReference || undefined}
-          paymentEvidence={payment.paymentEvidence || undefined}
-          onPaymentConfirmed={() => {
-            // Refresh order and payment data
-            if (id) {
-              fetchOrderById(id);
-              fetchPayments({ orderId: id });
-            }
-          }}
-        />
+export function FarmerOrderDetails() {
+  const t = useT();
+  const { id = "" } = useParams<{ id: string }>();
+  const { data, error, loading, reload } = useLoad((signal) => getFarmerOrder(id, signal), [id]);
+  const notFound = isApiError(error) && (error.status === 404 || error.status === 403 || error.status === 400);
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col">
+      <PageHeader
+        title={data?.orderNumber ?? t("farmer.orders.title")}
+        back={{ to: PATHS.farmerOrders, label: t("farmer.order.back") }}
+      />
+      {data ? (
+        <OrderView order={data} reload={reload} />
+      ) : notFound ? (
+        <EmptyState title={t("farmer.order.notFoundTitle")} description={t("farmer.order.notFoundBody")} offlineAware={false} />
+      ) : error ? (
+        <ErrorState error={error} message={t("farmer.common.loadFailed")} onRetry={reload} />
+      ) : (
+        loading && <PageSkeleton />
       )}
-
-      {/* Cancel Order Dialog */}
-      <Dialog open={cancelDialogOpen} onOpenChange={(open) => { setCancelDialogOpen(open); if (!open) setCancelReason(""); }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Cancel Order</DialogTitle>
-            <DialogDescription>
-              Please provide a reason for cancelling order #{order?.orderNumber || order?.id}. This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            placeholder="Why are you cancelling this order?"
-            value={cancelReason}
-            onChange={(e) => setCancelReason(e.target.value)}
-            rows={3}
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCancelDialogOpen(false)} disabled={isUpdatingStatus}>
-              Go back
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleCancelOrder}
-              disabled={isUpdatingStatus || !cancelReason.trim()}
-            >
-              {isUpdatingStatus ? (
-                <>
-                  <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Cancelling...
-                </>
-              ) : (
-                "Confirm cancellation"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
