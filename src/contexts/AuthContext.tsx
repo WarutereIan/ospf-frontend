@@ -44,7 +44,7 @@ interface AuthContextType {
   isLoading: boolean;
 
   // Auth Methods
-  login: (identifier: string, password: string) => Promise<{ success: boolean; error?: string; role?: UserRole }>;
+  login: (identifier: string, password: string) => Promise<{ success: boolean; error?: string; role?: UserRole; status?: number }>;
   logout: () => Promise<void>;
   
   // User Methods
@@ -166,14 +166,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setSessionExpiredHandler(null);
   }, []);
 
-  const login = useCallback(async (identifier: string, password: string): Promise<{ success: boolean; error?: string; role?: UserRole }> => {
+  const login = useCallback(async (identifier: string, password: string): Promise<{ success: boolean; error?: string; role?: UserRole; status?: number }> => {
     const result = await apiLogin(identifier, password);
     if (result.success && result.user) {
       setUser(result.user as User);
       setUnverified(false);
       return { success: true, role: result.user.role };
     }
-    return { success: false, error: result.error || "Invalid credentials" };
+    return { success: false, error: result.error || "Invalid credentials", status: result.status };
   }, []);
 
   const logout = useCallback(async () => {
