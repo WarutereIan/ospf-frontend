@@ -10,9 +10,8 @@ function lazyNamed<M, K extends keyof M>(factory: () => Promise<M>, name: K) {
 }
 
 export const RegisterPage = lazyNamed(loaders.RegisterPage, "RegisterPage");
-export const MarketplacePage = lazyNamed(loaders.MarketplacePage, "MarketplacePage");
+export const BuyerMarketplace = lazyNamed(loaders.BuyerMarketplace, "BuyerMarketplace");
 export const DashboardPage = lazyNamed(loaders.DashboardPage, "DashboardPage");
-export const BuyerDashboard = lazyNamed(loaders.BuyerDashboard, "BuyerDashboard");
 export const OfficerDashboard = lazyNamed(loaders.OfficerDashboard, "OfficerDashboard");
 export const StaffDashboard = lazyNamed(loaders.StaffDashboard, "StaffDashboard");
 export const AggregationManagerDashboard = lazyNamed(loaders.AggregationManagerDashboard, "AggregationManagerDashboard");
@@ -42,12 +41,9 @@ export const FarmersCRM = lazyNamed(loaders.FarmersCRM, "FarmersCRM");
 export const PaymentHistory = lazyNamed(loaders.PaymentHistory, "PaymentHistory");
 export const BuyerOrders = lazyNamed(loaders.BuyerOrders, "BuyerOrders");
 export const BuyerOrderDetails = lazyNamed(loaders.BuyerOrderDetails, "BuyerOrderDetails");
-export const RateFarmerPage = lazyNamed(loaders.RateFarmerPage, "RateFarmerPage");
-export const Ratings = lazyNamed(loaders.Ratings, "Ratings");
-export const CollectionReceiving = lazyNamed(loaders.CollectionReceiving, "CollectionReceiving");
-export const LogisticsDeliveries = lazyNamed(loaders.LogisticsDeliveries, "LogisticsDeliveries");
+export const BuyerTrack = lazyNamed(loaders.BuyerTrack, "BuyerTrack");
+export const BuyerPayments = lazyNamed(loaders.BuyerPayments, "BuyerPayments");
 export const SourcingRequests = lazyNamed(loaders.SourcingRequests, "SourcingRequests");
-export const RFQManagement = lazyNamed(loaders.RFQManagement, "RFQManagement");
 export const NegotiationList = lazyNamed(loaders.NegotiationList, "NegotiationList");
 export const RFQList = lazyNamed(loaders.RFQList, "RFQList");
 export const BuyerRequests = lazyNamed(loaders.BuyerRequests, "BuyerRequests");

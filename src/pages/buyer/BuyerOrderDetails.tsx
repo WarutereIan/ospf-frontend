@@ -1,580 +1,386 @@
-import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useParams } from "react-router-dom";
+import { IconPhone } from "@tabler/icons-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  IconArrowLeft,
-  IconMapPin,
-  IconClipboardCheck,
-  IconStar,
-  IconTruck,
-  IconX,
-  IconLoader2,
-  IconClock,
-} from "@tabler/icons-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
-import { OrderTimeline, type OrderStage } from "@/components/orders/OrderTimeline";
-import { EscrowStatus, type EscrowStatus as EscrowStatusType } from "@/components/payments/EscrowStatus";
-import { PaymentConfirmationDialog } from "@/components/payments/PaymentConfirmationDialog";
-import { RateFarmer } from "./RateFarmer";
-import { DeliveryTrackingMap } from "@/components/lazy-heavy";
-import RequestTransport from "@/components/transport/RequestTransport";
-import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { usePayment } from "@/contexts/PaymentContext";
+import { ErrorState } from "@/components/ui/error-state";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { Money } from "@/components/ui/money";
+import { useFormat, useT } from "@/i18n";
+import { telHref } from "@/lib/config";
+import { PATHS } from "@/lib/navigation";
+import { isApiError } from "@/lib/api-client";
+import { normalizeStatus } from "@/lib/status";
+import { showSuccess } from "@/lib/toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { showSuccess, showError } from "@/lib/toast";
+import {
+  collectAndComplete,
+  getCentres,
+  getMyRatingsOf,
+  getOrder,
+  getTransportRequests,
+  personName,
+  receiveAndComplete,
+  type Centre,
+  type Order,
+  type TransportRequest,
+} from "@/services/buyerService";
+import { buyerStage, displayPhone, firstName, isDelivery, unbreakable, type BuyerStage } from "./shared/stage";
+import { Fact, StageChip, StepProgress, errorText, useBuyerLabels } from "./shared/ui";
+import { PaySheet } from "./shared/PaySheet";
+import { CancelSheet, RateSheet } from "./shared/OrderSheets";
 
+/** Statuses from which the buyer may say "I received it" (lifecycle: buyer → DELIVERED / COMPLETED). */
+function canReceive(order: Order): boolean {
+  const s = normalizeStatus(order.status);
+  return isDelivery(order) && (s === "DELIVERED" || s === "OUT_FOR_DELIVERY" || (s === "IN_TRANSIT" && !!order.stockOutRecorded));
+}
+
+/**
+ * Buyer order detail: real history only, pay only after the farmer accepted,
+ * "Ready at <centre> — bring ORD-…" only once released, one-step completion
+ * with an optional rating afterwards. Primary action sticks above the bottom
+ * navigation on phones.
+ */
 export function BuyerOrderDetails() {
-  const { id } = useParams<{ id: string }>();
-  const { selectedOrder, fetchOrderById, isLoading, cancelOrder } = useMarketplace();
-  const { payments, fetchPayments } = usePayment();
+  const { id = "" } = useParams();
+  const t = useT();
+  const f = useFormat();
+  const labels = useBuyerLabels();
   const { user } = useAuth();
-  
-  const [ratingDialogOpen, setRatingDialogOpen] = useState(false);
-  const [paymentConfirmationOpen, setPaymentConfirmationOpen] = useState(false);
-  const [requestTransportOpen, setRequestTransportOpen] = useState(false);
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
-  const [cancelReason, setCancelReason] = useState("");
-  const [isCancelling, setIsCancelling] = useState(false);
+  const [order, setOrder] = useState<Order | null>(null);
+  const [error, setError] = useState<unknown>(undefined);
+  const [centre, setCentre] = useState<Centre | null>(null);
+  const [myRating, setMyRating] = useState<number | null | undefined>(undefined);
+  const [sheet, setSheet] = useState<"pay" | "cancel" | "rate" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  // Fetch order details on mount
+  const load = useCallback(() => {
+    setError(undefined);
+    getOrder(id).then(setOrder, (e) => setError(e));
+  }, [id]);
+  useEffect(load, [load]);
+
+  const stage: BuyerStage | null = order ? buyerStage(order) : null;
+  const delivery = order ? isDelivery(order) : false;
+  const farmerFull = order ? order.payTo?.name || personName(order.farmer) : "";
+  const farmer = firstName(farmerFull) || t("buyer.stage.theFarmer");
+
+  // Centre name only when the buyer needs to go there.
+  const centreId = order?.aggregationCenterId ?? order?.listing?.aggregationCenterId ?? null;
+  const needsCentre = stage === "readyToCollect" || stage === "collected";
   useEffect(() => {
-    if (id) {
-      fetchOrderById(id);
-      fetchPayments({ orderId: id });
-    }
-  }, [id, fetchOrderById, fetchPayments]);
+    if (!needsCentre || !centreId) return;
+    let alive = true;
+    getCentres().then((list) => alive && setCentre(list.find((c) => c.id === centreId) ?? null), () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [needsCentre, centreId]);
 
-  const order = selectedOrder;
-  const payment = payments.find((p) => p.orderId === id);
+  // Delivery orders: the transporter, and the trip price once they set it on accept.
+  const [transport, setTransport] = useState<TransportRequest | null>(null);
+  const wantsTransport = delivery && !!order && order.status !== "CANCELLED" && order.status !== "REJECTED";
+  useEffect(() => {
+    if (!wantsTransport || !order) return;
+    let alive = true;
+    getTransportRequests().then(
+      (list) =>
+        alive &&
+        setTransport(
+          list.find((tr) => tr.orderId === order.id && tr.status !== "CANCELLED" && (tr.type === "ORDER_DELIVERY" || tr.type === "PRODUCE_DELIVERY")) ?? null,
+        ),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [wantsTransport, order]);
 
-  const PAID_STATUSES = ["secured", "confirmed_by_farmer", "released"];
-  const TERMINAL_STATUSES = ["completed", "cancelled", "order_rejected", "refunded", "disputed"];
-  const canCancel =
-    order &&
-    !TERMINAL_STATUSES.includes(order.status) &&
-    !PAID_STATUSES.includes(order.paymentStatus?.toLowerCase() ?? "");
+  // Has the buyer already rated this order?
+  useEffect(() => {
+    if (stage !== "done" || !order || !user?.id) return;
+    let alive = true;
+    getMyRatingsOf(order.farmerId).then(
+      (list) => {
+        if (!alive) return;
+        const mine = list.find((r) => r.orderId === order.id && (!r.raterId || r.raterId === user.id));
+        setMyRating(mine ? mine.rating : null);
+      },
+      () => alive && setMyRating(null),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [stage, order, user?.id]);
 
-  const isPreHarvest =
-    order?.listing?.expectedReadyAt &&
-    new Date(order.listing.expectedReadyAt).getTime() > Date.now();
+  const history = useMemo(() => {
+    const entries = (order?.statusHistory ?? []).filter((h) => h?.status && h?.timestamp);
+    return [...entries].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+  }, [order?.statusHistory]);
 
-  const handleCancelOrder = async () => {
-    if (!order || !id || !cancelReason.trim()) return;
-    setIsCancelling(true);
+  if (error !== undefined) {
+    const notFound = isApiError(error) && (error.status === 404 || error.status === 403 || error.status === 400);
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        <PageHeader title={t("buyer.orders.title")} back={{ to: PATHS.buyerOrders, label: t("buyer.detail.back") }} />
+        <ErrorState error={error} message={notFound ? t("buyer.detail.notFound") : undefined} onRetry={notFound ? undefined : load} />
+      </div>
+    );
+  }
+  if (!order || !stage) return <PageSkeleton />;
+
+  const ref = unbreakable(order.orderNumber);
+  const amount = f.money(order.totalAmount);
+  const code = order.payment?.transactionReference;
+
+  const complete = async (kind: "collect" | "receive") => {
+    setBusy(true);
+    setActionError(null);
     try {
-      await cancelOrder(id, cancelReason.trim());
-      showSuccess("Order Cancelled", "The order has been cancelled successfully");
-      setCancelDialogOpen(false);
-      setCancelReason("");
-      await fetchOrderById(id);
-    } catch (error) {
-      showError("Failed to Cancel Order", error instanceof Error ? error.message : "An error occurred");
+      if (kind === "collect") await collectAndComplete(order);
+      else await receiveAndComplete(order);
+      showSuccess(t("buyer.detail.completed", { ref }));
+      const fresh = await getOrder(order.id).catch(() => null);
+      if (fresh) setOrder(fresh);
+      setSheet("rate");
+    } catch (err) {
+      setActionError(errorText(t, err, "buyer.detail.actionFailed"));
+      load();
     } finally {
-      setIsCancelling(false);
+      setBusy(false);
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <div className="h-8 bg-muted animate-pulse rounded w-48" />
-        <div className="h-64 bg-muted animate-pulse rounded-lg" />
-      </div>
-    );
+  // ---- What to do now ----
+  let message: ReactNode = null;
+  let primary: ReactNode = null;
+  let secondary: ReactNode = null;
+  switch (stage) {
+    case "waitingAccept":
+      message = t("buyer.detail.waitingAccept", { farmer });
+      secondary = (
+        <Button variant="destructive-outline" className="w-full md:w-auto" onClick={() => setSheet("cancel")}>
+          {t("buyer.detail.cancel")}
+        </Button>
+      );
+      break;
+    case "payNow":
+      message = t("buyer.detail.payPrompt", { farmer, amount });
+      primary = (
+        <Button size="lg" className="w-full md:w-auto" onClick={() => setSheet("pay")}>
+          {t("buyer.detail.pay", { amount })}
+        </Button>
+      );
+      secondary = (
+        <Button variant="destructive-outline" className="w-full md:w-auto" onClick={() => setSheet("cancel")}>
+          {t("buyer.detail.cancel")}
+        </Button>
+      );
+      break;
+    case "paidWaiting":
+      message = code ? t("buyer.detail.paidWaiting", { amount, code, farmer }) : t("buyer.detail.paidWaitingNoCode", { amount, farmer });
+      break;
+    case "preparing":
+      message = (
+        <>
+          <span className="block">{t("buyer.detail.paymentConfirmed", { farmer, amount })}</span>
+          <span className="block">{t("buyer.detail.preparing")}</span>
+        </>
+      );
+      break;
+    case "readyToCollect":
+    case "collected":
+      message = (
+        <>
+          <span className="block text-lg font-bold text-foreground">
+            {stage === "readyToCollect"
+              ? centre?.name
+                ? t("buyer.detail.readyAt", { centre: centre.name, ref })
+                : t("buyer.detail.readyAtUnknown", { ref })
+              : t("buyer.detail.collectedPrompt", { ref })}
+          </span>
+          {centre?.managerName && centre.managerPhone && (
+            <a href={telHref(centre.managerPhone)} className="mt-2 inline-flex min-h-12 items-center gap-2 text-primary underline-offset-4 hover:underline">
+              <IconPhone aria-hidden="true" className="size-5" />
+              {t("buyer.detail.centreContact", { name: centre.managerName })} · {displayPhone(centre.managerPhone)}
+            </a>
+          )}
+        </>
+      );
+      primary = (
+        <Button size="lg" variant="success" className="w-full md:w-auto" disabled={busy} onClick={() => complete("collect")}>
+          {busy ? t("buyer.detail.working") : t("buyer.detail.iCollected")}
+        </Button>
+      );
+      break;
+    case "onTheWay":
+    case "delivered":
+      message = stage === "delivered" ? t("buyer.detail.deliveredPrompt", { ref }) : t("buyer.detail.onTheWay");
+      if (canReceive(order)) {
+        primary = (
+          <Button size="lg" variant="success" className="w-full md:w-auto" disabled={busy} onClick={() => complete("receive")}>
+            {busy ? t("buyer.detail.working") : t("buyer.detail.iReceived")}
+          </Button>
+        );
+      }
+      break;
+    case "done":
+      message = myRating ? (
+        <>
+          <span className="block">{t("buyer.detail.done")}</span>
+          <span className="block">{t("buyer.detail.rated", { farmer, rating: myRating })}</span>
+        </>
+      ) : (
+        t("buyer.detail.done")
+      );
+      if (myRating === null) {
+        secondary = (
+          <Button variant="outline" className="w-full md:w-auto" onClick={() => setSheet("rate")}>
+            {t("buyer.detail.rate", { farmer })}
+          </Button>
+        );
+      }
+      break;
+    case "cancelled":
+    case "declined":
+      message = order.cancellationReason ? t("buyer.detail.cancelledReason", { reason: order.cancellationReason }) : null;
+      break;
+    case "problem":
+      message = t("buyer.detail.problem");
+      break;
   }
 
-  if (!order) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <Link to="/dashboard/buyer/orders">
-            <Button variant="ghost" size="sm" className="mb-4">
-              <IconArrowLeft className="mr-2 h-4 w-4" />
-              Back to Orders
-            </Button>
-          </Link>
-          <h1 className="text-2xl sm:text-3xl font-bold">Order Not Found</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            The order you're looking for doesn't exist.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const historyLabel = (status: string) => {
+    const s = normalizeStatus(status);
+    const key = s === "RELEASED" && delivery ? "RELEASED_DELIVERY" : s;
+    return t.dynamic(`buyer.detail.historyItems.${key}`, { farmer }, t("buyer.detail.historyItems.other"));
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <Link to="/dashboard/buyer/orders">
-          <Button variant="ghost" size="sm" className="mb-4">
-            <IconArrowLeft className="mr-2 h-4 w-4" />
-            Back to Orders
-          </Button>
-        </Link>
-        <div className="flex items-center justify-between">
+    <div className="mx-auto w-full max-w-3xl">
+      <PageHeader title={t("buyer.detail.title")} back={{ to: PATHS.buyerOrders, label: t("buyer.detail.back") }} />
+
+      <section aria-labelledby="order-now" className="mb-4 flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-col gap-2">
+          <p className="text-base font-semibold text-muted-foreground">{ref}</p>
+          <p className="text-xl leading-tight font-bold">
+            {f.kg(order.quantity)} · {t("buyer.sweetPotatoes", { variety: labels.variety(order.variety) })}
+          </p>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Order Details</h1>
-            <p className="text-sm text-muted-foreground mt-1">Order #{order.id}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Show Confirm Payment button for orders awaiting payment (blocked for pre-harvest) */}
-            {(order.status === "order_placed" || order.status === "order_accepted") &&
-             order.paymentStatus === "pending" && !isPreHarvest && (
-              <Button
-                onClick={() => setPaymentConfirmationOpen(true)}
-                className="bg-green-600 hover:bg-green-700"
-              >
-                <IconClipboardCheck className="mr-2 h-4 w-4" />
-                Confirm Payment
-              </Button>
-            )}
-            {/* Show Request Transport button if order doesn't already have transport requested */}
-            {order.fulfillmentType !== "request_transport" && (
-              <Button
-                variant="outline"
-                onClick={() => setRequestTransportOpen(true)}
-              >
-                <IconTruck className="mr-2 h-4 w-4" />
-                Request Transport
-              </Button>
-            )}
-            {canCancel && (
-              <Button
-                variant="destructive"
-                onClick={() => setCancelDialogOpen(true)}
-              >
-                <IconX className="mr-2 h-4 w-4" />
-                Cancel Order
-              </Button>
-            )}
-            {order.canRate && (
-              <Button
-                variant="outline"
-                onClick={() => setRatingDialogOpen(true)}
-              >
-                <IconStar className="mr-2 h-4 w-4" />
-                Rate Farmer
-              </Button>
-            )}
-            <Badge
-              variant="outline"
-              className={
-                order.status === "completed" || order.status === "delivered"
-                  ? "bg-green-100 text-green-800"
-                  : order.status === "rejected" || order.status === "disputed"
-                  ? "bg-red-100 text-red-800"
-                  : "bg-blue-100 text-blue-800"
-              }
-            >
-              {order.status.replace(/_/g, " ")}
-            </Badge>
+            <StageChip stage={stage} farmerName={farmerFull} />
           </div>
         </div>
-      </div>
-
-      {/* Pre-harvest notice */}
-      {isPreHarvest && (
-        <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-lg p-4">
-          <IconClock className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
-          <div>
-            <p className="text-sm font-semibold text-amber-800">Advance Order – Produce Not Yet Ready</p>
-            <p className="text-sm text-amber-700 mt-0.5">
-              This produce is expected to be ready by{" "}
-              <strong>{new Date(order.listing!.expectedReadyAt!).toLocaleDateString(undefined, { dateStyle: "long" })}</strong>.
-              Payment can be made once the produce is available. Your order has been booked.
-            </p>
+        <StepProgress stage={stage} delivery={delivery} />
+        {message && (
+          <div className="flex flex-col gap-1">
+            <h2 id="order-now" className="text-base font-semibold text-muted-foreground">
+              {t("buyer.detail.nextStep")}
+            </h2>
+            <p className="text-base text-foreground">{message}</p>
           </div>
+        )}
+        <div role="alert" aria-live="assertive">
+          {actionError && <p className="rounded-lg bg-destructive-tint p-3 text-base font-semibold text-destructive-ink">{actionError}</p>}
+        </div>
+        {(primary || secondary) && (
+          <div className="hidden flex-wrap gap-2 md:flex">
+            {primary}
+            {secondary}
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="order-summary" className="mb-4 rounded-xl border border-border bg-card p-4">
+        <h2 id="order-summary" className="mb-3 text-lg font-bold">
+          {t("buyer.detail.summary")}
+        </h2>
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <Fact label={t("buyer.detail.farmer")}>
+            <span className="block">{farmerFull || "—"}</span>
+            {order.farmer?.phone && (
+              <a href={telHref(order.farmer.phone)} className="mt-1 inline-flex min-h-12 items-center gap-2 font-normal text-primary underline-offset-4 hover:underline">
+                <IconPhone aria-hidden="true" className="size-5" />
+                {t("buyer.detail.callFarmer", { farmer })} · {displayPhone(order.farmer.phone)}
+              </a>
+            )}
+          </Fact>
+          <Fact label={t("buyer.detail.total")}>
+            <Money amount={order.totalAmount} size="lg" />
+          </Fact>
+          <Fact label={t("buyer.detail.quantity")}>{f.kg(order.quantity)}</Fact>
+          <Fact label={t("buyer.detail.price")}>{f.pricePerKg(order.pricePerKg)}</Fact>
+          <Fact label={t("buyer.detail.fulfilment")}>{delivery ? t("buyer.fulfilment.request_transport") : t("buyer.fulfilment.self_pickup")}</Fact>
+          {delivery && order.deliveryAddress && (
+            <Fact label={t("buyer.detail.deliverTo")}>{[order.deliveryAddress, order.deliveryCounty].filter(Boolean).join(", ")}</Fact>
+          )}
+          {delivery && transport && (
+            <Fact label={t("buyer.detail.transport")}>
+              <span className="block">
+                {personName(transport.provider) || transport.driverName
+                  ? t("buyer.track.driverAccepted", { name: personName(transport.provider) || transport.driverName || "" })
+                  : t("buyer.track.noDriverYet")}
+              </span>
+              <span className="block font-normal">
+                {transport.agreedCost != null && Number(transport.agreedCost) > 0
+                  ? t("buyer.track.transportCost", { amount: f.money(transport.agreedCost) })
+                  : t("buyer.track.transportCostOpen")}
+              </span>
+            </Fact>
+          )}
+          <Fact label={t("buyer.detail.placed")}>{f.dateTime(order.placedAt ?? order.createdAt)}</Fact>
+        </dl>
+      </section>
+
+      <section aria-labelledby="order-history" className="mb-4 rounded-xl border border-border bg-card p-4">
+        <h2 id="order-history" className="mb-3 text-lg font-bold">
+          {t("buyer.detail.history")}
+        </h2>
+        {history.length === 0 ? (
+          <p className="text-base text-muted-foreground">{t("buyer.detail.historyEmpty")}</p>
+        ) : (
+          <ol className="flex flex-col gap-3">
+            {history.map((h, i) => (
+              <li key={`${h.status}-${h.timestamp}-${i}`} className="flex flex-col gap-0.5 border-b border-border pb-3 last:border-0 last:pb-0">
+                <span className="text-base font-semibold">{historyLabel(h.status)}</span>
+                <span className="text-sm text-muted-foreground">{f.dateTime(h.timestamp)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {(primary || secondary) && (
+        <div className="sticky bottom-[var(--shell-bottom-offset,0px)] z-30 -mx-4 flex flex-col gap-2 border-t border-border bg-card p-4 md:hidden">
+          {primary}
+          {secondary}
         </div>
       )}
 
-      {/* Order Timeline */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Order Progress</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <OrderTimeline
-            currentStage={order.status as OrderStage}
-            fulfillmentType={order.fulfillmentType}
-            stages={[
-              {
-                stage: "order_placed",
-                timestamp: order.createdAt,
-                completed: true,
-              },
-              {
-                stage: "order_accepted",
-                timestamp: order.status !== "order_placed" ? new Date(Date.now() - 15 * 60 * 1000).toISOString() : undefined,
-                completed: order.status !== "order_placed",
-              },
-              {
-                stage: "payment_secured",
-                timestamp: ["payment_secured", "ready_to_process", "processing", "ready_for_collection", "released", "collected", "in_transit", "at_aggregation", "quality_approved", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? payment?.confirmedAt || new Date(Date.now() - 10 * 60 * 1000).toISOString()
-                  : undefined,
-                completed: ["payment_secured", "ready_to_process", "processing", "ready_for_collection", "released", "collected", "in_transit", "at_aggregation", "quality_approved", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "payment_confirmed_by_farmer",
-                timestamp: (payment && (payment.status?.toLowerCase() === "confirmed_by_farmer" || payment.status === "CONFIRMED_BY_FARMER"))
-                  ? payment?.farmerConfirmedAt || payment?.confirmedAt || new Date(Date.now() - 8 * 60 * 1000).toISOString()
-                  : undefined,
-                completed: (payment && (payment.status?.toLowerCase() === "confirmed_by_farmer" || payment.status === "CONFIRMED_BY_FARMER")) || 
-                  ["ready_to_process", "processing", "ready_for_collection", "released", "collected", "in_transit", "at_aggregation", "quality_approved", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "ready_to_process",
-                timestamp: ["ready_to_process", "processing", "ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? new Date(Date.now() - 6 * 60 * 1000).toISOString()
-                  : undefined,
-                completed: ["ready_to_process", "processing", "ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "processing",
-                timestamp: ["processing", "ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? new Date(Date.now() - 4 * 60 * 1000).toISOString()
-                  : undefined,
-                completed: ["processing", "ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "ready_for_collection",
-                timestamp: ["ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? new Date(Date.now() - 2 * 60 * 1000).toISOString()
-                  : undefined,
-                completed: ["ready_for_collection", "released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "released",
-                timestamp: ["released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? (order.stockOutRecorded ? new Date(Date.now() - 1.5 * 60 * 1000).toISOString() : undefined)
-                  : undefined,
-                completed: ["released", "collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              {
-                stage: "collected",
-                timestamp: ["collected", "out_for_delivery", "delivered", "completed"].includes(order.status)
-                  ? (order.collected ? new Date(Date.now() - 1 * 60 * 1000).toISOString() : undefined)
-                  : undefined,
-                completed: ["collected", "out_for_delivery", "delivered", "completed"].includes(order.status),
-              },
-              // Only include delivery stages if fulfillmentType is request_transport
-              ...(order.fulfillmentType === "request_transport" ? [
-                {
-                  stage: "out_for_delivery" as OrderStage,
-                  timestamp: ["out_for_delivery", "delivered", "completed"].includes(order.status)
-                    ? new Date(Date.now() - 1 * 60 * 1000).toISOString()
-                    : undefined,
-                  completed: ["out_for_delivery", "delivered", "completed"].includes(order.status),
-                },
-                {
-                  stage: "delivered" as OrderStage,
-                  timestamp: order.status === "delivered" || order.status === "completed"
-                    ? order.actualDeliveryDate || new Date().toISOString()
-                    : undefined,
-                  completed: order.status === "delivered" || order.status === "completed",
-                },
-              ] : []),
-              {
-                stage: "completed",
-                timestamp: order.status === "completed"
-                  ? order.actualDeliveryDate || new Date().toISOString()
-                  : undefined,
-                completed: order.status === "completed",
-              },
-            ]}
-          />
-        </CardContent>
-      </Card>
-
-      {/* Farmer Origin Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Farmer Origin (Complete Traceability)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm font-semibold text-primary mb-2">FARMER DETAILS</p>
-                <div className="space-y-2 text-sm">
-                  <div>
-                    <span className="text-muted-foreground">Name:</span>
-                    <p className="font-medium">{order.farmerName}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">ID:</span>
-                    <p className="font-medium">{order.farmerId}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Phone:</span>
-                    <p>{order.farmerPhone}</p>
-                  </div>
-                  {order.farmerRating && (
-                    <div>
-                      <span className="text-muted-foreground">Rating:</span>
-                      <div className="flex items-center gap-1 mt-1">
-                        <IconStar className="h-4 w-4 text-yellow-500 fill-yellow-500" />
-                        <span className="font-medium">{order.farmerRating.toFixed(1)}</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <p className="text-sm font-semibold text-primary mb-2">FARMER PERFORMANCE</p>
-                <div className="space-y-2 text-sm">
-                  <div>
-                    <span className="text-muted-foreground">Total Deliveries:</span>
-                    <p className="font-medium">{order.farmerDeliveryHistory}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Average Quality:</span>
-                    <div className="flex items-center gap-1 mt-1">
-                      <IconStar className="h-4 w-4 text-yellow-500 fill-yellow-500" />
-                      <span className="font-medium">{order.farmerQualityAverage}%</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Delivery Tracking Map - Show for in-transit or out-for-delivery orders */}
-      {(order.status === "in_transit" || order.status === "out_for_delivery") && 
-       order.farmerCoordinates && order.deliveryCoordinates && (
-        <DeliveryTrackingMap
-          pickupLocation={{
-            name: `${order.farmerName}'s Farm`,
-            coordinates: order.farmerCoordinates,
+      {stage === "payNow" && (
+        <PaySheet
+          order={order}
+          open={sheet === "pay"}
+          onOpenChange={(o) => setSheet(o ? "pay" : null)}
+          onPaid={() => {
+            setSheet(null);
+            load();
           }}
-          deliveryLocation={{
-            name: order.aggregationCenter || order.deliveryLocation || "Delivery Location",
-            coordinates: order.deliveryCoordinates,
-          }}
-          currentLocation={
-            order.currentCoordinates
-              ? {
-                  name: "In Transit",
-                  coordinates: order.currentCoordinates,
-                }
-              : undefined
-          }
-          status={order.status === "out_for_delivery" ? "in_transit" : "in_transit"}
-          distance={undefined}
-          eta={order.estimatedDeliveryDate ? `Est. ${new Date(order.estimatedDeliveryDate).toLocaleDateString()}` : undefined}
         />
       )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Aggregation Center Info */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Aggregation Center</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {order.aggregationCenter && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Center</p>
-                <p className="font-medium">{order.aggregationCenter}</p>
-              </div>
-            )}
-            {order.centerLocation && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Location</p>
-                <p className="flex items-center gap-1">
-                  <IconMapPin className="h-4 w-4" />
-                  {order.centerLocation}
-                </p>
-              </div>
-            )}
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Delivery To</p>
-              <p className="font-medium">{order.deliveryLocation}</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Order Details */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Order Details</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Variety</p>
-                <p className="font-medium">{order.variety}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Quality Grade</p>
-                <Badge variant="outline">Grade {order.qualityGrade}</Badge>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Quantity</p>
-                <p className="font-medium">{order.quantity} kg</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Price per kg</p>
-                <p className="font-medium">KES {order.pricePerKg}</p>
-              </div>
-            </div>
-            <div className="border-t pt-4">
-              <div className="flex justify-between items-center">
-                <p className="text-sm font-semibold">Total Amount</p>
-                <p className="text-2xl font-bold">KES {order.totalAmount.toLocaleString()}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Quality Assessment */}
-      {order.qualityScore && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Quality Assessment</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-              <div className="flex items-center gap-2 mb-2">
-                <IconClipboardCheck className="h-5 w-5 text-success" />
-                <span className="text-2xl font-bold">{order.qualityScore}%</span>
-                <Badge variant="outline" className="bg-green-100 text-green-800">
-                  Approved
-                </Badge>
-              </div>
-              {order.qualityFeedback && (
-                <p className="text-sm text-muted-foreground italic">
-                  "{order.qualityFeedback}"
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+      {(stage === "waitingAccept" || stage === "payNow") && (
+        <CancelSheet order={order} open={sheet === "cancel"} onOpenChange={(o) => setSheet(o ? "cancel" : null)} onDone={load} />
       )}
-
-      {/* Payment Status */}
-      {payment && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Payment Status</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EscrowStatus
-              status={(payment.status || '').toLowerCase() as EscrowStatusType}
-              amount={payment.amount || order.totalAmount}
-              orderId={order.id}
-              createdAt={payment.confirmedAt}
-              releasedAt={payment.releasedAt}
-            />
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Payment Confirmation Dialog */}
-      <PaymentConfirmationDialog
-        open={paymentConfirmationOpen}
-        onOpenChange={setPaymentConfirmationOpen}
-        orderId={order.id}
-        orderNumber={order.orderNumber || order.id}
-        amount={order.totalAmount}
-        onPaymentConfirmed={() => {
-          // Refresh order data
-          if (id) {
-            fetchOrderById(id);
-            fetchPayments({ orderId: id });
-          }
-        }}
+      <RateSheet
+        order={order}
+        farmer={farmer}
+        open={sheet === "rate"}
+        onOpenChange={(o) => setSheet(o ? "rate" : null)}
+        onDone={(r) => setMyRating(r)}
       />
-
-      {/* Rating Dialog */}
-      {order.canRate && (
-        <RateFarmer
-          farmerId={order.farmerId}
-          farmerName={order.farmerName}
-          orderId={order.id}
-          variety={order.variety}
-          quantity={order.totalQuantity || order.quantity || 0}
-          onRatingSubmitted={() => setRatingDialogOpen(false)}
-        />
-      )}
-
-      {/* Request Transport Dialog */}
-      <RequestTransport
-        defaultType="produce_delivery"
-        defaultFrom={order.aggregationCenter || order.centerLocation || "Aggregation Center"}
-        defaultTo="" // Don't pre-fill delivery location - user must provide it
-        orderId={order.id}
-        order={{
-          quantity: order.quantity,
-          variety: order.variety,
-          qualityGrade: order.qualityGrade,
-          aggregationCenter: order.aggregationCenter,
-          centerLocation: order.centerLocation,
-          deliveryLocation: order.deliveryLocation,
-          deliveryAddress: order.deliveryAddress,
-          deliveryCounty: order.deliveryCounty,
-        }}
-        open={requestTransportOpen}
-        onOpenChange={setRequestTransportOpen}
-        onSuccess={() => {
-          // Refresh order data to show updated fulfillment type
-          if (id) {
-            fetchOrderById(id);
-          }
-        }}
-      />
-
-      {/* Cancel Order Dialog */}
-      <Dialog open={cancelDialogOpen} onOpenChange={(open) => { setCancelDialogOpen(open); if (!open) setCancelReason(""); }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Cancel Order</DialogTitle>
-            <DialogDescription>
-              Please provide a reason for cancelling order #{order?.orderNumber || order?.id}. This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            placeholder="Why are you cancelling this order?"
-            value={cancelReason}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setCancelReason(e.target.value)}
-            rows={3}
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCancelDialogOpen(false)} disabled={isCancelling}>
-              Go back
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleCancelOrder}
-              disabled={isCancelling || !cancelReason.trim()}
-            >
-              {isCancelling ? (
-                <>
-                  <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Cancelling...
-                </>
-              ) : (
-                "Confirm cancellation"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
+
+export default BuyerOrderDetails;
