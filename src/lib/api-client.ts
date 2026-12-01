@@ -212,7 +212,7 @@ export function refreshAccessToken(): Promise<boolean> {
     if (response.ok) return true;
     if (response.status === 401 || response.status === 403) return false;
     throw new ApiError(
-      response.status === 429 ? "Too many requests - please wait" : "Could not refresh session",
+      response.status === 429 ? "Too many requests, try again later." : "Could not refresh session",
       response.status,
     );
   })().finally(() => {
@@ -295,7 +295,7 @@ async function apiRequest<T>(
   }
 
   if (isRateLimited(endpoint)) {
-    throw new ApiError("Too many requests - please wait", 429, { error: "Rate limit exceeded" });
+    throw new ApiError("Too many requests, try again later.", 429, { error: "Rate limit exceeded" });
   }
 
   const isFormData = rawBody instanceof FormData;
@@ -352,7 +352,7 @@ async function apiRequest<T>(
     if (showErrorToast && retryCount === 0) {
       showError("Too many requests", "Please wait a moment and try again");
     }
-    throw new ApiError("Too many requests - please wait", 429, { error: "Rate limit exceeded" });
+    throw new ApiError("Too many requests, try again later.", 429, { error: "Rate limit exceeded" });
   }
 
   if (response.ok) endpointRetryCounts.delete(endpoint);

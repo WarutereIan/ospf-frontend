@@ -186,12 +186,10 @@ function buildQueryParams(filters?: AnalyticsFilters): Record<string, any> {
     params.period = filters.period;
   }
 
-  // The backend AnalyticsFiltersDto has no startDate/endDate (forbidNonWhitelisted
-  // would reject them with 400); custom ranges are a nested `dateRange` object that
-  // the Express 5 "simple" query parser can't receive. Only timeRange/period are sent;
-  // callers with a custom dateRange get the nearest supported timeRange.
-  if (filters.dateRange && !filters.timeRange && !filters.period) {
-    params.timeRange = "all";
+  // Custom range: flat startDate/endDate query params (accepted by the backend DTO)
+  if (filters.dateRange) {
+    params.startDate = filters.dateRange.start;
+    params.endDate = filters.dateRange.end;
   }
 
   if (filters.entityId) {
@@ -295,8 +293,12 @@ export async function getMarketInfo(filters?: {
   if (filters?.timeRange) {
     params.timeRange = filters.timeRange;
   }
-  // startDate/endDate are not in the backend AnalyticsFiltersDto (would be
-  // rejected by forbidNonWhitelisted), so they are not sent.
+  if (filters?.startDate) {
+    params.startDate = filters.startDate;
+  }
+  if (filters?.endDate) {
+    params.endDate = filters.endDate;
+  }
 
   return await apiGet<any>('/analytics/market-info', params);
 }

@@ -386,9 +386,9 @@ export function InputProvider({ children }: { children: ReactNode }) {
     if (customerFilters.searchQuery) {
       const query = customerFilters.searchQuery.toLowerCase();
       if (
-        !customer.farmerName.toLowerCase().includes(query) &&
-        !customer.farmerPhone.includes(query) &&
-        !customer.location.toLowerCase().includes(query)
+        !(customer.farmerName ?? "").toLowerCase().includes(query) &&
+        !(customer.farmerPhone ?? "").includes(query) &&
+        !(customer.location ?? "").toLowerCase().includes(query)
       ) {
         return false;
       }

@@ -8,6 +8,7 @@ import { IconArrowLeft, IconCheck, IconPhone, IconMail, IconEye, IconEyeOff } fr
 import { forgotPassword, resetPassword } from "@/services/authService";
 
 const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 72; // bcrypt limit enforced by the backend
 
 type Step = "request" | "reset" | "done";
 
@@ -30,6 +31,7 @@ export function ForgotPasswordPage() {
 
   const requestCode = async () => {
     setError("");
+    setCode("");
     setIsLoading(true);
     const result = await forgotPassword(identifier);
     setIsLoading(false);
@@ -50,12 +52,12 @@ export function ForgotPasswordPage() {
     e.preventDefault();
     setError("");
 
-    if (!code.trim()) {
-      setError("Enter the code you received.");
+    if (!/^\d{6}$/.test(code.replace(/\s+/g, ""))) {
+      setError("Enter the 6-digit code you received.");
       return;
     }
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`New password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > MAX_PASSWORD_LENGTH) {
+      setError(`New password must be ${MIN_PASSWORD_LENGTH}-${MAX_PASSWORD_LENGTH} characters.`);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -69,7 +71,9 @@ export function ForgotPasswordPage() {
     if (result.success) {
       setStep("done");
     } else {
-      setError(result.error || "Could not reset your password. Check the code and try again.");
+      const message = result.error || "Could not reset your password. Check the code and try again.";
+      // After 5 wrong tries the code is burned: the user must request a new one.
+      setError(/too many incorrect attempts/i.test(message) ? `${message} Request a new code with "Resend code".` : message);
     }
   };
 
@@ -164,7 +168,9 @@ export function ForgotPasswordPage() {
                     id="code"
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    placeholder="Enter the code"
+                    placeholder="6-digit code"
+                    maxLength={6}
+                    pattern="\d{6}"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     required
@@ -180,6 +186,7 @@ export function ForgotPasswordPage() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       minLength={MIN_PASSWORD_LENGTH}
+                      maxLength={MAX_PASSWORD_LENGTH}
                       required
                       className="pr-10"
                     />

@@ -263,10 +263,14 @@ function toCreateRatingDto(rating: Partial<Rating>): CreateRatingDto {
  * Backend: POST /api/v1/profiles/:id/ratings
  */
 export async function submitRating(rating: Partial<Rating> & { ratedUserId: string }): Promise<ApiResponse<Rating>> {
+  // Backend requires the DELIVERED/COMPLETED order the rating is about (one per order).
+  if (!rating.orderId) {
+    return { data: null as any, error: "A rating must be linked to a delivered order" };
+  }
   try {
     const { ratedUserId, ...ratingData } = rating;
     const dto = toCreateRatingDto(ratingData);
-    const createdRating = await apiPost<Rating>(`/profiles/${ratedUserId}/ratings`, dto);
+    const createdRating = await apiPost<Rating>(`/profiles/${ratedUserId}/ratings`, dto, { showErrorToast: false });
     return { data: createdRating, message: "Rating submitted successfully" };
   } catch (error: any) {
     return { data: null as any, error: error.message || "Failed to submit rating" };

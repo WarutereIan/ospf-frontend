@@ -109,7 +109,7 @@ export function DeliveryRatingModal({
       }
     } catch (error) {
       console.error("Failed to submit farmer rating:", error);
-      alert("Failed to submit farmer rating. Please try again.");
+      alert(error instanceof Error && error.message ? error.message : "Failed to submit farmer rating. Please try again.");
       setIsSubmitting(false);
     }
   };
@@ -149,7 +149,7 @@ export function DeliveryRatingModal({
       }, 1500);
     } catch (error) {
       console.error("Failed to submit driver rating:", error);
-      alert("Failed to submit driver rating. Please try again.");
+      alert(error instanceof Error && error.message ? error.message : "Failed to submit driver rating. Please try again.");
       setIsSubmitting(false);
     }
   };

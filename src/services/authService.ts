@@ -122,6 +122,14 @@ export function transformUser(backendUser: any): {
   };
 }
 
+/** User-facing message for an auth failure (rate limits get a friendly text). */
+function authErrorMessage(error: unknown, fallback: string): string {
+  if (isApiError(error) && error.status === 429) {
+    return 'Too many requests, try again later.';
+  }
+  return getErrorMessage(error, fallback);
+}
+
 /** Shared result shape for auth actions. */
 export interface AuthActionResult {
   success: boolean;
@@ -154,7 +162,7 @@ export async function login(
   } catch (error) {
     return {
       success: false,
-      error: getErrorMessage(error, 'Invalid phone number or password'),
+      error: authErrorMessage(error, 'Invalid phone number or password'),
     };
   }
 }
@@ -172,7 +180,7 @@ export async function register(
     resetSessionInvalidation();
     return { success: true, user };
   } catch (error) {
-    return { success: false, error: getErrorMessage(error, 'Registration failed') };
+    return { success: false, error: authErrorMessage(error, 'Registration failed') };
   }
 }
 
@@ -236,7 +244,8 @@ function buildForgotPasswordBody(identifier: string) {
 }
 
 function buildResetPasswordBody(identifier: string, code: string, newPassword: string) {
-  return { identifier: identifier.trim(), code: code.trim(), newPassword };
+  // code: the 6-digit code sent by SMS/email; newPassword: 8-72 characters
+  return { identifier: identifier.trim(), code: code.replace(/\s+/g, ''), newPassword };
 }
 
 /**
@@ -257,7 +266,7 @@ export async function forgotPassword(identifier: string): Promise<AuthActionResu
         'If an account exists for these details, a reset code has been sent.',
     };
   } catch (error) {
-    return { success: false, error: getErrorMessage(error, 'Failed to request a reset code') };
+    return { success: false, error: authErrorMessage(error, 'Failed to request a reset code') };
   }
 }
 
@@ -277,7 +286,7 @@ export async function resetPassword(
     );
     return { success: true, message: data?.message || 'Password reset successfully' };
   } catch (error) {
-    return { success: false, error: getErrorMessage(error, 'Failed to reset password') };
+    return { success: false, error: authErrorMessage(error, 'Failed to reset password') };
   }
 }
 
@@ -294,7 +303,7 @@ export async function changePassword(
     await apiPost('/auth/change-password', { currentPassword, newPassword }, { showErrorToast: false });
     return { success: true };
   } catch (error) {
-    let message = getErrorMessage(error, 'Failed to change password');
+    let message = authErrorMessage(error, 'Failed to change password');
     // Older backends answered 401 for a wrong current password.
     if (isApiError(error) && error.status === 401 && /invalid|incorrect|wrong/i.test(message)) {
       message = 'Current password is incorrect';

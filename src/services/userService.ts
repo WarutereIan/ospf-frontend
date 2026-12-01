@@ -348,9 +348,11 @@ export async function updateMyProfile(data: Record<string, any>): Promise<any> {
 }
 
 export async function sendOtp(purpose: "PHONE_CHANGE" | "EMAIL_CHANGE", newValue: string): Promise<{ message: string; channel: string; maskedTarget: string }> {
-  return apiPost("/users/me/send-otp", { purpose, newValue });
+  // Code goes to the NEW phone/email. 400 invalid/in-use target, 429 after 3 codes/hour;
+  // the settings page shows the server message.
+  return apiPost("/users/me/send-otp", { purpose, newValue }, { showErrorToast: false });
 }
 
 export async function verifyOtp(code: string, purpose: "PHONE_CHANGE" | "EMAIL_CHANGE"): Promise<{ message: string }> {
-  return apiPost("/users/me/verify-otp", { code, purpose });
+  return apiPost("/users/me/verify-otp", { code, purpose }, { showErrorToast: false });
 }
