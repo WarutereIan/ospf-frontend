@@ -267,11 +267,12 @@ export async function updateAggregationCenter(id: string, updates: Partial<Aggre
 export async function getStockTransactions(filters?: StockFilters): Promise<StockTransaction[]> {
   const params: Record<string, any> = {};
   if (filters?.centerId) params.centerId = filters.centerId;
-  if (filters?.type) params.type = filters.type;
+  // Backend enums are upper-case (STOCK_IN, PENDING_CONFIRMATION); the UI uses lower-case types.
+  if (filters?.type && filters.type !== 'all') params.type = String(filters.type).toUpperCase();
   if (filters?.variety) params.variety = filters.variety;
   if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
   if (filters?.dateTo) params.dateTo = filters.dateTo;
-  if (filters?.status) params.status = filters.status;
+  if (filters?.status) params.status = String(filters.status).toUpperCase();
 
   const transactions = await apiGet<any[]>('/aggregation/stock-transactions', params);
   return transactions.map(transformStockTransaction);

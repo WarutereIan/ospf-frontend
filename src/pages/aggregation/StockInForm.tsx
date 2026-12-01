@@ -131,8 +131,12 @@ export function StockInForm() {
   // Fetch centers and pending transactions on mount
   useEffect(() => {
     fetchCenters();
+  }, [fetchCenters]);
+
+  useEffect(() => {
     fetchPendingTransactions();
-  }, [fetchCenters, selectedCenter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCenter, centers]);
 
   // Update dropdown position when input position changes
   useEffect(() => {
@@ -350,11 +354,13 @@ export function StockInForm() {
 
   // Fetch pending transactions
   const fetchPendingTransactions = async () => {
-    if (!selectedCenter?.id) return;
+    // A manager normally has no centre "selected" on this page: fall back to their (first) centre.
+    const center = selectedCenter ?? centers[0];
+    if (!center?.id) return;
     setIsLoadingPending(true);
     try {
       const transactions = await getStockTransactions({
-        centerId: selectedCenter.id,
+        centerId: center.id,
         type: "stock_in",
         status: "PENDING_CONFIRMATION",
       });
