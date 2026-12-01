@@ -61,7 +61,7 @@ Status is never colour-only: every status chip has a text label (and icon where 
 ## Copy
 - Plain English and Kiswahili from locale files (`src/i18n/locales/{en,sw}/*`), never hard-coded.
 - Second person; the action named on the button ("Accept order", "Yes, I received KSh 385").
-- Money: `KSh 3,850` (no "3K" rounding). Weight: `120 kg`. Dates: `1 Dec 2026`, times `4:35 pm`
+- Money: `KSh 3,850` (no "3K" rounding). Weight: `120 kg`. Dates: `1 Dec 2026`, times `4:35 pm` (Kiswahili: 24-hour `16:35`)
   (Africa/Nairobi). Order references: `ORD-20261201-000003` — never UUIDs.
 - Errors name the problem and the recovery ("No network. Check your data and try again.").
 - No emoji in UI copy; icons come from Tabler icons only.

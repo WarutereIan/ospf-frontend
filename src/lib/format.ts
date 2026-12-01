@@ -2,7 +2,7 @@
  * Display formatters (DESIGN.md "Copy"):
  *   money  → "KSh 3,850"   (never "3K"; cents only when present: "KSh 38.50")
  *   weight → "120 kg"
- *   date   → "1 Dec 2026" / "1 Des 2026", time "4:35 pm", always in Africa/Nairobi
+ *   date   → "1 Dec 2026" / "1 Des 2026", time "4:35 pm" / "16:35", always in Africa/Nairobi
  *   relative day → "Today" / "Leo", "Yesterday" / "Jana", "Tomorrow" / "Kesho"
  *
  * Every function takes an optional `lang`; it defaults to the current app
@@ -119,11 +119,15 @@ export function formatDate(input: DateInput, options: { lang?: Language; withYea
   return options.withYear === false ? base : `${base} ${p.year}`;
 }
 
-/** "4:35 pm" (Nairobi time). Empty for date-only values. */
+/**
+ * Nairobi time: "4:35 pm" in English, "16:35" in Kiswahili (24-hour clock, matching the backend's
+ * Kiswahili SMS and USSD texts). Empty for date-only values.
+ */
 export function formatTime(input: DateInput, options: { lang?: Language } = {}): string {
   const p = toParts(input);
   if (!p || p.dateOnly) return p ? "" : EMPTY;
   const lang = options.lang ?? getCurrentLanguage();
+  if (lang === "sw") return `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
   const h12 = p.hour % 12 === 0 ? 12 : p.hour % 12;
   const suffix = translateIn(lang, p.hour < 12 ? "common.time.am" : "common.time.pm");
   return `${h12}:${String(p.minute).padStart(2, "0")} ${suffix}`;

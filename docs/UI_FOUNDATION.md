@@ -16,7 +16,7 @@ t.dynamic(`status.listing.${s}`, undefined, t("status.unknown")); // runtime-bui
 
 const { language, setLanguage } = useLanguage();       // "en" | "sw"; saved locally + PATCH /users/me
 const f = useFormat();  f.money(3850) /* KSh 3,850 */  f.kg(120) /* 120 kg */
-f.date(d) /* 1 Dec 2026 */  f.time(d) /* 4:35 pm */  f.relativeDay(d) /* Today / Leo */
+f.date(d) /* 1 Dec 2026 */  f.time(d) /* 4:35 pm (en) / 16:35 (sw) */  f.relativeDay(d) /* Today / Leo */
 ```
 
 - Messages: `src/i18n/locales/{en,sw}/<namespace>.ts`. **English is the source of truth** for the key
