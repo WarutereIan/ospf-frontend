@@ -28,7 +28,13 @@ function useDetail() {
     for (const k of ["orderNumber", "requestNumber", "scheduleNumber", "transactionNumber", "batchId", "name", "groupName"]) {
       if (typeof m[k] === "string" && m[k]) parts.push(String(m[k]));
     }
-    const status = typeof m.newStatus === "string" ? m.newStatus : typeof m.status === "string" ? m.status : null;
+    if (typeof m.newPaymentStatus === "string") {
+      const word = t.dynamic(`ops.common.paymentStatus.${m.newPaymentStatus.toUpperCase()}`, undefined, "") || t.dynamic(`status.inputPayment.${m.newPaymentStatus.toUpperCase()}`, undefined, "");
+      if (word) parts.push(t("ops.staff.logs.newStatus", { status: word }));
+      if (typeof m.transactionReference === "string") parts.push(m.transactionReference);
+    }
+    const changed = typeof m.newStatus === "string" && m.newStatus !== m.oldStatus;
+    const status = changed ? (m.newStatus as string) : typeof m.status === "string" && !m.newPaymentStatus ? m.status : null;
     if (status) {
       const kind = String(log.entityType ?? "").toUpperCase().includes("INPUT") ? "inputOrder" : String(log.entityType ?? "").toUpperCase().includes("TRANSPORT") ? "transportRequest" : "order";
       const word = t.dynamic(`status.${kind}.${status.toUpperCase()}`, undefined, "") || t.dynamic(`ops.staff.userStatus.${status.toUpperCase()}`, undefined, "");
@@ -92,7 +98,7 @@ export function ActivityLogs() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t("ops.staff.logs.title")} description={t("ops.staff.logs.description")} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <Field className="lg:col-span-2">
           <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>
           <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.staff.logs.searchPlaceholder")} />
@@ -111,7 +117,7 @@ export function ActivityLogs() {
         ) : (
           <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-2">{filters.loading ? t("common.states.loading") : t("ops.staff.logs.noFilters")}</p>
         )}
-        <div className="grid grid-cols-2 gap-3 lg:col-span-1 lg:grid-cols-1">
+        <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-2">
           <Field>
             <FieldLabel>{t("ops.common.from")}</FieldLabel>
             <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -154,8 +160,8 @@ export function ActivityLogs() {
               </span>
             ),
           },
-          { id: "what", header: t("ops.staff.logs.what"), cell: what },
-          { id: "detail", header: t("ops.staff.logs.details"), cell: (l) => <span className="block max-w-md break-words">{detail(l)}</span>, priority: 2 },
+          { id: "what", header: t("ops.staff.logs.what"), cell: what, className: "whitespace-normal" },
+          { id: "detail", header: t("ops.staff.logs.details"), cell: (l) => <span className="block max-w-md break-words">{detail(l)}</span>, priority: 2, className: "whitespace-normal" },
         ]}
       />
       {typeof total === "number" && logs.length < total && (

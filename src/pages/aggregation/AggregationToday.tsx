@@ -45,8 +45,10 @@ export function AggregationToday() {
   const toRelease = orders.filter(needsRelease);
   const nothing = !queue.loading && !queue.error && deliveries.length + toPrepare.length + toRelease.length === 0;
 
-  const removeDelivery = (id: string) =>
+  const removeDelivery = (id: string) => {
     queue.setData((d) => (d ? { ...d, deliveries: d.deliveries.filter((x) => x.id !== id) } : d));
+    void reloadCenters(); // the stock total changed
+  };
 
   if (centerError) {
     return (

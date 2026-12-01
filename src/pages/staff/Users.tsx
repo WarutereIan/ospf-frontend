@@ -186,14 +186,14 @@ export function Users() {
           {
             id: "name",
             header: t("ops.common.name"),
+            className: "whitespace-normal",
             cell: (u) => (
               <span className="flex flex-col">
                 <span className="font-semibold">{personName(u, t("ops.common.unknownPerson"))}</span>
-                {u.email && <span className="text-sm text-muted-foreground">{u.email}</span>}
+                <span className="text-sm text-muted-foreground">{[displayPhone(u.phone), u.email].filter(Boolean).join(" · ")}</span>
               </span>
             ),
           },
-          { id: "phone", header: t("ops.common.phone"), cell: (u) => displayPhone(u.phone) },
           { id: "role", header: t("ops.staff.users.role"), cell: (u) => roleLabel(u.role) },
           { id: "status", header: t("ops.common.status"), cell: (u) => <StatusBadge status={u.status} /> },
           { id: "login", header: t("ops.staff.users.lastLoginHeader"), cell: (u) => (u.lastLogin ? f.date(u.lastLogin) : t("ops.common.never")), priority: 3 },
