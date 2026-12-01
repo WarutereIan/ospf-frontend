@@ -227,8 +227,14 @@ function transformMarketplaceOrder(order: any): MarketplaceOrder {
   }
   
   // Also check if already present (denormalized from backend)
+  // The order's own centre (relation object when included, or a denormalized name)
   if (!aggregationCenter && order.aggregationCenter) {
-    aggregationCenter = order.aggregationCenter;
+    if (typeof order.aggregationCenter === 'object') {
+      aggregationCenter = order.aggregationCenter.name;
+      centerLocation = centerLocation || order.aggregationCenter.location;
+    } else {
+      aggregationCenter = order.aggregationCenter;
+    }
   }
   if (!centerLocation && order.centerLocation) {
     centerLocation = order.centerLocation;
@@ -243,8 +249,9 @@ function transformMarketplaceOrder(order: any): MarketplaceOrder {
     ? [order.farmer.profile.firstName, order.farmer.profile.lastName].filter(Boolean).join(' ') || order.farmer.email
     : order.farmerName || order.farmer?.email || '';
   
-  const buyerPhone = order.buyer?.profile?.phone || order.buyerPhone;
-  const farmerPhone = order.farmer?.profile?.phone || order.farmerPhone;
+  // Phone lives on the user, not the profile
+  const buyerPhone = order.buyer?.phone || order.buyer?.profile?.phone || order.buyerPhone;
+  const farmerPhone = order.farmer?.phone || order.farmer?.profile?.phone || order.farmerPhone;
   
   // Get payment status from payment relation (source of truth) or order.paymentStatus
   // Payment relation status is the authoritative source since it's updated by payment service
@@ -284,6 +291,8 @@ function transformMarketplaceOrder(order: any): MarketplaceOrder {
     status: mappedStatus,
     paymentStatus: mapPaymentStatus(paymentStatus),
     variety: order.variety ? mapOFSPVariety(order.variety) : order.variety,
+    // Orders have no grade column: it comes from the listing (or the batch) ordered from
+    qualityGrade: order.qualityGrade ?? order.listing?.qualityGrade,
     aggregationCenter,
     centerLocation,
     buyerName,
