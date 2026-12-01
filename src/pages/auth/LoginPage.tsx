@@ -58,7 +58,7 @@ export function LoginPage() {
         <>
           <p>
             {t("auth.login.noAccount")}{" "}
-            <Link to="/register" className="inline-flex min-h-12 items-center font-semibold text-primary underline underline-offset-4">
+            <Link to="/register" className="inline-flex min-h-12 items-center px-1 font-semibold text-primary underline underline-offset-4">
               {t("auth.login.howToJoin")}
             </Link>
           </p>

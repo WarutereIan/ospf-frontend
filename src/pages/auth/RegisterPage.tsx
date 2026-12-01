@@ -19,7 +19,7 @@ export function RegisterPage() {
       footer={
         <p>
           {t("auth.join.haveAccount")}{" "}
-          <Link to="/login" className="inline-flex min-h-12 items-center font-semibold text-primary underline underline-offset-4">
+          <Link to="/login" className="inline-flex min-h-12 items-center px-1 font-semibold text-primary underline underline-offset-4">
             {t("auth.join.signIn")}
           </Link>
         </p>
