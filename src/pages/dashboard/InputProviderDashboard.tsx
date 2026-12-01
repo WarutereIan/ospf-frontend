@@ -10,6 +10,7 @@ import {
   AlertCard,
 } from "@/components/visualizations";
 import { useInput } from "@/contexts/InputContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -22,7 +23,8 @@ export default function InputProviderDashboard() {
     fetchInputs, 
     fetchInputOrders,
     fetchCustomers,
-    isLoading: inputLoading 
+    isLoading: inputLoading,
+    error: dataError,
   } = useInput();
   
   const { 
@@ -174,6 +176,7 @@ export default function InputProviderDashboard() {
 
   return (
     <div className="p-6 space-y-6">
+      <ErrorState message={dataError} onRetry={() => window.location.reload()} />
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-foreground">Input Provider Dashboard</h1>

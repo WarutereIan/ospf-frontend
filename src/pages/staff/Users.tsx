@@ -152,8 +152,11 @@ export function Users() {
     fetchProfiles({ role: roleFilter !== "all" ? (roleFilter as any) : undefined });
     fetchCenters();
     const loadFarmerGroups = async () => {
-      const groups = await getFarmerGroups();
-      setFarmerGroups(groups);
+      try {
+        setFarmerGroups(await getFarmerGroups());
+      } catch (err) {
+        showError("Couldn't load farmer groups", err instanceof Error ? err.message : undefined);
+      }
     };
     loadFarmerGroups();
   }, [fetchProfiles, fetchCenters, roleFilter]);

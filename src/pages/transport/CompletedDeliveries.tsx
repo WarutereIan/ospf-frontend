@@ -41,11 +41,12 @@ import {
   IconUser,
 } from "@tabler/icons-react";
 import { useTransport } from "@/contexts/TransportContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
 import type { TransportRequest } from "@/types/transport";
 
 export default function CompletedDeliveries() {
-  const { requests, fetchRequests, isLoading } = useTransport();
+  const { requests, fetchRequests, isLoading, error: dataError } = useTransport();
   const { user } = useAuth();
 
   useEffect(() => {
@@ -137,6 +138,7 @@ export default function CompletedDeliveries() {
 
   return (
     <div className="p-6 space-y-6">
+      <ErrorState message={dataError} onRetry={() => user?.id && fetchRequests({ providerId: user.id })} />
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-foreground">Completed Deliveries</h1>

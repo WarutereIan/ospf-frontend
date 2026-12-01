@@ -11,7 +11,7 @@
  * - DELETE /api/v1/farmer-groups/:id - Delete farmer group
  */
 
-import { apiGet, apiPost, apiPut, apiDelete } from "@/lib/api-client";
+import { apiGet, apiPost, apiPut, apiDelete, isApiError } from "@/lib/api-client";
 
 export interface FarmerGroup {
   id: string;
@@ -65,8 +65,7 @@ export async function getFarmerGroups(filters?: {
 
     return await apiGet<FarmerGroup[]>('/farmer-groups', params);
   } catch (error) {
-    console.error('Error fetching farmer groups:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -77,8 +76,8 @@ export async function getFarmerGroupById(id: string): Promise<FarmerGroup | null
   try {
     return await apiGet<FarmerGroup>(`/farmer-groups/${id}`);
   } catch (error) {
-    console.error('Error fetching farmer group:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 

@@ -39,7 +39,7 @@ import type {
   StockTransactionType,
 } from "@/types/aggregation";
 import type { ApiResponse } from "@/types/inputCustomer";
-import { apiGet, apiPost, apiPut } from "@/lib/api-client";
+import { apiGet, apiPost, apiPut, isApiError } from "@/lib/api-client";
 import { showSuccess } from "@/lib/toast";
 
 // ==================== Enum Transformation Utilities ====================
@@ -125,8 +125,7 @@ export async function getAggregationCenters(filters?: AggregationFilters): Promi
     const centers = await apiGet<any[]>('/aggregation/centers', params);
     return centers.map(transformAggregationCenter);
   } catch (error) {
-    console.error('Error fetching aggregation centers:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -138,8 +137,8 @@ export async function getAggregationCenterById(id: string): Promise<AggregationC
   try {
     return await apiGet<AggregationCenter>(`/aggregation/centers/${id}`);
   } catch (error) {
-    console.error('Error fetching aggregation center:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -282,8 +281,7 @@ export async function getStockTransactions(filters?: StockFilters): Promise<Stoc
     const transactions = await apiGet<any[]>('/aggregation/stock-transactions', params);
     return transactions.map(transformStockTransaction);
   } catch (error) {
-    console.error('Error fetching stock transactions:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -328,8 +326,7 @@ export async function searchBatches(query: string, limit: number = 10): Promise<
     const transactions = await apiGet<any[]>('/aggregation/batches/search', params);
     return transactions.map(transformStockTransaction);
   } catch (error) {
-    console.error('Error searching batches:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -365,8 +362,7 @@ export async function searchOrders(query: string, limit: number = 10): Promise<O
     const orders = await apiGet<OrderSearchResult[]>('/aggregation/orders/search', params);
     return orders;
   } catch (error) {
-    console.error('Error searching orders:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -399,8 +395,7 @@ export async function searchFarmers(query: string, limit: number = 10): Promise<
     const farmers = await apiGet<FarmerSearchResult[]>('/aggregation/farmers/search', params);
     return farmers;
   } catch (error) {
-    console.error('Error searching farmers:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -507,8 +502,7 @@ export async function getInventory(filters?: {
 
     return await apiGet<InventoryItem[]>('/aggregation/inventory', params);
   } catch (error) {
-    console.error('Error fetching inventory:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -539,8 +533,7 @@ export async function getInventoryBatches(filters?: {
 
     return await apiGet<(InventoryItem & { stockTransaction: any })[]>('/aggregation/inventory/batches', params);
   } catch (error) {
-    console.error('Error fetching inventory batches:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -571,8 +564,7 @@ export async function getQualityChecks(filters?: {
 
     return await apiGet<QualityCheck[]>('/aggregation/quality-checks', params);
   } catch (error) {
-    console.error('Error fetching quality checks:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -662,8 +654,7 @@ export async function getWastageEntries(filters?: WastageFilters): Promise<Wasta
 
     return await apiGet<WastageEntry[]>('/aggregation/wastage', params);
   } catch (error) {
-    console.error('Error fetching wastage entries:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -722,28 +713,6 @@ export async function createWastageEntry(entry: Partial<WastageEntry>): Promise<
  * Backend: GET /api/v1/aggregation/stats
  */
 export async function getAggregationStats(): Promise<AggregationStats> {
-  try {
-    return await apiGet<AggregationStats>('/aggregation/stats');
-  } catch (error) {
-    console.error('Error fetching aggregation stats:', error);
-    return {
-      totalCenters: 0,
-      mainCenters: 0,
-      satelliteCenters: 0,
-      operationalCenters: 0,
-      totalStock: 0,
-      totalCapacity: 0,
-      utilizationRate: 0,
-      stockInToday: 0,
-      stockOutToday: 0,
-      activeFarmers: 0,
-      qualityDistribution: {
-        gradeA: 0,
-        gradeB: 0,
-        gradeC: 0,
-      },
-      totalWastage: 0,
-      wastageRate: 0,
-    };
-  }
+  // Throws ApiError: callers show an error state instead of zeroed stats.
+  return apiGet<AggregationStats>('/aggregation/stats');
 }

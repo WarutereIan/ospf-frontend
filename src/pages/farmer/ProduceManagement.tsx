@@ -147,7 +147,7 @@ export function ProduceManagement() {
     if (!newListingOpen) return;
     fetchCenters();
     if (user?.id) {
-      getProfileById(user.id).then((profile) => {
+      getProfileById(user.id).catch(() => null).then((profile) => {
         if (profile) {
           setNewListing((prev) => ({
             ...prev,

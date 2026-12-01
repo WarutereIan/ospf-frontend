@@ -37,7 +37,7 @@ import type {
   InputPaymentStatus,
 } from "@/types/input";
 import type { ApiResponse } from "@/types/inputCustomer";
-import { apiGet, apiPost, apiPut, apiDelete } from "@/lib/api-client";
+import { apiGet, apiPost, apiPut, apiDelete, isApiError } from "@/lib/api-client";
 import { showSuccess } from "@/lib/toast";
 
 // ==================== Enum Transformation Utilities ====================
@@ -297,8 +297,7 @@ export async function getInputs(filters?: InputFilters): Promise<Input[]> {
     const inputs = await apiGet<any[]>('/inputs', params);
     return inputs.map(transformInput);
   } catch (error) {
-    console.error('Error fetching inputs:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -311,8 +310,8 @@ export async function getInputById(id: string): Promise<Input | null> {
     const input = await apiGet<any>(`/inputs/${id}`);
     return transformInput(input);
   } catch (error) {
-    console.error('Error fetching input:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -450,8 +449,7 @@ export async function getInputOrders(filters?: InputOrderFilters): Promise<Input
     const orders = await apiGet<any[]>('/inputs/orders', params);
     return orders.map(transformInputOrder);
   } catch (error) {
-    console.error('Error fetching input orders:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -464,8 +462,8 @@ export async function getInputOrderById(id: string): Promise<InputOrder | null> 
     const order = await apiGet<any>(`/inputs/orders/${id}`);
     return transformInputOrder(order);
   } catch (error) {
-    console.error('Error fetching input order:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -544,8 +542,7 @@ export async function getInputCustomers(filters?: CustomerFilters): Promise<Inpu
     const customers = await apiGet<any[]>('/inputs/customers', params);
     return customers.map(transformInputCustomer);
   } catch (error) {
-    console.error('Error fetching input customers:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -558,8 +555,8 @@ export async function getInputCustomerById(id: string): Promise<InputCustomer | 
     const customer = await apiGet<any>(`/inputs/customers/${id}`);
     return transformInputCustomer(customer);
   } catch (error) {
-    console.error('Error fetching input customer:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -572,8 +569,7 @@ export async function getCustomerOrderHistory(customerId: string): Promise<Input
     const orders = await apiGet<any[]>(`/inputs/customers/${customerId}/orders`);
     return orders.map(transformInputOrder);
   } catch (error) {
-    console.error('Error fetching customer order history:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -584,21 +580,8 @@ export async function getCustomerOrderHistory(customerId: string): Promise<Input
  * Backend: GET /api/v1/inputs/stats
  */
 export async function getInputStats(): Promise<InputStats> {
-  try {
-    return await apiGet<InputStats>('/inputs/stats');
-  } catch (error) {
-    console.error('Error fetching input stats:', error);
-    return {
-      totalInputs: 0,
-      activeInputs: 0,
-      outOfStock: 0,
-      totalOrders: 0,
-      pendingOrders: 0,
-      completedOrders: 0,
-      totalRevenue: 0,
-      totalCustomers: 0,
-    };
-  }
+  // Throws ApiError: callers show an error state instead of zeroed stats.
+  return apiGet<InputStats>('/inputs/stats');
 }
 
 /**
@@ -606,17 +589,6 @@ export async function getInputStats(): Promise<InputStats> {
  * Backend: GET /api/v1/inputs/customers/stats
  */
 export async function getCustomerStats(): Promise<CustomerStats> {
-  try {
-    return await apiGet<CustomerStats>('/inputs/customers/stats');
-  } catch (error) {
-    console.error('Error fetching customer stats:', error);
-    return {
-      total: 0,
-      active: 0,
-      inactive: 0,
-      new: 0,
-      totalRevenue: 0,
-      averageOrderValue: 0,
-    };
-  }
+  // Throws ApiError: callers show an error state instead of zeroed stats.
+  return apiGet<CustomerStats>('/inputs/customers/stats');
 }

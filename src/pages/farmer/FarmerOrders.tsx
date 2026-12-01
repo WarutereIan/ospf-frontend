@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
 import type { MarketplaceOrder } from "@/types/marketplace";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,7 +31,7 @@ import {
 
 export function FarmerOrders() {
   const navigate = useNavigate();
-  const { orders, fetchOrders, updateOrderStatus, isLoading, orderFilters, setOrderFilters } = useMarketplace();
+  const { orders, fetchOrders, updateOrderStatus, isLoading, orderFilters, setOrderFilters, error: dataError } = useMarketplace();
   const { user } = useAuth();
   
   const [filteredOrders, setFilteredOrders] = useState<MarketplaceOrder[]>([]);
@@ -169,6 +170,7 @@ export function FarmerOrders() {
 
   return (
     <div className="space-y-6">
+      <ErrorState message={dataError} onRetry={() => user?.id && fetchOrders({ farmerId: user.id, status: statusFilter !== "all" ? (statusFilter as never) : undefined })} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

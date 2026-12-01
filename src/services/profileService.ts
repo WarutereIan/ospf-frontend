@@ -31,7 +31,7 @@ import type {
   ProfileStatus,
 } from "@/types/profile";
 import type { ApiResponse } from "@/types/inputCustomer";
-import { apiGet, apiPut, apiPost } from "@/lib/api-client";
+import { apiGet, apiPut, apiPost, isApiError } from "@/lib/api-client";
 
 // ==================== Enum Transformation Utilities ====================
 
@@ -99,8 +99,8 @@ export async function getProfileById(id: string): Promise<Profile | null> {
     const profile = await apiGet<any>(`/profiles/${id}`);
     return transformProfile(profile);
   } catch (error) {
-    console.error('Error fetching profile:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -114,8 +114,8 @@ export async function getFarmerProfile(id: string): Promise<FarmerProfile | null
     const profile = await apiGet<any>(`/profiles/${id}/farmer`);
     return transformProfile(profile) as FarmerProfile;
   } catch (error) {
-    console.error('Error fetching farmer profile:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -129,8 +129,8 @@ export async function getBuyerProfile(id: string): Promise<BuyerProfile | null> 
     const profile = await apiGet<any>(`/profiles/${id}/buyer`);
     return transformProfile(profile) as BuyerProfile;
   } catch (error) {
-    console.error('Error fetching buyer profile:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -149,8 +149,7 @@ export async function getProfiles(filters?: ProfileFilters): Promise<Profile[]> 
 
     return await apiGet<Profile[]>('/profiles', params);
   } catch (error) {
-    console.error('Error fetching profiles:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -291,8 +290,7 @@ export async function getRatings(filters?: RatingFilters & { userId?: string }):
 
     return await apiGet<Rating[]>(`/profiles/${filters.userId}/ratings`, params);
   } catch (error) {
-    console.error('Error fetching ratings:', error);
-    return [];
+    throw error;
   }
 }
 

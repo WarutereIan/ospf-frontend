@@ -13,7 +13,7 @@
  * - POST /api/v1/users/:id/reset-password - Reset password (admin/staff)
  */
 
-import { apiGet, apiPost, apiPut, apiPatch, apiPostFormData, apiDelete } from "@/lib/api-client";
+import { apiGet, apiPost, apiPut, apiPatch, apiPostFormData, apiDelete, isApiError } from "@/lib/api-client";
 import type { UserRole } from "@/contexts/AuthContext";
 
 export type UserStatus = 'active' | 'inactive' | 'suspended' | 'pending';
@@ -199,8 +199,7 @@ export async function getUsers(filters?: {
       lastLogin: user.lastLogin,
     }));
   } catch (error) {
-    console.error('Error fetching users:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -222,8 +221,8 @@ export async function getUserById(id: string): Promise<User | null> {
       lastLogin: response.lastLogin,
     };
   } catch (error) {
-    console.error('Error fetching user:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 

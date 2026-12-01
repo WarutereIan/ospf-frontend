@@ -19,6 +19,7 @@ import {
 import { LineChart, PieChart } from "@/components/visualizations";
 import { Progress } from "@/components/ui/progress";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { usePayment } from "@/contexts/PaymentContext";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -69,7 +70,8 @@ export function BuyerDashboard() {
   const { 
     orders, 
     fetchOrders,
-    isLoading: marketplaceLoading 
+    isLoading: marketplaceLoading,
+    error: dataError,
   } = useMarketplace();
   
   const { 
@@ -450,6 +452,7 @@ export function BuyerDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
+      <ErrorState message={dataError} onRetry={() => window.location.reload()} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

@@ -26,6 +26,7 @@ import {
   AlertCard,
 } from "@/components/visualizations";
 import { useAggregation } from "@/contexts/AggregationContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 
 interface ManagerStats {
@@ -87,7 +88,8 @@ export function AggregationManagerDashboard() {
     fetchTransactions, 
     fetchQualityChecks,
     fetchStats,
-    isLoading: aggregationLoading 
+    isLoading: aggregationLoading,
+    error: dataError,
   } = useAggregation();
   
   const { 
@@ -345,6 +347,7 @@ export function AggregationManagerDashboard() {
 
   return (
     <div className="space-y-6">
+      <ErrorState message={dataError} onRetry={() => window.location.reload()} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

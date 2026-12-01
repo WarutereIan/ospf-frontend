@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { IconSeeding, IconShoppingCart, IconSearch, IconFilter, IconStar, IconTruck, IconLoader2 } from "@tabler/icons-react";
 import { useInput } from "@/contexts/InputContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
 import { createInputOrder } from "@/services/inputService";
 import { showSuccess, showError } from "@/lib/toast";
@@ -44,7 +45,7 @@ interface InputItem {
 const ESTIMATED_TRANSPORT_FEE_KES = 500;
 
 export default function InputMarketplace() {
-  const { inputs, fetchInputs, isLoading } = useInput();
+  const { inputs, fetchInputs, isLoading, error: dataError } = useInput();
   const { user } = useAuth();
   
   const [searchQuery, setSearchQuery] = useState("");
@@ -195,6 +196,7 @@ export default function InputMarketplace() {
 
   return (
     <div className="p-6 space-y-6">
+      <ErrorState message={dataError} onRetry={() => fetchInputs()} />
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-foreground">Input Marketplace</h1>

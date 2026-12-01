@@ -40,7 +40,7 @@ import type {
   PickupSlotStatus,
 } from "@/types/transport";
 import type { ApiResponse } from "@/types/inputCustomer";
-import { apiGet, apiPost, apiPut, apiDelete } from "@/lib/api-client";
+import { apiGet, apiPost, apiPut, apiDelete, isApiError } from "@/lib/api-client";
 
 // ==================== Enum Transformation Utilities ====================
 
@@ -461,8 +461,7 @@ export async function getTransportRequests(filters?: TransportFilters): Promise<
     const requests = await apiGet<any[]>('/transport/requests', params);
     return requests.map(transformTransportRequest);
   } catch (error) {
-    console.error('Error fetching transport requests:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -475,8 +474,8 @@ export async function getTransportRequestById(id: string): Promise<TransportRequ
     const request = await apiGet<any>(`/transport/requests/${id}`);
     return transformTransportRequest(request);
   } catch (error) {
-    console.error('Error fetching transport request:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -677,8 +676,7 @@ export async function getActiveDeliveries(filters?: {
     const deliveries = await apiGet<any[]>('/transport/deliveries', params);
     return deliveries.map(transformActiveDelivery);
   } catch (error) {
-    console.error('Error fetching active deliveries:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -745,8 +743,7 @@ export async function getTrackingUpdates(requestId: string): Promise<DeliveryTra
   try {
     return await apiGet<DeliveryTrackingUpdate[]>(`/transport/tracking/${requestId}`);
   } catch (error) {
-    console.error('Error fetching tracking updates:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -755,20 +752,8 @@ export async function getTrackingUpdates(requestId: string): Promise<DeliveryTra
  * Backend: GET /api/v1/transport/stats
  */
 export async function getTransportStats(): Promise<TransportStats> {
-  try {
-    return await apiGet<TransportStats>('/transport/stats');
-  } catch (error) {
-    console.error('Error fetching transport stats:', error);
-    return {
-      totalRequests: 0,
-      pendingRequests: 0,
-      activeDeliveries: 0,
-      completedDeliveries: 0,
-      totalRevenue: 0,
-      averageDistance: 0,
-      onTimeDeliveryRate: 0,
-    };
-  }
+  // Throws ApiError: callers show an error state instead of zeroed stats.
+  return apiGet<TransportStats>('/transport/stats');
 }
 
 // ==================== Farm Pickup Schedule Services ====================
@@ -801,8 +786,7 @@ export async function getPickupSchedules(filters?: PickupScheduleFilters): Promi
     
     return transformed;
   } catch (error) {
-    console.error('Error fetching pickup schedules:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -815,8 +799,8 @@ export async function getPickupScheduleById(id: string): Promise<FarmPickupSched
     const schedule = await apiGet<any>(`/transport/pickup-schedules/${id}`);
     return transformPickupSchedule(schedule);
   } catch (error) {
-    console.error('Error fetching pickup schedule:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -960,8 +944,7 @@ export async function getPickupSlots(scheduleId: string): Promise<PickupSlot[]> 
     const slots = await apiGet<any[]>('/transport/pickup-slots', { scheduleId });
     return slots.map(transformPickupSlot);
   } catch (error) {
-    console.error('Error fetching pickup slots:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -1069,8 +1052,8 @@ export async function getAggregationCenterCapacity(centerId: string): Promise<Ag
       lastUpdated: center.updatedAt || new Date().toISOString(),
     };
   } catch (error) {
-    console.error('Error fetching aggregation center capacity:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -1100,8 +1083,7 @@ export async function getAvailablePickupSchedules(filters?: {
     
     return schedules;
   } catch (error) {
-    console.error('Error fetching available pickup schedules:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -1145,8 +1127,7 @@ export async function getScheduleBookings(scheduleId: string, filters?: {
       photos: booking.photos || [],
     }));
   } catch (error) {
-    console.error('Error fetching schedule bookings:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -1164,8 +1145,7 @@ export async function getFarmerPickupBookings(farmerId: string, filters?: {
     if (filters?.scheduleId) params.scheduleId = filters.scheduleId;
     return await apiGet<PickupSlotBooking[]>('/transport/pickup-slots/bookings', params);
   } catch (error) {
-    console.error('Error fetching farmer pickup bookings:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -1282,8 +1262,8 @@ export async function getPickupReceiptByBooking(bookingId: string): Promise<Pick
     if (!receipt) return null;
     return transformPickupReceipt(receipt);
   } catch (error) {
-    console.error('Error fetching pickup receipt:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 

@@ -8,6 +8,7 @@ import {
   StarRating,
 } from "@/components/visualizations";
 import { useTransport } from "@/contexts/TransportContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function TransportProviderDashboard() {
@@ -19,7 +20,8 @@ export default function TransportProviderDashboard() {
     fetchRequests,
     fetchActiveDeliveries,
     fetchStats,
-    isLoading: transportLoading 
+    isLoading: transportLoading,
+    error: dataError,
   } = useTransport();
 
   // Fetch data on mount
@@ -121,6 +123,7 @@ export default function TransportProviderDashboard() {
 
   return (
     <div className="p-6 space-y-6">
+      <ErrorState message={dataError} onRetry={() => window.location.reload()} />
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-foreground">Transport Provider Dashboard</h1>

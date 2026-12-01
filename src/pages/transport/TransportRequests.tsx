@@ -26,11 +26,12 @@ import {  Select,
 import { Label } from "@/components/ui/label";
 import { IconTruck, IconMapPin, IconClock, IconWeight, IconCurrency } from "@tabler/icons-react";
 import { useTransport } from "@/contexts/TransportContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
 import type { TransportRequest } from "@/types/transport";
 
 export default function TransportRequests() {
-  const { requests, fetchRequests, acceptRequest, rejectRequest, isLoading } = useTransport();
+  const { requests, fetchRequests, acceptRequest, rejectRequest, isLoading, error: dataError } = useTransport();
   const { user } = useAuth();
   
   const [selectedRequest, setSelectedRequest] = useState<TransportRequest | null>(null);
@@ -128,6 +129,7 @@ export default function TransportRequests() {
 
   return (
     <div className="p-6 space-y-6">
+      <ErrorState message={dataError} onRetry={() => window.location.reload()} />
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-foreground">Transport Requests</h1>

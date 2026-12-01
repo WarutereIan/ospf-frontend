@@ -16,13 +16,14 @@ import {
 import { IconTruck, IconMapPin, IconPhoto, IconCheck, IconLocation, IconLoader2 } from "@tabler/icons-react";
 import { DeliveryTrackingMap } from "@/components/transport/DeliveryTrackingMap";
 import { useTransport } from "@/contexts/TransportContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
 import { uploadImage } from "@/services/uploadService";
 import { showSuccess, showError } from "@/lib/toast";
 import type { Delivery } from "@/types/transport";
 
 export default function ActiveDeliveries() {
-  const { activeDeliveries, fetchActiveDeliveries, updateRequestStatus, addTracking, isLoading } = useTransport();
+  const { activeDeliveries, fetchActiveDeliveries, updateRequestStatus, addTracking, isLoading, error: dataError } = useTransport();
   const { user } = useAuth();
   
   const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);
@@ -247,6 +248,7 @@ export default function ActiveDeliveries() {
 
   return (
     <div className="p-6 space-y-6">
+      <ErrorState message={dataError} onRetry={() => fetchActiveDeliveries()} />
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-foreground">Active Deliveries</h1>

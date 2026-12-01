@@ -24,7 +24,7 @@ import type {
   NotificationPriority,
 } from "@/types/notification";
 import type { ApiResponse } from "@/types/inputCustomer";
-import { apiGet, apiPut, apiDelete } from "@/lib/api-client";
+import { apiGet, apiPut, apiDelete, isApiError } from "@/lib/api-client";
 
 interface NotificationListResponse {
   notifications: Notification[];
@@ -113,8 +113,7 @@ export async function getNotifications(filters?: NotificationFilters): Promise<N
     // Transform each notification to include status field
     return notifications.map(transformNotification);
   } catch (error) {
-    console.error('Error fetching notifications:', error);
-    return [];
+    throw error;
   }
 }
 
@@ -127,8 +126,8 @@ export async function getNotificationById(id: string): Promise<Notification | nu
     const notification = await apiGet<any>(`/notifications/${id}`);
     return transformNotification(notification);
   } catch (error) {
-    console.error('Error fetching notification:', error);
-    return null;
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
   }
 }
 

@@ -32,6 +32,7 @@ import {
   IconTrendingUp,
 } from "@tabler/icons-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useCatalog } from "@/contexts/CatalogContext";
 import { RFQDetails } from "@/components/marketplace/RFQDetails";
@@ -74,6 +75,7 @@ export function BuyerRequests() {
     submitRFQResponse,
     submitSupplierOffer,
     isLoading,
+    error: dataError,
   } = useMarketplace();
 
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
@@ -297,6 +299,7 @@ export function BuyerRequests() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
+      <ErrorState message={dataError} onRetry={() => { fetchRFQs(); fetchSourcingRequests(); }} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

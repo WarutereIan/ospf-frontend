@@ -27,11 +27,12 @@ import {
   AgingHeatmap,
 } from "@/components/visualizations";
 import { useAggregation } from "@/contexts/AggregationContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useCatalog } from "@/contexts/CatalogContext";
 import type { InventoryItem } from "@/types/aggregation";
 
 export function InventoryManagement() {
-  const { inventory, fetchInventory, isLoading, selectedCenter, centers, fetchCenters } = useAggregation();
+  const { inventory, fetchInventory, isLoading, selectedCenter, centers, fetchCenters, error: dataError } = useAggregation();
   const { varieties: catalogVarieties, qualityGrades: catalogGrades, getGradeColor } = useCatalog();
   
   const [filteredInventory, setFilteredInventory] = useState<InventoryItem[]>([]);
@@ -197,6 +198,7 @@ export function InventoryManagement() {
 
   return (
     <div className="space-y-6">
+      <ErrorState message={dataError} onRetry={() => fetchInventory(selectedCenter?.id)} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
