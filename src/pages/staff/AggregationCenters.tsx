@@ -248,14 +248,14 @@ export function AggregationCenters() {
             <div className="relative flex-1">
               <IconSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search by name, code, or location..."
+                aria-label="Search centres" placeholder="Search by name, code, or location..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
               />
             </div>
             <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="w-full sm:w-[200px]">
+              <SelectTrigger aria-label="Centre type" className="w-full sm:w-[200px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -265,7 +265,7 @@ export function AggregationCenters() {
               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-[200px]">
+              <SelectTrigger aria-label="Status" className="w-full sm:w-[200px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -368,7 +368,7 @@ export function AggregationCenters() {
           <div className="space-y-4">
             <div className="space-y-2">
               <label className="text-sm font-medium">Center Name *</label>
-              <Input
+              <Input aria-label="Center Name"
                 placeholder="e.g., Kangundo Main Aggregation Center"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -376,7 +376,7 @@ export function AggregationCenters() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Location *</label>
-              <Input
+              <Input aria-label="Location"
                 placeholder="e.g., Kangundo Market"
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
@@ -389,7 +389,7 @@ export function AggregationCenters() {
                   value={formData.county || ""}
                   onValueChange={(value) => setFormData({ ...formData, county: value, subCounty: undefined, ward: undefined })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="County">
                     <SelectValue>{formData.county || "Select county"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -406,7 +406,7 @@ export function AggregationCenters() {
                   onValueChange={(value) => setFormData({ ...formData, subCounty: value || undefined, ward: undefined })}
                   disabled={subCounties.length === 0}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Subcounty">
                     <SelectValue>{formData.subCounty || "Select subcounty"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -425,7 +425,7 @@ export function AggregationCenters() {
                 onValueChange={(value) => setFormData({ ...formData, ward: value || undefined })}
                 disabled={wards.length === 0}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Ward">
                   <SelectValue>{formData.ward || "Select ward"}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -438,7 +438,7 @@ export function AggregationCenters() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Coordinates (lat,lng)</label>
-              <Input
+              <Input aria-label="Coordinates (lat,lng)"
                 placeholder="e.g., -1.2921,36.8219"
                 value={formData.coordinates ?? ""}
                 onChange={(e) => setFormData({ ...formData, coordinates: e.target.value })}
@@ -454,7 +454,7 @@ export function AggregationCenters() {
                   mainCenterId: value === "main" ? "" : formData.mainCenterId,
                 })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Center Type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -470,7 +470,7 @@ export function AggregationCenters() {
                   value={formData.mainCenterId}
                   onValueChange={(value) => setFormData({ ...formData, mainCenterId: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Main Center">
                     <SelectValue>{formData.mainCenterId ? (mainCenters.find((c) => c.id === formData.mainCenterId)?.name ?? formData.mainCenterId) : "Select main center"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -485,7 +485,7 @@ export function AggregationCenters() {
             )}
             <div className="space-y-2">
               <label className="text-sm font-medium">Total Capacity (kg) *</label>
-              <Input
+              <Input aria-label="Total Capacity (kg)"
                 type="number"
                 placeholder="e.g., 10000"
                 value={formData.totalCapacity || ""}
@@ -498,7 +498,7 @@ export function AggregationCenters() {
                 value={formData.managerId}
                 onValueChange={(value) => setFormData({ ...formData, managerId: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Manager">
                   <SelectValue>{formData.managerId ? (aggregationManagers.find((m) => m.id === formData.managerId)?.name ?? formData.managerId) : "Select aggregation manager"}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -516,7 +516,7 @@ export function AggregationCenters() {
                 value={formData.status}
                 onValueChange={(value) => setFormData({ ...formData, status: value as any })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -558,14 +558,14 @@ export function AggregationCenters() {
           <div className="space-y-4">
             <div className="space-y-2">
               <label className="text-sm font-medium">Center Name *</label>
-              <Input
+              <Input aria-label="Center Name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Location *</label>
-              <Input
+              <Input aria-label="Location"
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
               />
@@ -577,7 +577,7 @@ export function AggregationCenters() {
                   value={formData.county || ""}
                   onValueChange={(value) => setFormData({ ...formData, county: value, subCounty: undefined, ward: undefined })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="County">
                     <SelectValue>{formData.county || "Select county"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -594,7 +594,7 @@ export function AggregationCenters() {
                   onValueChange={(value) => setFormData({ ...formData, subCounty: value || undefined, ward: undefined })}
                   disabled={subCounties.length === 0}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Subcounty">
                     <SelectValue>{formData.subCounty || "Select subcounty"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -613,7 +613,7 @@ export function AggregationCenters() {
                 onValueChange={(value) => setFormData({ ...formData, ward: value || undefined })}
                 disabled={wards.length === 0}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Ward">
                   <SelectValue>{formData.ward || "Select ward"}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -626,7 +626,7 @@ export function AggregationCenters() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Coordinates</label>
-              <Input
+              <Input aria-label="Coordinates"
                 value={formData.coordinates ?? ""}
                 onChange={(e) => setFormData({ ...formData, coordinates: e.target.value })}
               />
@@ -640,7 +640,7 @@ export function AggregationCenters() {
                   centerType: value as "main" | "satellite",
                 })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Center Type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -656,7 +656,7 @@ export function AggregationCenters() {
                   value={formData.mainCenterId}
                   onValueChange={(value) => setFormData({ ...formData, mainCenterId: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Main Center">
                     <SelectValue>{formData.mainCenterId ? (mainCenters.find((c) => c.id === formData.mainCenterId)?.name ?? formData.mainCenterId) : "Select main center"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -671,7 +671,7 @@ export function AggregationCenters() {
             )}
             <div className="space-y-2">
               <label className="text-sm font-medium">Total Capacity (kg) *</label>
-              <Input
+              <Input aria-label="Total Capacity (kg)"
                 type="number"
                 value={formData.totalCapacity || ""}
                 onChange={(e) => setFormData({ ...formData, totalCapacity: parseFloat(e.target.value) || 0 })}
@@ -683,7 +683,7 @@ export function AggregationCenters() {
                 value={formData.managerId}
                 onValueChange={(value) => setFormData({ ...formData, managerId: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Manager">
                   <SelectValue>{formData.managerId ? (aggregationManagers.find((m) => m.id === formData.managerId)?.name ?? formData.managerId) : "Select aggregation manager"}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -701,7 +701,7 @@ export function AggregationCenters() {
                 value={formData.status}
                 onValueChange={(value) => setFormData({ ...formData, status: value as any })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

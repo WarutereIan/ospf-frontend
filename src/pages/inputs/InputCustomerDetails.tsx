@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useT } from "@/i18n";
-import { inputApi, type InputCustomer, type InputOrderRow } from "@/services/opsApi";
+import { inputApi, personName, type InputCustomer, type InputOrderRow, type PersonRef } from "@/services/opsApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -29,13 +29,13 @@ export default function InputCustomerDetails() {
     );
   }
   if (!data.data) return <PageSkeleton />;
-  const c = data.data.customer as InputCustomer & { farmerPhone?: string; location?: string };
+  const c = data.data.customer as InputCustomer & PersonRef & { farmerPhone?: string; location?: string };
   const orders = data.data.orders;
   const selected = orders.find((o) => o.id === openId) ?? null;
   const replace = (o: InputOrderRow) => data.setData((d) => (d ? { ...d, orders: d.orders.map((x) => (x.id === o.id ? o : x)) } : d));
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={c.farmerName ?? c.name ?? t("ops.common.unknownFarmer")} back={back} description={c.location ?? c.county ?? undefined} />
+      <PageHeader title={c.farmerName ?? c.name ?? personName(c, t("ops.common.unknownFarmer"))} back={back} description={c.location ?? c.county ?? ([c.profile?.ward, c.profile?.subCounty, c.profile?.county].filter(Boolean).join(", ") || undefined)} />
       <TelLink phone={c.farmerPhone ?? c.phone} className="w-full sm:w-auto sm:self-start" />
       <Section id="orders" title={t("ops.inputs.customers.orders")} count={orders.length}>
         {orders.length === 0 ? (

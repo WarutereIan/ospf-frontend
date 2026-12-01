@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- shared ops kit: components plus their small hooks/helpers */
 /** Input-provider pieces: quantity with unit, order card, order dialog (stays open, next step pinned). */
 import { useState } from "react";
 import { useFormat, useT } from "@/i18n";

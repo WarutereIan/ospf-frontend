@@ -5,8 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import {
-  IconTrendingUp,
-  IconTrendingDown,
   IconAlertTriangle,
   IconCheck,
   IconDownload,
@@ -504,7 +502,7 @@ export function QualityStandards() {
             <div className="flex-1">
               <Label>Date Range</Label>
               <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Date Range">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -518,7 +516,7 @@ export function QualityStandards() {
             <div className="flex-1">
               <Label>Sub-County</Label>
               <Select value={subCountyFilter} onValueChange={setSubCountyFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Sub-County">
                   <SelectValue />
                 </SelectTrigger>
               <SelectContent>
@@ -534,7 +532,7 @@ export function QualityStandards() {
             <div className="flex-1">
               <Label>Aggregation Center</Label>
               <Select value={centerFilter} onValueChange={setCenterFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Aggregation Center">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

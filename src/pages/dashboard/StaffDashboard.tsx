@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { formatMoney } from "@/lib/format";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -261,7 +262,7 @@ export function StaffDashboard() {
         const [year, month] = monthKey.split('-');
         const date = new Date(parseInt(year), parseInt(month) - 1);
         const monthLabel = date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-        return { name: monthLabel, revenue: Math.round(value / 1000) }; // Convert to K (thousands)
+        return { name: monthLabel, revenue: Math.round(value) };
       });
 
     // Quality data from inventory grouped by month (real data)
@@ -375,11 +376,11 @@ export function StaffDashboard() {
       },
       {
         label: "Revenue",
-        value: Math.round(currentRevenue / 1000), // Display in thousands (K)
+        value: Math.round(currentRevenue),
         data: revenueData.length > 0 ? revenueData : [{ name: "No Data", revenue: 0 }],
         dataKey: "revenue",
         color: "#10B981",
-        formatter: (value: number) => `KES ${value}K`,
+        formatter: (value: number) => formatMoney(value),
       },
       {
         label: "Trans.",
@@ -535,7 +536,7 @@ export function StaffDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Revenue</p>
-                <p className="text-2xl font-bold">KES {quickStats.revenue.toLocaleString()}</p>
+                <p className="text-2xl font-bold">{formatMoney(quickStats.revenue)}</p>
                 <p className="text-sm text-muted-foreground mt-1">From completed orders</p>
               </div>
               <IconCurrency className="h-8 w-8 text-success" />

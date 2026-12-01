@@ -826,7 +826,6 @@ const ops = {
       },
     },
   },
-  // @@SECTIONS
 };
 
 export default ops;

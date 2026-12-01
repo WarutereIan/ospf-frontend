@@ -48,7 +48,7 @@ export default function InputCustomers() {
           <OpsCard as="article">
             <div className="min-w-0">
               <h3 className="text-lg font-bold">
-                <Link to={`/dashboard/customers/${idOf(c)}`} className="underline-offset-4 hover:underline">
+                <Link to={`/dashboard/customers/${idOf(c)}`} className="inline-flex min-h-12 items-center underline-offset-4 hover:underline md:min-h-10">
                   {nameOf(c, t("ops.common.unknownFarmer"))}
                 </Link>
               </h3>

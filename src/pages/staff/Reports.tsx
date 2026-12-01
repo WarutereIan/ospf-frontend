@@ -334,7 +334,7 @@ export function StaffReports() {
             <div className="space-y-2">
               <Label>Report Type</Label>
               <Select value={reportType} onValueChange={setReportType}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Report Type">
                   <SelectValue>
                     {reportType ? "Selected" : "Select report type"}
                   </SelectValue>
@@ -355,7 +355,7 @@ export function StaffReports() {
             <div className="space-y-2">
               <Label>Date Range</Label>
               <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Date Range">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -372,7 +372,7 @@ export function StaffReports() {
             <div className="space-y-2">
               <Label>Export Format</Label>
               <Select value={exportFormat} onValueChange={setExportFormat}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Export Format">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -401,7 +401,7 @@ export function StaffReports() {
             <div className="space-y-2">
               <Label>Include Charts</Label>
               <Select value={includeCharts} onValueChange={(v) => setIncludeCharts(v as "yes" | "no")}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Include Charts">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

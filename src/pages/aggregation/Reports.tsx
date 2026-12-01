@@ -19,6 +19,10 @@ import { CenterPicker, useMyCenter } from "@/components/ops/aggregation";
 
 const PERIODS = [7, 30, 90] as const;
 
+function daysAgo(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+}
+
 function csvCell(v: unknown): string {
   const s = String(v ?? "");
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -30,7 +34,7 @@ export function AggregationReports() {
   const variety = useVarietyLabel();
   const { center, centers, error: centerError, reload: reloadCenters, select } = useMyCenter();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
-  const from = useMemo(() => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10), [days]);
+  const [from, setFrom] = useState(() => daysAgo(30));
   const data = useLoad(
     async () => {
       const [txs, losses] = await Promise.all([
@@ -96,7 +100,10 @@ export function AggregationReports() {
       {centerError ? <ErrorState error={centerError} onRetry={reloadCenters} /> : null}
       <div role="group" aria-label={t("ops.aggregation.reports.period")} className="flex flex-wrap gap-2">
         {PERIODS.map((p) => (
-          <Button key={p} variant={days === p ? "secondary" : "outline"} aria-pressed={days === p} onClick={() => setDays(p)}>
+          <Button key={p} variant={days === p ? "secondary" : "outline"} aria-pressed={days === p} onClick={() => {
+            setDays(p);
+            setFrom(daysAgo(p));
+          }}>
             {t("ops.aggregation.reports.lastDays", { days: p })}
           </Button>
         ))}

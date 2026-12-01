@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { formatMoney } from "@/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -161,7 +162,7 @@ export function Analytics() {
               <div>
                 <p className="text-sm text-muted-foreground">Total Revenue</p>
                 <p className="text-2xl font-bold">
-                  KES {data?.totalRevenue.toLocaleString() || 0}
+                  {formatMoney(data?.totalRevenue ?? 0)}
                 </p>
                 <div className="flex items-center gap-1 mt-1">
                   {data && data.growthRate.revenue > 0 ? (
@@ -214,7 +215,7 @@ export function Analytics() {
             <CardTitle className="text-lg">Average Order Value</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">KES {data?.averageOrderValue.toLocaleString() || 0}</div>
+            <div className="text-3xl font-bold">{formatMoney(data?.averageOrderValue ?? 0)}</div>
             <p className="text-sm text-muted-foreground mt-2">Per transaction</p>
           </CardContent>
         </Card>

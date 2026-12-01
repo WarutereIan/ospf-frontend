@@ -1,13 +1,10 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  IconMapPin,
   IconPackage,
   IconTrendingUp,
   IconTrendingDown,
-  IconDownload,
   IconBuilding,
   IconBuildingCommunity,
 } from "@tabler/icons-react";

@@ -73,7 +73,7 @@ function GroupList() {
         renderCard={(g) => (
           <OpsCard as="article">
             <h3 className="text-lg font-bold">
-              <Link to={`${BASE}/${g.id}`} className="underline-offset-4 hover:underline">
+              <Link to={`${BASE}/${g.id}`} className="inline-flex min-h-12 items-center underline-offset-4 hover:underline md:min-h-10">
                 {g.name}
               </Link>
             </h3>

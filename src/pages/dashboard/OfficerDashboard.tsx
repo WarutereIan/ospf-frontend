@@ -3,7 +3,7 @@
  * the last 7 days, centre stock, and advice sent. Only numbers that are in the
  * data; no trends without a previous period.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { IconSend, IconUsers } from "@tabler/icons-react";
 import { useFormat, useT } from "@/i18n";
@@ -20,6 +20,13 @@ type CentreRow = { id: string; name: string; currentStock: number; totalCapacity
 
 const WEEK = 7 * 86_400_000;
 
+type DashData = {
+  dashboardMetrics?: { totalFarmers?: number; activeFarmers?: number };
+  farmerActivity?: Activity[];
+  farmerGrowth?: Array<{ period: string; newFarmers: number }>;
+  centerPerformance?: { centerUtilization?: CentreRow[] };
+};
+
 export function OfficerDashboard() {
   const t = useT();
   const f = useFormat();
@@ -28,10 +35,11 @@ export function OfficerDashboard() {
     return { dash, area, advisories };
   }, []);
 
+  const [now] = useState(() => Date.now());
   const view = useMemo(() => {
-    const d = data.data?.dash as Record<string, any> | undefined;
+    const d = data.data?.dash as DashData | undefined;
     if (!d) return null;
-    const since = Date.now() - WEEK;
+    const since = now - WEEK;
     const activity: Activity[] = Array.isArray(d.farmerActivity) ? d.farmerActivity : [];
     const week = activity.filter((a) => new Date(a.date).getTime() >= since);
     const listings = week.filter((a) => a.type === "listing");
@@ -53,7 +61,7 @@ export function OfficerDashboard() {
       advisoriesWeek,
       week: [...week].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10),
     };
-  }, [data.data]);
+  }, [data.data, now]);
 
   const a = data.data?.area?.assignment;
   const areaName = a ? [a.ward, a.subCounty, a.county].filter(Boolean).join(", ") : "";
@@ -146,7 +154,7 @@ export function OfficerDashboard() {
               <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
                 {view.week.map((x) => (
                   <li key={`${x.type}-${x.id}`} className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 py-2">
-                    <Link to={`/dashboard/county-officer/farmers/${x.farmerId}`} className="text-base text-foreground underline-offset-4 hover:underline">
+                    <Link to={`/dashboard/county-officer/farmers/${x.farmerId}`} className="inline-flex min-h-11 items-center text-base text-foreground underline-offset-4 hover:underline">
                       {describe(x)}
                     </Link>
                     <span className="text-sm text-muted-foreground">{f.relativeDateTime(x.date)}</span>

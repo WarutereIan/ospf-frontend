@@ -37,7 +37,6 @@ import {
   BuyerOrderDetails,
   BuyerOrders,
   BuyerRequests,
-  CapacityManagement,
   Centers,
   ChangePasswordPage,
   CollectionReceiving,
@@ -75,8 +74,6 @@ import {
   PickupScheduleManagement,
   ProduceManagement,
   ProfileSettingsPage,
-  QualityCheck,
-  QualityChecksList,
   QualityStandards,
   RFQList,
   RFQManagement,
@@ -88,7 +85,6 @@ import {
   StaffReports,
   StockInForm,
   StockOutForm,
-  StorageManagement,
   TransporterJobs,
   TransporterEarnings,
   Users,
@@ -198,11 +194,9 @@ export function App() {
             <Route path="/dashboard/aggregation/order-processing" element={<OrderProcessing />} />
             <Route path="/dashboard/aggregation/orders/:id" element={<AggregationOrderDetails />} />
             <Route path="/dashboard/aggregation/inventory" element={<InventoryManagement />} />
-            <Route path="/dashboard/aggregation/storage" element={<StorageManagement />} />
-            <Route path="/dashboard/aggregation/capacity" element={<CapacityManagement />} />
-            <Route path="/dashboard/aggregation/quality-checks" element={<QualityChecksList />} />
-            <Route path="/dashboard/aggregation/quality-checks/new" element={<QualityCheck />} />
-            <Route path="/dashboard/aggregation/quality-checks/:id" element={<QualityCheck />} />
+            <Route path="/dashboard/aggregation/storage" element={<Navigate to="/dashboard/aggregation/inventory" replace />} />
+            <Route path="/dashboard/aggregation/capacity" element={<Navigate to="/dashboard/aggregation/inventory" replace />} />
+            <Route path="/dashboard/aggregation/quality-checks/*" element={<Navigate to="/dashboard/aggregation/order-processing" replace />} />
             <Route path="/dashboard/aggregation/buyer-matching" element={<Navigate to="/dashboard/aggregation/today" replace />} />
             <Route path="/dashboard/aggregation/reports" element={<AggregationReports />} />
             <Route path="/dashboard/aggregation/farmers" element={<FarmersCRM />} />

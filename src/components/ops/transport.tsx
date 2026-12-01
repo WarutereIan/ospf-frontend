@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- shared ops kit: components plus their small hooks/helpers */
 /**
  * Transporter job card: one trip from "accept" to "delivered" on one card.
  * Stage button is full width (56 px); the secondary action sits above it;

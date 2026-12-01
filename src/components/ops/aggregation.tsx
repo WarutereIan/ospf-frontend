@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- shared ops kit: components plus their small hooks/helpers */
 /**
  * Aggregation-centre pieces shared by Today, Stock in, Orders, Stock out and
  * the order page: the manager's centre, the delivery (stock-in) card and the

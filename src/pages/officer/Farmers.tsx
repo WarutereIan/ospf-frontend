@@ -57,7 +57,7 @@ function FarmerList() {
         renderCard={(p) => (
           <OpsCard as="article">
             <h3 className="text-lg font-bold">
-              <Link to={`${BASE}/${p.userId}`} className="underline-offset-4 hover:underline">
+              <Link to={`${BASE}/${p.userId}`} className="inline-flex min-h-12 items-center underline-offset-4 hover:underline md:min-h-10">
                 {fullName(p, t("ops.common.unknownFarmer"))}
               </Link>
             </h3>
@@ -70,7 +70,7 @@ function FarmerList() {
             id: "name",
             header: t("ops.common.name"),
             cell: (p) => (
-              <Link to={`${BASE}/${p.userId}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+              <Link to={`${BASE}/${p.userId}`} className="inline-flex min-h-10 items-center font-semibold text-primary underline-offset-4 hover:underline">
                 {fullName(p, t("ops.common.unknownFarmer"))}
               </Link>
             ),

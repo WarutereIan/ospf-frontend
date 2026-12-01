@@ -432,7 +432,7 @@ export function Locations() {
               <div className="relative mb-4">
                 <IconSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search counties by name or code..."
+                  aria-label="Search counties" placeholder="Search counties by name or code..."
                   value={countySearch}
                   onChange={(e) => setCountySearch(e.target.value)}
                   className="pl-8 max-w-sm"
@@ -498,7 +498,7 @@ export function Locations() {
               <div className="relative mb-4">
                 <IconSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search sub-counties by name or county..."
+                  aria-label="Search sub-counties" placeholder="Search sub-counties by name or county..."
                   value={subCountySearch}
                   onChange={(e) => setSubCountySearch(e.target.value)}
                   className="pl-8 max-w-sm"
@@ -564,7 +564,7 @@ export function Locations() {
               <div className="relative mb-4">
                 <IconSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search wards by name or sub-county..."
+                  aria-label="Search wards" placeholder="Search wards by name or sub-county..."
                   value={wardSearch}
                   onChange={(e) => setWardSearch(e.target.value)}
                   className="pl-8 max-w-sm"
@@ -630,7 +630,7 @@ export function Locations() {
               <div className="relative mb-4">
                 <IconSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search villages by name or ward..."
+                  aria-label="Search villages" placeholder="Search villages by name or ward..."
                   value={villageSearch}
                   onChange={(e) => setVillageSearch(e.target.value)}
                   className="pl-8 max-w-sm"
@@ -705,13 +705,13 @@ export function Locations() {
           </DialogHeader>
           <div className="space-y-4">
             <label className="text-sm font-medium">{selectedId ? "Name" : "Name(s)"}</label>
-            <Input
+            <Input aria-label="Name"
               value={countyForm.name}
               onChange={(e) => setCountyForm((p) => ({ ...p, name: e.target.value }))}
               placeholder={selectedId ? "e.g. Machakos" : "e.g. Machakos or Machakos, Nairobi, Kiambu"}
             />
             <label className="text-sm font-medium">Code (optional)</label>
-            <Input
+            <Input aria-label="Code"
               value={countyForm.code}
               onChange={(e) => setCountyForm((p) => ({ ...p, code: e.target.value }))}
               placeholder="e.g. MCK"
@@ -748,7 +748,7 @@ export function Locations() {
               searchPlaceholder="Search counties..."
             />
             <label className="text-sm font-medium">{selectedId ? "Name" : "Name(s)"}</label>
-            <Input
+            <Input aria-label="Name"
               value={subCountyForm.name}
               onChange={(e) => setSubCountyForm((p) => ({ ...p, name: e.target.value }))}
               placeholder={selectedId ? "e.g. Kangundo" : "e.g. Kangundo or Kangundo, Kathiani, Masinga"}
@@ -789,7 +789,7 @@ export function Locations() {
               searchPlaceholder="Search sub-counties..."
             />
             <label className="text-sm font-medium">{selectedId ? "Name" : "Name(s)"}</label>
-            <Input
+            <Input aria-label="Name"
               value={wardForm.name}
               onChange={(e) => setWardForm((p) => ({ ...p, name: e.target.value }))}
               placeholder={selectedId ? "e.g. Kangundo North" : "e.g. Kangundo North or Kangundo North, Kangundo South"}
@@ -830,7 +830,7 @@ export function Locations() {
               searchPlaceholder="Search wards..."
             />
             <label className="text-sm font-medium">{selectedId ? "Name" : "Name(s)"}</label>
-            <Input
+            <Input aria-label="Name"
               value={villageForm.name}
               onChange={(e) => setVillageForm((p) => ({ ...p, name: e.target.value }))}
               placeholder={selectedId ? "e.g. Masinga Central" : "e.g. Masinga Central or Masinga Central, Masinga East"}

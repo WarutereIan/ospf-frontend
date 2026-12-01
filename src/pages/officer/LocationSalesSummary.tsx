@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { formatMoney } from "@/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -442,7 +443,7 @@ export function LocationSalesSummary() {
           <div className="flex flex-col sm:flex-row gap-4 items-center">
             <Label>Report Type:</Label>
             <Select value={reportType} onValueChange={(value) => setReportType(value as "sales" | "stock")}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label="Report type" className="w-[180px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -452,7 +453,7 @@ export function LocationSalesSummary() {
             </Select>
             <Label>Date Range:</Label>
             <Select value={dateRange} onValueChange={setDateRange}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label="Date range" className="w-[180px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -485,7 +486,7 @@ export function LocationSalesSummary() {
                 <CardTitle className="text-sm font-medium">Total Value</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">KES {(totalValue / 1000).toFixed(0)}K</div>
+                <div className="text-2xl font-bold">{formatMoney(totalValue)}</div>
                 <p className="text-sm text-muted-foreground mt-1">Total revenue</p>
               </CardContent>
             </Card>
@@ -541,7 +542,7 @@ export function LocationSalesSummary() {
                   <TableRow>
                     <TableHead>Location</TableHead>
                     <TableHead>Total Sales (kg)</TableHead>
-                    <TableHead>Total Value (KES)</TableHead>
+                    <TableHead>Total value</TableHead>
                     <TableHead>Orders</TableHead>
                     <TableHead>Active Farmers</TableHead>
                     <TableHead>Avg Price/Kg</TableHead>
@@ -558,10 +559,10 @@ export function LocationSalesSummary() {
                         </div>
                       </TableCell>
                       <TableCell className="font-medium">{location.totalSales.toLocaleString()} kg</TableCell>
-                      <TableCell className="font-medium">KES {location.totalValue.toLocaleString()}</TableCell>
+                      <TableCell className="font-medium">{formatMoney(location.totalValue)}</TableCell>
                       <TableCell>{location.orderCount}</TableCell>
                       <TableCell>{location.activeFarmers}</TableCell>
-                      <TableCell>KES {location.avgPricePerKg}</TableCell>
+                      <TableCell>{formatMoney(location.avgPricePerKg)}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
                           {location.growthRate > 0 ? (

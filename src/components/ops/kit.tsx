@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- shared ops kit: components plus their small hooks/helpers */
 /**
  * Small building blocks shared by the operational screens (centre manager,
  * transporter, input provider, officer, staff). Phone first: 48 px targets,
