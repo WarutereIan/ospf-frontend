@@ -40,7 +40,7 @@ import type {
   PickupSlotStatus,
 } from "@/types/transport";
 import type { ApiResponse } from "@/types/inputCustomer";
-import { apiGet, apiPost, apiPut, apiDelete, isApiError } from "@/lib/api-client";
+import { apiGet, apiPost, apiPut, isApiError } from "@/lib/api-client";
 
 // ==================== Enum Transformation Utilities ====================
 
@@ -443,26 +443,23 @@ function transformPickupSlot(slot: any): PickupSlot {
  * Backend: GET /api/v1/transport/requests
  */
 export async function getTransportRequests(filters?: TransportFilters): Promise<TransportRequest[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.providerId) params.providerId = filters.providerId;
-    if (filters?.requesterId) params.requesterId = filters.requesterId;
-    // Transform status filter to backend format (UPPER_CASE) if provided
-    // Note: Frontend "in_transit" maps to both "IN_TRANSIT_PICKUP" and "IN_TRANSIT_DELIVERY" on backend
-    // For now, we don't filter by status if it's "in_transit" since backend has separate statuses
-    if (filters?.status && filters.status !== "all" && filters.status !== "in_transit") {
-      params.status = filters.status.toUpperCase();
-    }
-    // Transform type filter to backend format (UPPER_CASE) if provided
-    if (filters?.type && filters.type !== "all") {
-      params.type = filters.type.toUpperCase();
-    }
-
-    const requests = await apiGet<any[]>('/transport/requests', params);
-    return requests.map(transformTransportRequest);
-  } catch (error) {
-    throw error;
+  const params: Record<string, any> = {};
+  if (filters?.providerId) params.providerId = filters.providerId;
+  if (filters?.requesterId) params.requesterId = filters.requesterId;
+  // Transform status filter to backend format (UPPER_CASE) if provided
+  // Note: Frontend "in_transit" maps to both "IN_TRANSIT_PICKUP" and "IN_TRANSIT_DELIVERY" on backend
+  // For now, we don't filter by status if it's "in_transit" since backend has separate statuses
+  if (filters?.status && filters.status !== "all" && filters.status !== "in_transit") {
+    params.status = filters.status.toUpperCase();
   }
+  // Transform type filter to backend format (UPPER_CASE) if provided
+  if (filters?.type && filters.type !== "all") {
+    params.type = filters.type.toUpperCase();
+  }
+
+  const requests = await apiGet<any[]>('/transport/requests', params);
+  return requests.map(transformTransportRequest);
+  
 }
 
 /**
@@ -665,16 +662,13 @@ export async function getActiveDeliveries(filters?: {
   providerId?: string;
   requesterId?: string;
 }): Promise<ActiveDelivery[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.providerId) params.providerId = filters.providerId;
-    if (filters?.requesterId) params.requesterId = filters.requesterId;
+  const params: Record<string, any> = {};
+  if (filters?.providerId) params.providerId = filters.providerId;
+  if (filters?.requesterId) params.requesterId = filters.requesterId;
 
-    const deliveries = await apiGet<any[]>('/transport/deliveries', params);
-    return deliveries.map(transformActiveDelivery);
-  } catch (error) {
-    throw error;
-  }
+  const deliveries = await apiGet<any[]>('/transport/deliveries', params);
+  return deliveries.map(transformActiveDelivery);
+  
 }
 
 /**
@@ -737,11 +731,8 @@ export async function addTrackingUpdate(
  * Backend: GET /api/v1/transport/tracking/:requestId
  */
 export async function getTrackingUpdates(requestId: string): Promise<DeliveryTrackingUpdate[]> {
-  try {
-    return await apiGet<DeliveryTrackingUpdate[]>(`/transport/tracking/${requestId}`);
-  } catch (error) {
-    throw error;
-  }
+  return await apiGet<DeliveryTrackingUpdate[]>(`/transport/tracking/${requestId}`);
+  
 }
 
 /**
@@ -760,31 +751,28 @@ export async function getTransportStats(): Promise<TransportStats> {
  * Backend: GET /api/v1/transport/pickup-schedules
  */
 export async function getPickupSchedules(filters?: PickupScheduleFilters): Promise<FarmPickupSchedule[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.providerId) params.providerId = filters.providerId;
-    if (filters?.aggregationCenterId) params.centerId = filters.aggregationCenterId;
-    if (filters?.status && filters.status !== "all") {
-      // Transform status to backend format (UPPER_CASE)
-      params.status = filters.status.toUpperCase();
-    }
-    if (filters?.dateRange) {
-      params.dateFrom = filters.dateRange.start;
-      params.dateTo = filters.dateRange.end;
-    }
-
-    const schedules = await apiGet<any[]>('/transport/pickup-schedules', params);
-    const transformed = schedules.map(transformPickupSchedule);
-    
-    // Filter by available capacity on frontend if needed
-    if (filters?.hasAvailableCapacity) {
-      return transformed.filter(s => s.availableCapacity > 0);
-    }
-    
-    return transformed;
-  } catch (error) {
-    throw error;
+  const params: Record<string, any> = {};
+  if (filters?.providerId) params.providerId = filters.providerId;
+  if (filters?.aggregationCenterId) params.centerId = filters.aggregationCenterId;
+  if (filters?.status && filters.status !== "all") {
+    // Transform status to backend format (UPPER_CASE)
+    params.status = filters.status.toUpperCase();
   }
+  if (filters?.dateRange) {
+    params.dateFrom = filters.dateRange.start;
+    params.dateTo = filters.dateRange.end;
+  }
+
+  const schedules = await apiGet<any[]>('/transport/pickup-schedules', params);
+  const transformed = schedules.map(transformPickupSchedule);
+  
+  // Filter by available capacity on frontend if needed
+  if (filters?.hasAvailableCapacity) {
+    return transformed.filter(s => s.availableCapacity > 0);
+  }
+  
+  return transformed;
+  
 }
 
 /**
@@ -937,12 +925,9 @@ export async function cancelPickupSchedule(id: string, reason?: string): Promise
  * Backend: GET /api/v1/transport/pickup-slots?scheduleId=...
  */
 export async function getPickupSlots(scheduleId: string): Promise<PickupSlot[]> {
-  try {
-    const slots = await apiGet<any[]>('/transport/pickup-slots', { scheduleId });
-    return slots.map(transformPickupSlot);
-  } catch (error) {
-    throw error;
-  }
+  const slots = await apiGet<any[]>('/transport/pickup-slots', { scheduleId });
+  return slots.map(transformPickupSlot);
+  
 }
 
 /**
@@ -1063,25 +1048,22 @@ export async function getAvailablePickupSchedules(filters?: {
   dateRange?: { start: string; end: string };
   minAvailableCapacity?: number;
 }): Promise<FarmPickupSchedule[]> {
-  try {
-    const scheduleFilters: PickupScheduleFilters = {
-      aggregationCenterId: filters?.aggregationCenterId,
-      dateRange: filters?.dateRange,
-      status: "published",
-      hasAvailableCapacity: filters?.minAvailableCapacity ? true : undefined,
-    };
-    
-    let schedules = await getPickupSchedules(scheduleFilters);
-    
-    // Filter by minimum available capacity
-    if (filters?.minAvailableCapacity) {
-      schedules = schedules.filter(s => s.availableCapacity >= filters.minAvailableCapacity!);
-    }
-    
-    return schedules;
-  } catch (error) {
-    throw error;
+  const scheduleFilters: PickupScheduleFilters = {
+    aggregationCenterId: filters?.aggregationCenterId,
+    dateRange: filters?.dateRange,
+    status: "published",
+    hasAvailableCapacity: filters?.minAvailableCapacity ? true : undefined,
+  };
+  
+  let schedules = await getPickupSchedules(scheduleFilters);
+  
+  // Filter by minimum available capacity
+  if (filters?.minAvailableCapacity) {
+    schedules = schedules.filter(s => s.availableCapacity >= filters.minAvailableCapacity!);
   }
+  
+  return schedules;
+  
 }
 
 /**
@@ -1091,41 +1073,38 @@ export async function getAvailablePickupSchedules(filters?: {
 export async function getScheduleBookings(scheduleId: string, filters?: {
   status?: string;
 }): Promise<PickupSlotBooking[]> {
-  try {
-    const params: Record<string, any> = { scheduleId };
-    if (filters?.status) params.status = filters.status;
-    const bookings = await apiGet<any[]>('/transport/pickup-slots/bookings', params, { showErrorToast: false });
-    
-    // Transform backend format to frontend format
-    return bookings.map((booking: any) => ({
-      id: booking.id,
-      slotId: booking.slotId,
-      scheduleId: booking.scheduleId,
-      farmerId: booking.farmerId,
-      farmerName: booking.farmerName || (booking.farmer?.profile 
-        ? `${booking.farmer.profile.firstName} ${booking.farmer.profile.lastName}`
-        : booking.farmer?.email || booking.farmer?.phone || 'Farmer'),
-      quantity: booking.quantity,
-      batchId: booking.batchId,
-      qrCode: booking.qrCode,
-      location: booking.location,
-      coordinates: booking.coordinates ? booking.coordinates.split(',').map(Number) : undefined,
-      contactPhone: booking.contactPhone || booking.farmer?.phone,
-      notes: booking.notes,
-      status: booking.status,
-      bookedAt: booking.bookedAt,
-      cancelledAt: booking.cancelledAt,
-      pickupConfirmed: booking.pickupConfirmed,
-      pickupConfirmedAt: booking.pickupConfirmedAt,
-      pickupConfirmedBy: booking.pickupConfirmedBy,
-      pickupReceiptId: booking.pickupReceiptId,
-      variety: booking.variety,
-      qualityGrade: booking.qualityGrade,
-      photos: booking.photos || [],
-    }));
-  } catch (error) {
-    throw error;
-  }
+  const params: Record<string, any> = { scheduleId };
+  if (filters?.status) params.status = filters.status;
+  const bookings = await apiGet<any[]>('/transport/pickup-slots/bookings', params, { showErrorToast: false });
+  
+  // Transform backend format to frontend format
+  return bookings.map((booking: any) => ({
+    id: booking.id,
+    slotId: booking.slotId,
+    scheduleId: booking.scheduleId,
+    farmerId: booking.farmerId,
+    farmerName: booking.farmerName || (booking.farmer?.profile 
+      ? `${booking.farmer.profile.firstName} ${booking.farmer.profile.lastName}`
+      : booking.farmer?.email || booking.farmer?.phone || 'Farmer'),
+    quantity: booking.quantity,
+    batchId: booking.batchId,
+    qrCode: booking.qrCode,
+    location: booking.location,
+    coordinates: booking.coordinates ? booking.coordinates.split(',').map(Number) : undefined,
+    contactPhone: booking.contactPhone || booking.farmer?.phone,
+    notes: booking.notes,
+    status: booking.status,
+    bookedAt: booking.bookedAt,
+    cancelledAt: booking.cancelledAt,
+    pickupConfirmed: booking.pickupConfirmed,
+    pickupConfirmedAt: booking.pickupConfirmedAt,
+    pickupConfirmedBy: booking.pickupConfirmedBy,
+    pickupReceiptId: booking.pickupReceiptId,
+    variety: booking.variety,
+    qualityGrade: booking.qualityGrade,
+    photos: booking.photos || [],
+  }));
+  
 }
 
 /**
@@ -1136,14 +1115,11 @@ export async function getFarmerPickupBookings(farmerId: string, filters?: {
   status?: string;
   scheduleId?: string;
 }): Promise<PickupSlotBooking[]> {
-  try {
-    const params: Record<string, any> = { farmerId };
-    if (filters?.status) params.status = filters.status;
-    if (filters?.scheduleId) params.scheduleId = filters.scheduleId;
-    return await apiGet<PickupSlotBooking[]>('/transport/pickup-slots/bookings', params);
-  } catch (error) {
-    throw error;
-  }
+  const params: Record<string, any> = { farmerId };
+  if (filters?.status) params.status = filters.status;
+  if (filters?.scheduleId) params.scheduleId = filters.scheduleId;
+  return await apiGet<PickupSlotBooking[]>('/transport/pickup-slots/bookings', params);
+  
 }
 
 /**

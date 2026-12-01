@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,14 +14,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  IconTruck,
   IconCalendar,
-  IconMapPin,
   IconPackage,
-  IconClock,
   IconCheck,
   IconLoader2,
-  IconAlertCircle,
   IconQrcode,
   IconPhoto,
   IconDownload,
@@ -36,7 +31,6 @@ import { getBatchVerifyUrl } from "@/services/traceabilityService";
 import generatePDF from "react-to-pdf";
 import { useAuth } from "@/contexts/AuthContext";
 import { showSuccess, showError, formatApiError } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 import { useCatalog } from "@/contexts/CatalogContext";
 import type { PickupSlotBooking, PickupReceipt } from "@/types/transport";
 

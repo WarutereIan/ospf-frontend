@@ -5,11 +5,9 @@
  * Profiles can be viewed by different roles and contexts.
  */
 
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
-import type { 
-  Profile, 
-  FarmerProfile, 
-  BuyerProfile, 
+import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import type {
+  Profile,
   ProfileFilters,
   Rating,
   RatingSummary,

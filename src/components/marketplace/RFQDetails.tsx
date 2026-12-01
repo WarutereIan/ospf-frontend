@@ -5,17 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 // Using simple button-based tabs instead of Tabs component
 import {
-  IconLoader2,
   IconCalendar,
   IconUsers,
-  IconCheck,
-  IconX,
-  IconShoppingCart,
-  IconStar,
-  IconMapPin,
-  IconCurrency,
   IconPackage,
-  IconArrowLeft,
   IconFileText,
 } from "@tabler/icons-react";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -58,7 +50,6 @@ export function RFQDetails({
     updateRFQResponseStatus,
     awardRFQ,
     convertRFQResponseToOrder,
-    isLoading,
   } = useMarketplace();
 
   const [responses, setResponses] = useState<RFQResponse[]>(rfq.responses || []);

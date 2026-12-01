@@ -17,7 +17,6 @@ import {
   IconPhone,
   IconBuildingBank,
   IconCash,
-  IconUpload,
   IconLoader2,
   IconAlertCircle,
   IconCheck,

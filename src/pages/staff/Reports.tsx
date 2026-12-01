@@ -2,21 +2,15 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import {
   IconFileText,
   IconDownload,
-  IconCalendar,
   IconChartBar,
   IconFileSpreadsheet,
   IconFileTypePdf,
   IconFileCode,
   IconTrendingUp,
-  IconUsers,
-  IconCurrency,
-  IconPackage,
 } from "@tabler/icons-react";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LineChart } from "@/components/visualizations";
 import { ReportMetricVisualizations } from "@/components/reports/ReportMetricVisualizations";
@@ -93,7 +87,7 @@ function downloadReportAsCsv(payload: any, filename: string) {
 }
 
 export function StaffReports() {
-  const { fetchReports, generateReportAction, isLoading } = useAnalytics();
+  const { fetchReports, generateReportAction } = useAnalytics();
   
   const [reportType, setReportType] = useState<string>("");
   const [dateRange, setDateRange] = useState<string>("month");

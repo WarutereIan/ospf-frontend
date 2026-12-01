@@ -5,21 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  IconArrowLeft, 
-  IconTrophy, 
-  IconTrendingUp, 
-  IconUsers, 
-  IconCurrency,
-  IconRefresh
+import {
+  IconArrowLeft,
+  IconTrophy,
+  IconTrendingUp,
+  IconUsers,
+  IconRefresh,
 } from "@tabler/icons-react";
 import { AchievementBadges } from "@/components/leaderboard/AchievementBadges";
 import { GrowthChart } from "@/components/leaderboard/GrowthChart";
-import {
-  PositionMarker,
-  HorizontalBarChart,
-  ProgressBar,
-} from "@/components/visualizations";
+import { ProgressBar } from "@/components/visualizations";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useAuth } from "@/contexts/AuthContext";

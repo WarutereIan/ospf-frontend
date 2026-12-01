@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -9,8 +9,6 @@ import {
   IconSearch,
   IconMessageCircle,
   IconClock,
-  IconCheck,
-  IconX,
   IconLoader2,
   IconShoppingCart,
 } from "@tabler/icons-react";
@@ -23,12 +21,11 @@ import type { Negotiation, NegotiationStatus } from "@/types/marketplace";
 
 export function NegotiationList() {
   const navigate = useNavigate();
-  const { user, role } = useAuth();
+  const { role } = useAuth();
   const {
     negotiations,
     fetchNegotiations,
     negotiationFilters,
-    setNegotiationFilters,
     isLoading,
   } = useMarketplace();
 

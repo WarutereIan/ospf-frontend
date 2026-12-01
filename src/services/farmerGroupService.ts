@@ -55,18 +55,15 @@ export async function getFarmerGroups(filters?: {
   isActive?: boolean;
   search?: string;
 }): Promise<FarmerGroup[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.county) params.county = filters.county;
-    if (filters?.subCounty) params.subCounty = filters.subCounty;
-    if (filters?.ward) params.ward = filters.ward;
-    if (filters?.isActive !== undefined) params.isActive = filters.isActive;
-    if (filters?.search) params.search = filters.search;
+  const params: Record<string, any> = {};
+  if (filters?.county) params.county = filters.county;
+  if (filters?.subCounty) params.subCounty = filters.subCounty;
+  if (filters?.ward) params.ward = filters.ward;
+  if (filters?.isActive !== undefined) params.isActive = filters.isActive;
+  if (filters?.search) params.search = filters.search;
 
-    return await apiGet<FarmerGroup[]>('/farmer-groups', params);
-  } catch (error) {
-    throw error;
-  }
+  return await apiGet<FarmerGroup[]>('/farmer-groups', params);
+  
 }
 
 /**

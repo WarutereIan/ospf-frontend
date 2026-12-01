@@ -64,16 +64,15 @@ interface FarmerActivity {
 }
 
 export function OfficerDashboard() {
-  const { 
-    centers, 
+  const {
+    centers,
     transactions,
     inventory,
-    stats: aggregationStats,
-    fetchCenters, 
+    fetchCenters,
     fetchTransactions,
     fetchInventory,
     fetchStats,
-    isLoading: aggregationLoading 
+    isLoading: aggregationLoading,
   } = useAggregation();
   
   const { 
@@ -82,16 +81,15 @@ export function OfficerDashboard() {
     isLoading: profileLoading 
   } = useProfile();
   
-  const { 
+  const {
     advisories,
     trends,
-    dashboardStats,
     countyOfficerAnalytics,
     fetchAdvisories,
     fetchTrends,
     fetchDashboardStats,
     fetchCountyOfficerAnalytics,
-    isLoading: analyticsLoading 
+    isLoading: analyticsLoading,
   } = useAnalytics();
 
   // Fetch data on mount

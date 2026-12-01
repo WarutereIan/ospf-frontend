@@ -24,14 +24,14 @@ import {  Select,
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { IconTruck, IconMapPin, IconClock, IconWeight, IconCurrency } from "@tabler/icons-react";
+import { IconTruck, IconMapPin, IconClock, IconWeight } from "@tabler/icons-react";
 import { useTransport } from "@/contexts/TransportContext";
 import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
 import type { TransportRequest } from "@/types/transport";
 
 export default function TransportRequests() {
-  const { requests, fetchRequests, acceptRequest, rejectRequest, isLoading, error: dataError } = useTransport();
+  const { requests, fetchRequests, acceptRequest, rejectRequest, error: dataError } = useTransport();
   const { user } = useAuth();
   
   const [selectedRequest, setSelectedRequest] = useState<TransportRequest | null>(null);

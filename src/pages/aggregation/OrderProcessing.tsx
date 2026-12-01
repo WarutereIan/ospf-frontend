@@ -7,16 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  IconPackage,
-  IconCheck,
-  IconLoader2,
-  IconRefresh,
-  IconSearch,
-  IconClock,
-  IconArrowRight,
-  IconCircleCheck,
-} from "@tabler/icons-react";
+import { IconLoader2, IconArrowRight, IconCircleCheck } from "@tabler/icons-react";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import type { MarketplaceOrder } from "@/types/marketplace";

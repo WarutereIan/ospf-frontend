@@ -1,14 +1,13 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -23,8 +22,6 @@ import {
   IconPlus,
   IconPackage,
   IconSearch,
-  IconEdit,
-  IconTrash,
   IconAlertTriangle,
   IconArrowLeft,
   IconPhoto,
@@ -35,11 +32,6 @@ import {
   IconX,
   IconInfoCircle,
 } from "@tabler/icons-react";
-import {
-  StackedBarChart,
-  StatusIndicator,
-  ProgressBar,
-} from "@/components/visualizations";
 import { OnFarmSortingGuide } from "@/components/farmer/OnFarmSortingGuide";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -110,7 +102,7 @@ const initialNewListing = {
 };
 
 export function ProduceManagement() {
-  const { listings, fetchListings, createListing, updateListing, deleteListing, isLoading, listingFilters, setListingFilters } = useMarketplace();
+  const { listings, fetchListings, createListing, deleteListing, isLoading } = useMarketplace();
   const { user } = useAuth();
   const { fetchFarmerBookings } = useTransport();
   const { centers: aggregationCenters, fetchCenters } = useAggregation();

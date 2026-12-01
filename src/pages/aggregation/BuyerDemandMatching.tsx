@@ -3,7 +3,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
@@ -17,7 +16,6 @@ import {
   IconSearch,
   IconPackage,
   IconUsers,
-  IconTrendingUp,
   IconCheck,
   IconX,
   IconAlertCircle,
@@ -31,7 +29,7 @@ import type { MarketplaceOrder } from "@/types/marketplace";
 export function BuyerDemandMatching() {
   const { inventory, fetchInventory, selectedCenter } = useAggregation();
   const { orders, fetchOrders } = useMarketplace();
-  const { varieties: catalogVarieties, qualityGrades: catalogGrades, getGradeColor } = useCatalog();
+  const { varieties: catalogVarieties, qualityGrades: catalogGrades } = useCatalog();
   
   const [filterVariety, setFilterVariety] = useState<string>("all");
   const [filterGrade, setFilterGrade] = useState<string>("all");

@@ -76,28 +76,26 @@ interface StockActivity {
 
 export function AggregationManagerDashboard() {
   const navigate = useNavigate();
-  const { 
+  const {
     centers,
-    selectedCenter, 
-    inventory, 
-    transactions, 
+    selectedCenter,
+    inventory,
+    transactions,
     qualityChecks,
-    stats: aggregationStats,
-    fetchCenters, 
-    fetchInventory, 
-    fetchTransactions, 
+    fetchCenters,
+    fetchInventory,
+    fetchTransactions,
     fetchQualityChecks,
     fetchStats,
     isLoading: aggregationLoading,
     error: dataError,
   } = useAggregation();
   
-  const { 
+  const {
     trends,
-    aggregationManagerAnalytics,
     fetchTrends,
     fetchAggregationManagerAnalytics,
-    isLoading: analyticsLoading 
+    isLoading: analyticsLoading,
   } = useAnalytics();
 
   const isLoading = aggregationLoading || analyticsLoading;

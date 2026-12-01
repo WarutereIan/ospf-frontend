@@ -115,12 +115,13 @@ export function SankeyChart({
     links: sankeyLinks,
   };
 
-  // Custom node component with safe rendering
-  const CustomNode = ({ x, y, width, height: nodeHeight, index, payload }: any) => {
+  // Custom node renderer with safe rendering (a render function, not a component
+  // created during render)
+  const renderNode = ({ x, y, width, height: nodeHeight, index, payload }: any) => {
     const node = validNodes[index];
     
     // Skip rendering if node doesn't exist or coordinates are invalid
-    if (!node) return null;
+    if (!node) return <g />;
     
     // Validate all numeric values
     const safeX = Number(x);
@@ -133,7 +134,7 @@ export function SankeyChart({
       !isFinite(safeX) || !isFinite(safeY) || !isFinite(safeWidth) || !isFinite(safeHeight) ||
       safeWidth <= 0 || safeHeight <= 0
     ) {
-      return null;
+      return <g />;
     }
 
     const isOut = safeX + safeWidth + 6 > 400;
@@ -175,8 +176,8 @@ export function SankeyChart({
     );
   };
 
-  // Custom link component to prevent NaN errors
-  const CustomLink = (props: any) => {
+  // Custom link renderer to prevent NaN errors
+  const renderLink = (props: any) => {
     const { sourceX, sourceY, sourceControlX, targetX, targetY, targetControlX, linkWidth } = props;
     
     // Validate all values
@@ -184,7 +185,7 @@ export function SankeyChart({
     const hasInvalidValue = values.some(v => isNaN(Number(v)) || !isFinite(Number(v)));
     
     if (hasInvalidValue || linkWidth <= 0) {
-      return null;
+      return <g />;
     }
 
     const path = `
@@ -207,8 +208,8 @@ export function SankeyChart({
     <ResponsiveContainer width="100%" height={height}>
       <RechartsSankey
         data={sankeyData}
-        node={<CustomNode />}
-        link={<CustomLink />}
+        node={renderNode}
+        link={renderLink}
         nodePadding={50}
         nodeWidth={15}
         margin={{ top: 20, right: 120, bottom: 20, left: 20 }}

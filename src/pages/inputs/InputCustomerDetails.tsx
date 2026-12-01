@@ -19,7 +19,6 @@ import {
   IconShoppingCart,
   IconCurrency,
   IconMail,
-  IconLoader2,
 } from "@tabler/icons-react";
 import { useInput } from "@/contexts/InputContext";
 import type { InputCustomer } from "@/types/input";

@@ -11,7 +11,6 @@ import {
   IconPackage,
   IconCurrency,
   IconDownload,
-  IconCalendar,
 } from "@tabler/icons-react";
 import { LineChart } from "@/components/visualizations";
 import { useAnalytics } from "@/contexts/AnalyticsContext";

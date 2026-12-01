@@ -1,11 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IconTruck, IconMapPin, IconPhoto, IconCheck, IconLocation, IconLoader2 } from "@tabler/icons-react";
+import { IconTruck, IconPhoto, IconCheck, IconLocation, IconLoader2 } from "@tabler/icons-react";
 import { DeliveryTrackingMap } from "@/components/transport/DeliveryTrackingMap";
 import { useTransport } from "@/contexts/TransportContext";
 import { ErrorState } from "@/components/ui/error-state";
@@ -23,7 +21,7 @@ import { showSuccess, showError } from "@/lib/toast";
 import type { Delivery } from "@/types/transport";
 
 export default function ActiveDeliveries() {
-  const { activeDeliveries, fetchActiveDeliveries, updateRequestStatus, addTracking, isLoading, error: dataError } = useTransport();
+  const { activeDeliveries, fetchActiveDeliveries, updateRequestStatus, addTracking, error: dataError } = useTransport();
   const { user } = useAuth();
   
   const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);

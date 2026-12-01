@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { IconPackage, IconMapPin, IconTrendingUp } from "@tabler/icons-react";
+import { IconMapPin } from "@tabler/icons-react";
 import { HorizontalBarChart } from "@/components/visualizations";
 
 interface VolumeByGrade {

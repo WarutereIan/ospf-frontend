@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,8 +21,6 @@ import type { QualityCheck } from "@/types/aggregation";
 export function QualityChecksList() {
   const navigate = useNavigate();
   const { qualityChecks, fetchQualityChecks, isLoading } = useAggregation();
-  
-  const [filteredChecks, setFilteredChecks] = useState<QualityCheck[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -32,7 +30,7 @@ export function QualityChecksList() {
   }, [fetchQualityChecks]);
 
   // Filter quality checks
-  useEffect(() => {
+  const filteredChecks = useMemo(() => {
     let filtered = [...qualityChecks];
 
     if (searchTerm) {
@@ -59,7 +57,7 @@ export function QualityChecksList() {
       });
     }
 
-    setFilteredChecks(filtered);
+    return filtered;
   }, [qualityChecks, searchTerm, statusFilter]);
 
   const getStatusBadge = (check: QualityCheck) => {

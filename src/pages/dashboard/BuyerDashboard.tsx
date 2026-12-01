@@ -4,16 +4,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   IconDownload,
   IconPlus,
   IconTrendingUp,
   IconTrendingDown,
   IconClock,
-  IconBell,
-  IconCalendar,
-  IconUser,
   IconRefresh,
 } from "@tabler/icons-react";
 import { LineChart, PieChart } from "@/components/visualizations";
@@ -74,10 +70,9 @@ export function BuyerDashboard() {
     error: dataError,
   } = useMarketplace();
   
-  const { 
-    paymentHistory,
+  const {
     fetchPaymentHistory,
-    isLoading: paymentLoading 
+    isLoading: paymentLoading,
   } = usePayment();
   
   const { 

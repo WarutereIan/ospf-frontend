@@ -14,18 +14,11 @@ import {
 } from "@/components/ui/dialog";
 import {
   IconPackage,
-  IconTrendingUp,
-  IconTrendingDown,
-  IconAlertTriangle,
   IconDownload,
   IconRefresh,
   IconSearch,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import {
-  TreemapChart,
-  AgingHeatmap,
-} from "@/components/visualizations";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { ErrorState } from "@/components/ui/error-state";
 import { useCatalog } from "@/contexts/CatalogContext";
@@ -35,18 +28,12 @@ export function InventoryManagement() {
   const { inventory, fetchInventory, isLoading, selectedCenter, centers, fetchCenters, error: dataError } = useAggregation();
   const { varieties: catalogVarieties, qualityGrades: catalogGrades, getGradeColor } = useCatalog();
   
-  const [filteredInventory, setFilteredInventory] = useState<InventoryItem[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [varietyFilter, setVarietyFilter] = useState("all");
   const [gradeFilter, setGradeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [cardFilter, setCardFilter] = useState<"all" | "fresh" | "aging" | "critical">("all");
 
-  const [treemapData, setTreemapData] = useState<Array<{ name: string; value: number; color: string }>>([]);
-  const [agingHeatmapData, setAgingHeatmapData] = useState<Array<{
-    batchId: string;
-    days: Array<{ day: number; status: "fresh" | "aging" | "critical" }>;
-  }>>([]);
 
   const [selectedBatch, setSelectedBatch] = useState<InventoryItem | null>(null);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
@@ -83,59 +70,8 @@ export function InventoryManagement() {
     fetchInventory(selectedCenter?.id);
   }, [fetchCenters, fetchInventory, selectedCenter?.id]);
 
-  // Prepare visualization data when inventory changes
-  useEffect(() => {
-    if (inventory.length === 0) return;
-
-    // Prepare treemap data
-    const treemap: Array<{ name: string; value: number; color: string }> = [];
-    inventory.forEach((item) => {
-      const name = `${item.variety} Grade ${item.qualityGrade}`;
-      const existing = treemap.find((t) => t.name === name);
-      if (existing) {
-        existing.value += item.quantity;
-      } else {
-        const colors: Record<string, string> = {
-          "Kenya": "#3B82F6",
-          "SPK004": "#22C55E",
-          "Kabode": "#F59E0B",
-        };
-        treemap.push({
-          name,
-          value: item.quantity,
-          color: colors[item.variety] || "#8B5CF6",
-        });
-      }
-    });
-    setTreemapData(treemap);
-
-    // Prepare aging heatmap data
-    const heatmap = inventory.map((item) => {
-      const days: Array<{ day: number; status: "fresh" | "aging" | "critical" }> = [];
-      const ageDays = getAgeDays(item);
-      for (let day = 1; day <= 7; day++) {
-        if (ageDays >= day) {
-          let status: "fresh" | "aging" | "critical";
-          if (day <= 3) {
-            status = "fresh";
-          } else if (day <= 6) {
-            status = "aging";
-          } else {
-            status = "critical";
-          }
-          days.push({ day, status });
-        }
-      }
-      return {
-        batchId: getBatchNumber(item),
-        days,
-      };
-    });
-    setAgingHeatmapData(heatmap);
-  }, [inventory]);
-
   // Filter inventory based on filters
-  useEffect(() => {
+  const filteredInventory = useMemo(() => {
     let filtered = [...inventory];
 
     if (searchTerm) {
@@ -168,7 +104,8 @@ export function InventoryManagement() {
     // Sort by age (oldest first) to prioritize action on older batches
     filtered.sort((a, b) => getAgeDays(b) - getAgeDays(a));
 
-    setFilteredInventory(filtered);
+    return filtered;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inventory, searchTerm, varietyFilter, gradeFilter, statusFilter, cardFilter]);
 
   const totalStock = inventory.reduce((sum, item) => sum + item.quantity, 0);
@@ -182,18 +119,6 @@ export function InventoryManagement() {
     .filter((i) => getAgeStatus(getAgeDays(i)) === "critical")
     .reduce((sum, i) => sum + i.quantity, 0);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "fresh":
-        return "bg-green-100 text-green-800";
-      case "aging":
-        return "bg-yellow-100 text-yellow-800";
-      case "critical":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
 
 
   return (

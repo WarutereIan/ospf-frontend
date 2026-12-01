@@ -16,7 +16,7 @@
  * and fetch functions. All data flows through this context from the service.
  */
 
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 import type {
   DashboardStats,
   TrendData,
@@ -24,7 +24,6 @@ import type {
   ReportTemplate,
   Report,
   Leaderboard,
-  LeaderboardEntry,
   Advisory,
   AdvisoryFilters,
   AnalyticsFilters,

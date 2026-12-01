@@ -18,7 +18,6 @@ import {
   IconSearch,
   IconUsers,
   IconPlus,
-  IconEdit,
   IconTrash,
   IconShield,
   IconMail,
@@ -54,14 +53,13 @@ interface Permission {
 }
 
 export function Users() {
-  const { 
-    profiles, 
-    fetchProfiles, 
+  const {
+    profiles,
+    fetchProfiles,
     isLoading,
     createUser,
     updateUser,
     updateUserStatus,
-    updateUserRole,
     resetUserPassword,
     deleteUser,
     updateProfile,

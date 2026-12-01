@@ -3,11 +3,10 @@ import { CollectionReceiving as CollectionReceivingComponent } from "@/component
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useAuth } from "@/contexts/AuthContext";
-import type { MarketplaceOrder } from "@/types/marketplace";
 
 export function CollectionReceiving() {
   const { orders, fetchOrders, markOrderAsCollected } = useMarketplace();
-  const { centers, fetchCenters } = useAggregation();
+  const { fetchCenters } = useAggregation();
   const { user } = useAuth();
 
   // Fetch buyer's orders that are ready for collection

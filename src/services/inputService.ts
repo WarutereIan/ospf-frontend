@@ -281,24 +281,21 @@ function transformInputCustomer(customer: any): InputCustomer {
  * Backend: GET /api/v1/inputs
  */
 export async function getInputs(filters?: InputFilters): Promise<Input[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.providerId) params.providerId = filters.providerId;
-    if (filters?.category) params.category = filters.category;
-    // Transform status filter to backend format (UPPER_CASE) if provided
-    if (filters?.status && filters.status !== "all") {
-      params.status = filters.status.toUpperCase().replace(/_/g, '_');
-    }
-    if (filters?.minPrice) params.minPrice = filters.minPrice;
-    if (filters?.maxPrice) params.maxPrice = filters.maxPrice;
-    if (filters?.search !== undefined) params.search = filters.search;
-    else if (filters?.searchQuery !== undefined) params.search = filters.searchQuery;
-
-    const inputs = await apiGet<any[]>('/inputs', params);
-    return inputs.map(transformInput);
-  } catch (error) {
-    throw error;
+  const params: Record<string, any> = {};
+  if (filters?.providerId) params.providerId = filters.providerId;
+  if (filters?.category) params.category = filters.category;
+  // Transform status filter to backend format (UPPER_CASE) if provided
+  if (filters?.status && filters.status !== "all") {
+    params.status = filters.status.toUpperCase().replace(/_/g, '_');
   }
+  if (filters?.minPrice) params.minPrice = filters.minPrice;
+  if (filters?.maxPrice) params.maxPrice = filters.maxPrice;
+  if (filters?.search !== undefined) params.search = filters.search;
+  else if (filters?.searchQuery !== undefined) params.search = filters.searchQuery;
+
+  const inputs = await apiGet<any[]>('/inputs', params);
+  return inputs.map(transformInput);
+  
 }
 
 /**
@@ -433,24 +430,21 @@ export async function deleteInput(id: string): Promise<void> {
  * Backend: GET /api/v1/inputs/orders
  */
 export async function getInputOrders(filters?: InputOrderFilters): Promise<InputOrder[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.farmerId) params.farmerId = filters.farmerId;
-    if (filters?.providerId) params.providerId = filters.providerId;
-    if (filters?.inputId) params.inputId = filters.inputId;
-    // Transform status filters to backend format (UPPER_CASE) if provided
-    if (filters?.status && filters.status !== "all") {
-      params.status = filters.status.toUpperCase().replace(/_/g, '_');
-    }
-    if (filters?.paymentStatus && filters.paymentStatus !== "all") {
-      params.paymentStatus = filters.paymentStatus.toUpperCase();
-    }
-
-    const orders = await apiGet<any[]>('/inputs/orders', params);
-    return orders.map(transformInputOrder);
-  } catch (error) {
-    throw error;
+  const params: Record<string, any> = {};
+  if (filters?.farmerId) params.farmerId = filters.farmerId;
+  if (filters?.providerId) params.providerId = filters.providerId;
+  if (filters?.inputId) params.inputId = filters.inputId;
+  // Transform status filters to backend format (UPPER_CASE) if provided
+  if (filters?.status && filters.status !== "all") {
+    params.status = filters.status.toUpperCase().replace(/_/g, '_');
   }
+  if (filters?.paymentStatus && filters.paymentStatus !== "all") {
+    params.paymentStatus = filters.paymentStatus.toUpperCase();
+  }
+
+  const orders = await apiGet<any[]>('/inputs/orders', params);
+  return orders.map(transformInputOrder);
+  
 }
 
 /**
@@ -532,18 +526,15 @@ export async function updateInputOrderStatus(
  * Backend: GET /api/v1/inputs/customers
  */
 export async function getInputCustomers(filters?: CustomerFilters): Promise<InputCustomer[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.providerId) params.providerId = filters.providerId;
-    if (filters?.searchQuery !== undefined) params.search = filters.searchQuery;
-    if ((filters as any)?.minOrders) params.minOrders = (filters as any).minOrders;
-    if ((filters as any)?.minSpent) params.minSpent = (filters as any).minSpent;
+  const params: Record<string, any> = {};
+  if (filters?.providerId) params.providerId = filters.providerId;
+  if (filters?.searchQuery !== undefined) params.search = filters.searchQuery;
+  if ((filters as any)?.minOrders) params.minOrders = (filters as any).minOrders;
+  if ((filters as any)?.minSpent) params.minSpent = (filters as any).minSpent;
 
-    const customers = await apiGet<any[]>('/inputs/customers', params);
-    return customers.map(transformInputCustomer);
-  } catch (error) {
-    throw error;
-  }
+  const customers = await apiGet<any[]>('/inputs/customers', params);
+  return customers.map(transformInputCustomer);
+  
 }
 
 /**
@@ -565,12 +556,9 @@ export async function getInputCustomerById(id: string): Promise<InputCustomer | 
  * Backend: GET /api/v1/inputs/customers/:id/orders
  */
 export async function getCustomerOrderHistory(customerId: string): Promise<InputOrder[]> {
-  try {
-    const orders = await apiGet<any[]>(`/inputs/customers/${customerId}/orders`);
-    return orders.map(transformInputOrder);
-  } catch (error) {
-    throw error;
-  }
+  const orders = await apiGet<any[]>(`/inputs/customers/${customerId}/orders`);
+  return orders.map(transformInputOrder);
+  
 }
 
 // ==================== Statistics ====================

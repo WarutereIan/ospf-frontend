@@ -21,7 +21,6 @@ import {
   IconCheck,
   IconX,
   IconLoader2,
-  IconRefresh,
   IconCalendar,
 } from "@tabler/icons-react";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -29,7 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { RecurringOrder } from "@/types/marketplace";
 
 export function RecurringOrders() {
-  const { recurringOrders, fetchRecurringOrders, createRecurringOrder, updateRecurringOrder, cancelRecurringOrder, isLoading } = useMarketplace();
+  const { recurringOrders, fetchRecurringOrders, updateRecurringOrder, cancelRecurringOrder } = useMarketplace();
   const { user } = useAuth();
   
   const [dialogOpen, setDialogOpen] = useState(false);

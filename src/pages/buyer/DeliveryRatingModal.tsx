@@ -16,8 +16,6 @@ import {
   IconLoader2,
   IconUser,
   IconTruck,
-  IconMessageCircle,
-  IconPackage,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -37,6 +35,47 @@ interface DeliveryRatingModalProps {
   driverId?: string;
   driverName?: string;
   onRatingsSubmitted: () => void;
+}
+
+/** Star rating input (module-level so it isn't re-created on every render). */
+function StarRating({
+  value,
+  onChange,
+  label,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  label: string;
+}) {
+  return (
+    <div className="space-y-3">
+      <Label className="text-sm font-medium">{label}</Label>
+      <div className="flex gap-2 items-center">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <button
+            key={star}
+            type="button"
+            onClick={() => onChange(star)}
+            className="focus:outline-none transition-transform hover:scale-110"
+          >
+            <IconStar
+              className={cn(
+                "h-8 w-8 transition-colors",
+                star <= value
+                  ? "text-yellow-500 fill-yellow-500"
+                  : "text-gray-300 hover:text-yellow-300"
+              )}
+            />
+          </button>
+        ))}
+        {value > 0 && (
+          <span className="ml-3 text-sm font-medium text-muted-foreground">
+            {value}/5
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function DeliveryRatingModal({
@@ -153,44 +192,6 @@ export function DeliveryRatingModal({
       setIsSubmitting(false);
     }
   };
-
-  const StarRating = ({
-    value,
-    onChange,
-    label,
-  }: {
-    value: number;
-    onChange: (value: number) => void;
-    label: string;
-  }) => (
-    <div className="space-y-3">
-      <Label className="text-sm font-medium">{label}</Label>
-      <div className="flex gap-2 items-center">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <button
-            key={star}
-            type="button"
-            onClick={() => onChange(star)}
-            className="focus:outline-none transition-transform hover:scale-110"
-          >
-            <IconStar
-              className={cn(
-                "h-8 w-8 transition-colors",
-                star <= value
-                  ? "text-yellow-500 fill-yellow-500"
-                  : "text-gray-300 hover:text-yellow-300"
-              )}
-            />
-          </button>
-        ))}
-        {value > 0 && (
-          <span className="ml-3 text-sm font-medium text-muted-foreground">
-            {value}/5
-          </span>
-        )}
-      </div>
-    </div>
-  );
 
   const handleClose = () => {
     if (!isSubmitting && currentStep !== "complete") {

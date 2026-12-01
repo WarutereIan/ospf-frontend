@@ -43,7 +43,7 @@ interface SupplierRating {
 }
 
 export function Ratings() {
-  const { ratings, ratingSummary, fetchRatings, fetchRatingSummary, isLoading } = useProfile();
+  const { ratings, fetchRatings, fetchRatingSummary, isLoading } = useProfile();
   const { orders, fetchOrders } = useMarketplace();
   const { user } = useAuth();
   const [selectedPendingRating, setSelectedPendingRating] = useState<PendingRating | null>(null);

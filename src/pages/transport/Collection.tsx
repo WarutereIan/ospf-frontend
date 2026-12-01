@@ -29,21 +29,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  IconTruck,
   IconClock,
   IconWeight,
   IconCheck,
   IconPackage,
   IconCalendar,
   IconUser,
-  IconPhoto,
 } from "@tabler/icons-react";
 import { useTransport } from "@/contexts/TransportContext";
 import { useAuth } from "@/contexts/AuthContext";
 import type { TransportRequest } from "@/types/transport";
 
 export default function Collection() {
-  const { requests, activeDeliveries, fetchRequests, fetchActiveDeliveries, updateRequestStatus, isLoading } = useTransport();
+  const { requests, fetchRequests, fetchActiveDeliveries, updateRequestStatus } = useTransport();
   const { user } = useAuth();
 
   useEffect(() => {

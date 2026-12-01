@@ -8,14 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  IconUpload,
   IconCheck,
   IconX,
   IconPhoto,
   IconLoader2,
   IconBuildingCommunity,
-  IconPackage,
-  IconArrowRight,
   IconInfoCircle,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
@@ -57,7 +54,7 @@ interface WardTransferEntry {
 }
 
 export function ReceiveFromWard() {
-  const { recordStockIn, centers, fetchCenters, selectedCenter, isLoading: aggregationLoading } = useAggregation();
+  const { recordStockIn, centers, fetchCenters, selectedCenter } = useAggregation();
   const { user } = useAuth();
   const { varieties: catalogVarieties, qualityGrades: catalogGrades, getGradeColor } = useCatalog();
 

@@ -19,7 +19,6 @@ import {
   IconX,
   IconPhoto,
   IconLoader2,
-  IconAlertTriangle,
   IconArrowLeft,
   IconInfoCircle,
 } from "@tabler/icons-react";
@@ -57,7 +56,7 @@ interface QualityCheckForm {
 
 export function QualityCheck() {
   const { id } = useParams<{ id: string }>();
-  const { recordQualityCheck, qualityChecks, fetchQualityChecks, inventory, fetchInventory, isLoading: aggregationLoading } = useAggregation();
+  const { recordQualityCheck, qualityChecks, fetchQualityChecks, inventory, fetchInventory } = useAggregation();
   const { user } = useAuth();
   const { varieties, qualityGrades, getGradeColor } = useCatalog();
   const varietyOptions = varieties.map((v) => ({ value: v.code.toLowerCase(), label: v.label }));

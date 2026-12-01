@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { getOrderDetailPath } from "@/lib/route-config";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
-import type { Negotiation, NegotiationMessage } from "@/types/marketplace";
+import type { NegotiationMessage } from "@/types/marketplace";
 
 interface NegotiationDialogProps {
   open: boolean;
@@ -46,7 +46,7 @@ export function NegotiationDialog({
   onConvertToOrder,
 }: NegotiationDialogProps) {
   const navigate = useNavigate();
-  const { user, role } = useAuth();
+  const { role } = useAuth();
   const {
     selectedNegotiation,
     fetchNegotiationById,

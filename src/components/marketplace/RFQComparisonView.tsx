@@ -67,7 +67,8 @@ export function RFQComparisonView({
     return sortDirection === "asc" ? comparison : -comparison;
   });
 
-  const SortButton = ({ field, children }: { field: SortField; children: React.ReactNode }) => (
+  // Plain render helper (not a component defined during render)
+  const renderSortButton = (field: SortField, children: React.ReactNode) => (
     <Button
       variant="ghost"
       size="sm"
@@ -115,20 +116,20 @@ export function RFQComparisonView({
                   />
                 </TableHead>
                 <TableHead>
-                  <SortButton field="rating">Supplier</SortButton>
+                  {renderSortButton("rating", "Supplier")}
                 </TableHead>
                 <TableHead>
-                  <SortButton field="quantity">Quantity</SortButton>
+                  {renderSortButton("quantity", "Quantity")}
                 </TableHead>
                 <TableHead>
-                  <SortButton field="price">Price/Unit</SortButton>
+                  {renderSortButton("price", "Price/Unit")}
                 </TableHead>
                 <TableHead>
-                  <SortButton field="total">Total Amount</SortButton>
+                  {renderSortButton("total", "Total Amount")}
                 </TableHead>
                 <TableHead>Quality</TableHead>
                 <TableHead>
-                  <SortButton field="delivery">Delivery Time</SortButton>
+                  {renderSortButton("delivery", "Delivery Time")}
                 </TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>

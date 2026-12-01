@@ -4,8 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   IconFileText,
-  IconDownload,
-  IconCalendar,
   IconChartBar,
   IconFileSpreadsheet,
   IconFileTypePdf,
@@ -13,8 +11,6 @@ import {
 } from "@tabler/icons-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAnalytics } from "@/contexts/AnalyticsContext";
-import { useAggregation } from "@/contexts/AggregationContext";
 
 export function Reports() {
   const [reportType, setReportType] = useState<string>("");

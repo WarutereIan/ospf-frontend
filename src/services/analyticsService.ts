@@ -34,7 +34,6 @@ import type {
   ReportFormat,
   ReportType,
   Leaderboard,
-  LeaderboardEntry,
   Advisory,
   AdvisoryFilters,
   AnalyticsFilters,
@@ -42,7 +41,7 @@ import type {
   TimePeriod,
 } from "@/types/analytics";
 import type { ApiResponse } from "@/types/inputCustomer";
-import { apiGet, apiPost, apiPut, apiDelete } from "@/lib/api-client";
+import { apiGet, apiPost } from "@/lib/api-client";
 
 // ==================== Helper Functions ====================
 

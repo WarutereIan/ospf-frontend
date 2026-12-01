@@ -3,7 +3,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -30,9 +29,6 @@ import {
   IconTruck,
   IconMapPin,
   IconPhoto,
-  IconCheck,
-  IconCalendar,
-  IconCurrency,
   IconWeight,
   IconClock,
   IconSearch,
@@ -46,7 +42,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { TransportRequest } from "@/types/transport";
 
 export default function CompletedDeliveries() {
-  const { requests, fetchRequests, isLoading, error: dataError } = useTransport();
+  const { requests, fetchRequests, error: dataError } = useTransport();
   const { user } = useAuth();
 
   useEffect(() => {

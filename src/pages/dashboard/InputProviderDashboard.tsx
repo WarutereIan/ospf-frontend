@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { IconSeeding, IconShoppingCart, IconPackage, IconTrendingUp, IconUsers, IconCurrency } from "@tabler/icons-react";
+import { IconSeeding, IconShoppingCart, IconPackage, IconUsers, IconCurrency } from "@tabler/icons-react";
 import { Link } from "react-router-dom";
 import { useEffect, useMemo } from "react";
 import {
@@ -27,12 +27,11 @@ export default function InputProviderDashboard() {
     error: dataError,
   } = useInput();
   
-  const { 
+  const {
     trends,
-    inputProviderAnalytics,
     fetchTrends,
     fetchInputProviderAnalytics,
-    isLoading: analyticsLoading 
+    isLoading: analyticsLoading,
   } = useAnalytics();
 
   // Fetch data on mount - filter by current user's providerId

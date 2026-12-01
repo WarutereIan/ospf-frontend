@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import {
   IconFilter,
   IconEye,
 } from "@tabler/icons-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAggregation } from "@/contexts/AggregationContext";
 import type { StockTransaction } from "@/types/aggregation";
 
@@ -38,9 +38,7 @@ interface Transaction {
 }
 
 export function StockTransactionHistory() {
-  const { transactions, fetchTransactions, isLoading, stockFilters, setStockFilters, selectedCenter } = useAggregation();
-  
-  const [filteredTransactions, setFilteredTransactions] = useState<StockTransaction[]>([]);
+  const { transactions, fetchTransactions, isLoading, setStockFilters, selectedCenter } = useAggregation();
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [farmerFilter, setFarmerFilter] = useState<string>("all");
@@ -90,7 +88,7 @@ export function StockTransactionHistory() {
   }, [typeFilter, farmerFilter, dateFilter, selectedCenter?.id, fetchTransactions, setStockFilters]);
 
   // Apply client-side search filter
-  useEffect(() => {
+  const filteredTransactions = useMemo(() => {
     let filtered = [...transactions];
 
     if (searchTerm) {
@@ -107,7 +105,7 @@ export function StockTransactionHistory() {
     // Sort by date descending (most recent first)
     filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-    setFilteredTransactions(filtered);
+    return filtered;
   }, [transactions, searchTerm]);
 
   const getTypeIcon = (type: string) => {

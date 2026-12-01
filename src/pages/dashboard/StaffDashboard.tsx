@@ -3,22 +3,14 @@ import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
-  IconUsers,
   IconSettings,
-  IconChartBar,
   IconFileText,
   IconDatabase,
-  IconShield,
-  IconBuilding,
-  IconTrendingUp,
   IconCheck,
-  IconAlertTriangle,
-  IconReceipt,
   IconShoppingCart,
   IconCurrency,
 } from "@tabler/icons-react";
 import {
-  StatCard,
   ProgressBar,
   LineChart,
   StackedBarChart,
@@ -67,16 +59,13 @@ export function StaffDashboard() {
     isLoading: staffLoading
   } = useStaff();
   
-  const { 
-    dashboardStats, 
-    trends, 
-    performanceMetrics,
-    staffAnalytics,
-    fetchDashboardStats, 
-    fetchTrends, 
+  const {
+    trends,
+    fetchDashboardStats,
+    fetchTrends,
     fetchPerformanceMetrics,
     fetchStaffAnalytics,
-    isLoading: analyticsLoading 
+    isLoading: analyticsLoading,
   } = useAnalytics();
   
   const { profiles, fetchProfiles } = useProfile();

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -8,7 +8,6 @@ import {
   IconMapPin,
   IconClipboardCheck,
   IconStar,
-  IconUser,
   IconTruck,
   IconX,
   IconLoader2,
@@ -32,9 +31,7 @@ import RequestTransport from "@/components/transport/RequestTransport";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { usePayment } from "@/contexts/PaymentContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { createTransportRequest } from "@/services/transportService";
 import { showSuccess, showError } from "@/lib/toast";
-import type { MarketplaceOrder } from "@/types/marketplace";
 
 export function BuyerOrderDetails() {
   const { id } = useParams<{ id: string }>();

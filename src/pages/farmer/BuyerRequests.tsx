@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -17,19 +16,15 @@ import {
   IconCarrot,
   IconPackage,
   IconSeeding,
-  IconStar,
   IconMapPin,
   IconCalendar,
-  IconFilter,
   IconLayoutGrid,
   IconList,
-  IconClock,
   IconChevronDown,
   IconFileText,
   IconRefresh,
   IconUsers,
   IconCurrency,
-  IconTrendingUp,
 } from "@tabler/icons-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ErrorState } from "@/components/ui/error-state";
@@ -39,7 +34,7 @@ import { RFQDetails } from "@/components/marketplace/RFQDetails";
 import { RFQResponseForm } from "@/components/marketplace/RFQResponseForm";
 import { SupplierOfferForm } from "@/components/marketplace/SupplierOfferForm";
 import { showSuccess, showError, formatApiError } from "@/lib/toast";
-import type { RFQ, SourcingRequest, SourcingProductType, SupplierOffer } from "@/types/marketplace";
+import type { RFQ, SourcingRequest, SourcingProductType } from "@/types/marketplace";
 
 type RequestType = "all" | "rfq" | "sourcing";
 type ViewMode = "grid" | "list";
@@ -72,7 +67,6 @@ export function BuyerRequests() {
     sourcingRequests,
     fetchRFQs,
     fetchSourcingRequests,
-    submitRFQResponse,
     submitSupplierOffer,
     isLoading,
     error: dataError,

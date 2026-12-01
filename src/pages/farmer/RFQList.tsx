@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -19,7 +19,7 @@ import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { RFQDetails } from "@/components/marketplace/RFQDetails";
 import { cn } from "@/lib/utils";
-import type { RFQ, SourcingProductType, RFQResponse } from "@/types/marketplace";
+import type { SourcingProductType, RFQResponse } from "@/types/marketplace";
 
 type ViewTab = "all" | "my_responses";
 
@@ -31,8 +31,6 @@ export function RFQList() {
     fetchRFQs,
     fetchRFQById,
     fetchRFQResponses,
-    rfqFilters,
-    setRFQFilters,
     isLoading,
   } = useMarketplace();
 

@@ -12,7 +12,6 @@ import {
   IconDownload,
   IconEye,
   IconX,
-  IconMapPin,
 } from "@tabler/icons-react";
 import {
   Dialog,

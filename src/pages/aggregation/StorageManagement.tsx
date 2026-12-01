@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,16 +11,12 @@ import {
   IconClock,
   IconRefresh,
 } from "@tabler/icons-react";
-import { cn } from "@/lib/utils";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useCatalog } from "@/contexts/CatalogContext";
-import type { InventoryItem } from "@/types/aggregation";
 
 export function StorageManagement() {
-  const { inventory, fetchInventory, selectedCenter, centers, fetchCenters, isLoading } = useAggregation();
+  const { inventory, fetchInventory, selectedCenter, fetchCenters, isLoading } = useAggregation();
   const { varieties: catalogVarieties } = useCatalog();
-  
-  const [filteredItems, setFilteredItems] = useState<InventoryItem[]>([]);
   const [varietyFilter, setVarietyFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -31,7 +27,7 @@ export function StorageManagement() {
   }, [fetchCenters, fetchInventory, selectedCenter?.id]);
 
   // Filter inventory items
-  useEffect(() => {
+  const filteredItems = useMemo(() => {
     let filtered = [...inventory];
 
     if (varietyFilter !== "all") {
@@ -42,7 +38,7 @@ export function StorageManagement() {
       filtered = filtered.filter((item) => item.status === statusFilter);
     }
 
-    setFilteredItems(filtered);
+    return filtered;
   }, [inventory, varietyFilter, statusFilter]);
 
   const getStatusColor = (status: string) => {

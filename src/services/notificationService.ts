@@ -96,25 +96,22 @@ function transformNotification(notification: any): Notification {
  * Backend: GET /api/v1/notifications
  */
 export async function getNotifications(filters?: NotificationFilters): Promise<Notification[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.type) params.type = filters.type;
-    // Transform status filter to isRead boolean for backend
-    if (filters?.status && filters.status !== "all") {
-      params.isRead = filters.status === "read";
-    }
-    if (filters?.entityType) params.entityType = filters.entityType;
-    if (filters?.entityId) params.entityId = filters.entityId;
-    if (filters?.limit) params.limit = filters.limit;
-    if (filters?.offset) params.offset = filters.offset;
-
-    const response = await apiGet<any>('/notifications', params);
-    const notifications = response.notifications || response.data || [];
-    // Transform each notification to include status field
-    return notifications.map(transformNotification);
-  } catch (error) {
-    throw error;
+  const params: Record<string, any> = {};
+  if (filters?.type) params.type = filters.type;
+  // Transform status filter to isRead boolean for backend
+  if (filters?.status && filters.status !== "all") {
+    params.isRead = filters.status === "read";
   }
+  if (filters?.entityType) params.entityType = filters.entityType;
+  if (filters?.entityId) params.entityId = filters.entityId;
+  if (filters?.limit) params.limit = filters.limit;
+  if (filters?.offset) params.offset = filters.offset;
+
+  const response = await apiGet<any>('/notifications', params);
+  const notifications = response.notifications || response.data || [];
+  // Transform each notification to include status field
+  return notifications.map(transformNotification);
+  
 }
 
 /**

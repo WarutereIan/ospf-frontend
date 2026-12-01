@@ -40,7 +40,6 @@ import type {
 } from "@/types/aggregation";
 import type { ApiResponse } from "@/types/inputCustomer";
 import { apiGet, apiPost, apiPut, isApiError } from "@/lib/api-client";
-import { showSuccess } from "@/lib/toast";
 
 // ==================== Enum Transformation Utilities ====================
 
@@ -111,22 +110,19 @@ function transformStockTransaction(transaction: any): StockTransaction {
  * Backend: GET /api/v1/aggregation/centers
  */
 export async function getAggregationCenters(filters?: AggregationFilters): Promise<AggregationCenter[]> {
-  try {
-    const params: Record<string, any> = {};
-    // Transform filters to backend format (UPPER_CASE) if provided
-    if (filters?.centerType && filters.centerType !== "all") {
-      params.centerType = filters.centerType.toUpperCase();
-    }
-    if (filters?.status && filters.status !== "all") {
-      params.status = filters.status.toUpperCase();
-    }
-    if (filters?.county) params.county = filters.county;
-
-    const centers = await apiGet<any[]>('/aggregation/centers', params);
-    return centers.map(transformAggregationCenter);
-  } catch (error) {
-    throw error;
+  const params: Record<string, any> = {};
+  // Transform filters to backend format (UPPER_CASE) if provided
+  if (filters?.centerType && filters.centerType !== "all") {
+    params.centerType = filters.centerType.toUpperCase();
   }
+  if (filters?.status && filters.status !== "all") {
+    params.status = filters.status.toUpperCase();
+  }
+  if (filters?.county) params.county = filters.county;
+
+  const centers = await apiGet<any[]>('/aggregation/centers', params);
+  return centers.map(transformAggregationCenter);
+  
 }
 
 /**
@@ -269,20 +265,17 @@ export async function updateAggregationCenter(id: string, updates: Partial<Aggre
  * Backend: GET /api/v1/aggregation/stock-transactions
  */
 export async function getStockTransactions(filters?: StockFilters): Promise<StockTransaction[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.centerId) params.centerId = filters.centerId;
-    if (filters?.type) params.type = filters.type;
-    if (filters?.variety) params.variety = filters.variety;
-    if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
-    if (filters?.dateTo) params.dateTo = filters.dateTo;
-    if (filters?.status) params.status = filters.status;
+  const params: Record<string, any> = {};
+  if (filters?.centerId) params.centerId = filters.centerId;
+  if (filters?.type) params.type = filters.type;
+  if (filters?.variety) params.variety = filters.variety;
+  if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
+  if (filters?.dateTo) params.dateTo = filters.dateTo;
+  if (filters?.status) params.status = filters.status;
 
-    const transactions = await apiGet<any[]>('/aggregation/stock-transactions', params);
-    return transactions.map(transformStockTransaction);
-  } catch (error) {
-    throw error;
-  }
+  const transactions = await apiGet<any[]>('/aggregation/stock-transactions', params);
+  return transactions.map(transformStockTransaction);
+  
 }
 
 /**
@@ -325,18 +318,15 @@ export async function rejectStockTransaction(transactionId: string, reason: stri
  * Backend: GET /api/v1/aggregation/batches/search
  */
 export async function searchBatches(query: string, limit: number = 10): Promise<StockTransaction[]> {
-  try {
-    if (!query || query.trim().length < 2) {
-      return [];
-    }
-    const params: Record<string, any> = { q: query.trim() };
-    if (limit) params.limit = limit;
-
-    const transactions = await apiGet<any[]>('/aggregation/batches/search', params);
-    return transactions.map(transformStockTransaction);
-  } catch (error) {
-    throw error;
+  if (!query || query.trim().length < 2) {
+    return [];
   }
+  const params: Record<string, any> = { q: query.trim() };
+  if (limit) params.limit = limit;
+
+  const transactions = await apiGet<any[]>('/aggregation/batches/search', params);
+  return transactions.map(transformStockTransaction);
+  
 }
 
 /**
@@ -361,18 +351,15 @@ export interface OrderSearchResult {
  * Backend: GET /api/v1/aggregation/orders/search
  */
 export async function searchOrders(query: string, limit: number = 10): Promise<OrderSearchResult[]> {
-  try {
-    if (!query || query.trim().length < 2) {
-      return [];
-    }
-    const params: Record<string, any> = { q: query.trim() };
-    if (limit) params.limit = limit;
-
-    const orders = await apiGet<OrderSearchResult[]>('/aggregation/orders/search', params);
-    return orders;
-  } catch (error) {
-    throw error;
+  if (!query || query.trim().length < 2) {
+    return [];
   }
+  const params: Record<string, any> = { q: query.trim() };
+  if (limit) params.limit = limit;
+
+  const orders = await apiGet<OrderSearchResult[]>('/aggregation/orders/search', params);
+  return orders;
+  
 }
 
 /**
@@ -394,18 +381,15 @@ export interface FarmerSearchResult {
  * Backend: GET /api/v1/aggregation/farmers/search
  */
 export async function searchFarmers(query: string, limit: number = 10): Promise<FarmerSearchResult[]> {
-  try {
-    if (!query || query.trim().length < 2) {
-      return [];
-    }
-    const params: Record<string, any> = { q: query.trim() };
-    if (limit) params.limit = limit;
-
-    const farmers = await apiGet<FarmerSearchResult[]>('/aggregation/farmers/search', params);
-    return farmers;
-  } catch (error) {
-    throw error;
+  if (!query || query.trim().length < 2) {
+    return [];
   }
+  const params: Record<string, any> = { q: query.trim() };
+  if (limit) params.limit = limit;
+
+  const farmers = await apiGet<FarmerSearchResult[]>('/aggregation/farmers/search', params);
+  return farmers;
+  
 }
 
 /**
@@ -503,16 +487,13 @@ export async function getInventory(filters?: {
   farmerId?: string;
   qualityGrade?: string;
 }): Promise<InventoryItem[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.centerId) params.centerId = filters.centerId;
-    if (filters?.farmerId) params.farmerId = filters.farmerId;
-    if (filters?.qualityGrade) params.qualityGrade = filters.qualityGrade;
+  const params: Record<string, any> = {};
+  if (filters?.centerId) params.centerId = filters.centerId;
+  if (filters?.farmerId) params.farmerId = filters.farmerId;
+  if (filters?.qualityGrade) params.qualityGrade = filters.qualityGrade;
 
-    return await apiGet<InventoryItem[]>('/aggregation/inventory', params);
-  } catch (error) {
-    throw error;
-  }
+  return await apiGet<InventoryItem[]>('/aggregation/inventory', params);
+  
 }
 
 /**
@@ -529,21 +510,18 @@ export async function getInventoryBatches(filters?: {
   subCounty?: string;
   centerType?: string;
 }): Promise<(InventoryItem & { stockTransaction: any })[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.centerId) params.centerId = filters.centerId;
-    if (filters?.farmerId) params.farmerId = filters.farmerId;
-    if (filters?.qualityGrade) params.qualityGrade = filters.qualityGrade;
-    if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
-    if (filters?.dateTo) params.dateTo = filters.dateTo;
-    if (filters?.county) params.county = filters.county;
-    if (filters?.subCounty) params.subCounty = filters.subCounty;
-    if (filters?.centerType) params.centerType = filters.centerType;
+  const params: Record<string, any> = {};
+  if (filters?.centerId) params.centerId = filters.centerId;
+  if (filters?.farmerId) params.farmerId = filters.farmerId;
+  if (filters?.qualityGrade) params.qualityGrade = filters.qualityGrade;
+  if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
+  if (filters?.dateTo) params.dateTo = filters.dateTo;
+  if (filters?.county) params.county = filters.county;
+  if (filters?.subCounty) params.subCounty = filters.subCounty;
+  if (filters?.centerType) params.centerType = filters.centerType;
 
-    return await apiGet<(InventoryItem & { stockTransaction: any })[]>('/aggregation/inventory/batches', params);
-  } catch (error) {
-    throw error;
-  }
+  return await apiGet<(InventoryItem & { stockTransaction: any })[]>('/aggregation/inventory/batches', params);
+  
 }
 
 /**
@@ -560,21 +538,18 @@ export async function getQualityChecks(filters?: {
   subCounty?: string;
   centerType?: string;
 }): Promise<QualityCheck[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.centerId) params.centerId = filters.centerId;
-    if (filters?.transactionId) params.transactionId = filters.transactionId;
-    if (filters?.orderId) params.orderId = filters.orderId;
-    if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
-    if (filters?.dateTo) params.dateTo = filters.dateTo;
-    if (filters?.county) params.county = filters.county;
-    if (filters?.subCounty) params.subCounty = filters.subCounty;
-    if (filters?.centerType) params.centerType = filters.centerType;
+  const params: Record<string, any> = {};
+  if (filters?.centerId) params.centerId = filters.centerId;
+  if (filters?.transactionId) params.transactionId = filters.transactionId;
+  if (filters?.orderId) params.orderId = filters.orderId;
+  if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
+  if (filters?.dateTo) params.dateTo = filters.dateTo;
+  if (filters?.county) params.county = filters.county;
+  if (filters?.subCounty) params.subCounty = filters.subCounty;
+  if (filters?.centerType) params.centerType = filters.centerType;
 
-    return await apiGet<QualityCheck[]>('/aggregation/quality-checks', params);
-  } catch (error) {
-    throw error;
-  }
+  return await apiGet<QualityCheck[]>('/aggregation/quality-checks', params);
+  
 }
 
 /**
@@ -654,17 +629,14 @@ export async function createQualityCheck(check: Partial<QualityCheck>): Promise<
  * Backend: GET /api/v1/aggregation/wastage
  */
 export async function getWastageEntries(filters?: WastageFilters): Promise<WastageEntry[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.centerId) params.centerId = filters.centerId;
-    if (filters?.category) params.category = filters.category;
-    if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
-    if (filters?.dateTo) params.dateTo = filters.dateTo;
+  const params: Record<string, any> = {};
+  if (filters?.centerId) params.centerId = filters.centerId;
+  if (filters?.category) params.category = filters.category;
+  if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
+  if (filters?.dateTo) params.dateTo = filters.dateTo;
 
-    return await apiGet<WastageEntry[]>('/aggregation/wastage', params);
-  } catch (error) {
-    throw error;
-  }
+  return await apiGet<WastageEntry[]>('/aggregation/wastage', params);
+  
 }
 
 /**

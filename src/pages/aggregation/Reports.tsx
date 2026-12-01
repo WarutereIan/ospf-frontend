@@ -16,14 +16,13 @@ import {
 import {
   IconDownload,
   IconFileText,
-  IconCalendar,
   IconTrendingUp,
   IconTrendingDown,
   IconPackage,
   IconClipboardCheck,
   IconUsers,
 } from "@tabler/icons-react";
-import { LineChart, PieChart } from "@/components/visualizations";
+import { LineChart } from "@/components/visualizations";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 
@@ -49,8 +48,8 @@ interface WeeklySummary {
 }
 
 export function AggregationReports() {
-  const { transactions, fetchTransactions, stats, fetchStats, qualityChecks, fetchQualityChecks, selectedCenter } = useAggregation();
-  const { performanceMetrics, fetchPerformanceMetrics } = useAnalytics();
+  const { transactions, fetchTransactions, fetchStats, qualityChecks, fetchQualityChecks } = useAggregation();
+  const { fetchPerformanceMetrics } = useAnalytics();
   
   const [reportType, setReportType] = useState<"daily" | "weekly">("daily");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);

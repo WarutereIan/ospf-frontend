@@ -8,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
-  IconUpload,
   IconCheck,
   IconX,
   IconPhoto,
@@ -39,7 +38,7 @@ interface StockOutEntry {
 }
 
 export function StockOutForm() {
-  const { recordStockOut, centers, fetchCenters, selectedCenter, inventory, fetchInventory, fetchTransactions, fetchStats, isLoading: aggregationLoading } = useAggregation();
+  const { centers, fetchCenters, selectedCenter, inventory, fetchInventory, fetchTransactions, fetchStats, isLoading: aggregationLoading } = useAggregation();
   const { user } = useAuth();
   const { varieties: catalogVarieties, qualityGrades: catalogGrades, getGradeColor } = useCatalog();
 

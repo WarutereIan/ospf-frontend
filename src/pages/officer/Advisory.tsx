@@ -18,14 +18,13 @@ import {
   IconUsers,
   IconMessage,
   IconCheck,
-  IconClock,
   IconAlertCircle,
 } from "@tabler/icons-react";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import type { Advisory } from "@/types/analytics";
 
 export function Advisory() {
-  const { advisories, fetchAdvisories, createAdvisory, updateAdvisory, deleteAdvisory, isLoading } = useAnalytics();
+  const { advisories, fetchAdvisories, createAdvisory, isLoading } = useAnalytics();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({

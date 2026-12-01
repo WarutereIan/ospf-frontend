@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,13 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  IconAlertTriangle,
   IconTrash,
-  IconTrendingDown,
   IconDownload,
   IconPlus,
   IconSearch,
-  IconCalendar,
 } from "@tabler/icons-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useAggregation } from "@/contexts/AggregationContext";
@@ -30,11 +27,9 @@ const wastageCategories = [
 ];
 
 export function WastageTracking() {
-  const { wastageEntries, fetchWastageEntries, recordWastageEntry, inventory, fetchInventory, centers, fetchCenters, selectedCenter, isLoading, wastageFilters, setWastageFilters } = useAggregation();
+  const { wastageEntries, fetchWastageEntries, recordWastageEntry, inventory, fetchInventory, fetchCenters, selectedCenter, isLoading } = useAggregation();
   const { user } = useAuth();
   const { varieties: catalogVarieties } = useCatalog();
-  
-  const [filteredEntries, setFilteredEntries] = useState<WastageEntry[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [varietyFilter, setVarietyFilter] = useState("all");
@@ -60,7 +55,7 @@ export function WastageTracking() {
     fetchWastageEntries();
   }, [fetchCenters, fetchInventory, fetchWastageEntries, selectedCenter?.id]);
 
-  useEffect(() => {
+  const filteredEntries = useMemo(() => {
     let filtered = [...wastageEntries];
 
     if (searchTerm) {
@@ -99,7 +94,7 @@ export function WastageTracking() {
       }
     }
 
-    setFilteredEntries(filtered);
+    return filtered;
   }, [wastageEntries, searchTerm, varietyFilter, categoryFilter, dateFilter]);
 
   const handleAddWastage = async () => {

@@ -3,17 +3,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  IconClipboardCheck,
   IconTrendingUp,
   IconTrendingDown,
   IconAlertTriangle,
   IconCheck,
-  IconX,
   IconDownload,
-  IconChartBar,
   IconMapPin,
 } from "@tabler/icons-react";
 import {
@@ -24,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LineChart, PieChart, HorizontalBarChart } from "@/components/visualizations";
+import { LineChart, PieChart } from "@/components/visualizations";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -63,7 +59,7 @@ interface StandardCompliance {
 }
 
 export function QualityStandards() {
-  const { qualityChecks, fetchQualityChecks, centers, fetchCenters, isLoading } = useAggregation();
+  const { fetchQualityChecks, centers, fetchCenters, isLoading } = useAggregation();
   const { user } = useAuth();
   const { profiles, fetchProfiles } = useProfile();
   const [inventoryBatches, setInventoryBatches] = useState<(InventoryItem & { stockTransaction: any })[]>([]);

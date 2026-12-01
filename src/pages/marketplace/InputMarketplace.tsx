@@ -45,7 +45,7 @@ interface InputItem {
 const ESTIMATED_TRANSPORT_FEE_KES = 500;
 
 export default function InputMarketplace() {
-  const { inputs, fetchInputs, isLoading, error: dataError } = useInput();
+  const { inputs, fetchInputs, error: dataError } = useInput();
   const { user } = useAuth();
   
   const [searchQuery, setSearchQuery] = useState("");

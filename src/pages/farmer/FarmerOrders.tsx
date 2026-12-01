@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { ErrorState } from "@/components/ui/error-state";
@@ -18,23 +18,14 @@ import {
   IconTruck,
   IconCircleCheck,
   IconAlertCircle,
-  IconShoppingCart,
-  IconCurrency,
-  IconBuilding,
-  IconClipboardCheck,
 } from "@tabler/icons-react";
 import { showSuccess, showError, formatApiError } from "@/lib/toast";
-import {
-  StatCard,
-  OrderPipeline,
-} from "@/components/visualizations";
+import { StatCard } from "@/components/visualizations";
 
 export function FarmerOrders() {
   const navigate = useNavigate();
-  const { orders, fetchOrders, updateOrderStatus, isLoading, orderFilters, setOrderFilters, error: dataError } = useMarketplace();
+  const { orders, fetchOrders, updateOrderStatus, error: dataError } = useMarketplace();
   const { user } = useAuth();
-  
-  const [filteredOrders, setFilteredOrders] = useState<MarketplaceOrder[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
@@ -53,7 +44,7 @@ export function FarmerOrders() {
   }, [statusFilter, user?.id]);
 
   // Apply client-side search filter
-  useEffect(() => {
+  const filteredOrders = useMemo(() => {
     let filtered = [...orders];
 
     if (searchTerm) {
@@ -66,7 +57,7 @@ export function FarmerOrders() {
       );
     }
 
-    setFilteredOrders(filtered);
+    return filtered;
   }, [orders, searchTerm]);
 
   const handleViewOrder = (orderId: string, e?: React.MouseEvent) => {

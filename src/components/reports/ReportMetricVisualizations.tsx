@@ -14,16 +14,12 @@ import {
   HorizontalBarChart,
   PieChart,
   CircularProgress,
-  StackedBarChart,
 } from "@/components/visualizations";
 import {
   IconCurrencyDollar,
   IconPackage,
   IconUsers,
-  IconChecklist,
-  IconMapPin,
   IconBuildingStore,
-  IconReceipt,
   IconTrendingUp,
   IconAlertTriangle,
   IconShieldCheck,

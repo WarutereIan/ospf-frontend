@@ -19,8 +19,6 @@ import {
   IconEdit,
   IconTrash,
   IconMapPin,
-  IconCheck,
-  IconX,
 } from "@tabler/icons-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {

@@ -6,10 +6,8 @@ import {
   IconShoppingBag,
   IconChartBar,
   IconPackage,
-  IconTrophy,
   IconInfoCircle,
   IconUsers,
-  IconSettings,
   IconFileText,
   IconMapPin,
   IconTrendingUp,
@@ -22,7 +20,6 @@ import {
   IconShoppingCart,
   IconTruckDelivery,
   IconRefresh,
-  IconMessageCircle,
   IconBuilding,
   IconList,
 } from "@tabler/icons-react";

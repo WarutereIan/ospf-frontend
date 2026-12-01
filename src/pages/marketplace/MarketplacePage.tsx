@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,15 +16,9 @@ import {
 import {
   IconSearch,
   IconShoppingCart,
-  IconMessageCircle,
   IconStar,
   IconMapPin,
   IconPackage,
-  IconTrendingUp,
-  IconSparkles,
-  IconBuilding,
-  IconBuildingCommunity,
-  IconCalendar,
   IconFilter,
   IconLayoutGrid,
   IconList,
@@ -36,19 +30,13 @@ import {
 } from "@tabler/icons-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { NegotiationDialog } from "@/components/marketplace/NegotiationDialog";
-import { InitiateNegotiationButton } from "@/components/marketplace/InitiateNegotiationButton";
 import { BulkOrderCart } from "./BulkOrderCart";
 import { AdvanceOrderForm, type AdvanceOrderData } from "@/components/buyer/AdvanceOrderForm";
 import { useAggregationCenterOptions } from "@/hooks/useAggregationCenterOptions";
-import {
-  PriceDistributionBar,
-  StarRating,
-} from "@/components/visualizations";
 import { BatchTraceabilityDialog } from "@/components/buyer/BatchTraceabilityDialog";
 import { getBatchTraceability } from "@/services/traceabilityService";
 import { LocationPicker } from "@/components/marketplace/LocationPicker";
-import type { ProduceListing, OFSPVariety } from "@/types/marketplace";
+import type { ProduceListing } from "@/types/marketplace";
 import { useCatalog } from "@/contexts/CatalogContext";
 
 const subCounties = [
@@ -70,8 +58,8 @@ const sortOptions = [
 
 export function MarketplacePage() {
   const { role, user } = useAuth();
-  const { listings, fetchListings, createOrder, createSourcingRequest, isLoading, error: marketplaceError, listingFilters, setListingFilters } = useMarketplace();
-  const { varieties, qualityGrades, getGradeColor } = useCatalog();
+  const { listings, fetchListings, createOrder, createSourcingRequest, isLoading, error: marketplaceError } = useMarketplace();
+  const { varieties, qualityGrades } = useCatalog();
   const varietyFilterOptions = [
     { value: "all", label: "All Varieties" },
     ...varieties.map((v) => ({ value: v.code, label: v.label })),
@@ -145,7 +133,7 @@ export function MarketplacePage() {
   // Apply client-side filtering and sorting (filters are handled by context)
   useEffect(() => {
     // Exclude listings with 0 kg remaining quantity
-    let filtered = listings.filter(
+    const filtered = listings.filter(
       (l) => l.availableQuantity != null && Number(l.availableQuantity) > 0
     );
 

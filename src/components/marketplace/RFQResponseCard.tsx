@@ -7,7 +7,6 @@ import {
   IconX,
   IconShoppingCart,
   IconClock,
-  IconMapPin,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import type { RFQ, RFQResponse, RFQResponseStatus } from "@/types/marketplace";

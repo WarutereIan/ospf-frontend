@@ -3,16 +3,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   IconMapPin,
   IconTrendingUp,
   IconTrendingDown,
   IconDownload,
-  IconPackage,
-  IconCurrency,
-  IconUsers,
 } from "@tabler/icons-react";
 import {
   Table,
@@ -60,7 +56,7 @@ interface MonthlyLocationData {
 
 export function LocationSalesSummary() {
   const { centers, transactions, inventory, fetchCenters, fetchTransactions, fetchInventory, isLoading: aggregationLoading } = useAggregation();
-  const { dashboardStats, trends, fetchDashboardStats, fetchTrends, isLoading: analyticsLoading } = useAnalytics();
+  const { fetchDashboardStats, fetchTrends, isLoading: analyticsLoading } = useAnalytics();
   const { orders, fetchOrders, isLoading: marketplaceLoading } = useMarketplace();
   
   const [reportType, setReportType] = useState<"sales" | "stock">("sales");

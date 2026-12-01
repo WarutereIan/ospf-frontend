@@ -13,10 +13,9 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function TransportProviderDashboard() {
   const { user } = useAuth();
-  const { 
+  const {
     requests,
     activeDeliveries: transportActiveDeliveries,
-    stats: transportStats,
     fetchRequests,
     fetchActiveDeliveries,
     fetchStats,

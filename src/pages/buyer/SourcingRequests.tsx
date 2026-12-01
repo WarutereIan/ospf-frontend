@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
   DialogContent,
@@ -30,16 +29,13 @@ import {
   IconArrowLeft,
   IconDownload,
   IconStar,
-  IconUser,
-  IconMapPin,
-  IconCalendar,
   IconCurrency,
   IconLoader2,
   IconRepeat,
   IconQrcode,
 } from "@tabler/icons-react";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
-import type { SourcingRequest, SupplierOffer, SourcingRequestFilters } from "@/types/marketplace";
+import type { SourcingRequest, SupplierOffer } from "@/types/marketplace";
 import { useCatalog } from "@/contexts/CatalogContext";
 import { showSuccess, showError, formatApiError } from "@/lib/toast";
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -18,7 +18,6 @@ import { usePayment } from "@/contexts/PaymentContext";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { startOrderProcessing, markOrderReadyForCollection } from "@/services/marketplaceService";
 import { showSuccess, showError } from "@/lib/toast";
-import type { MarketplaceOrder } from "@/types/marketplace";
 
 export function AggregationOrderDetails() {
   const { id } = useParams<{ id: string }>();

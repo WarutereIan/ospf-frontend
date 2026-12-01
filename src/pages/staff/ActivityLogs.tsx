@@ -7,13 +7,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   IconSearch,
   IconClock,
-  IconUser,
   IconFileText,
   IconDownload,
-  IconFilter,
   IconCheck,
   IconX,
-  IconAlertTriangle,
 } from "@tabler/icons-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { UserRole } from "@/contexts/AuthContext";

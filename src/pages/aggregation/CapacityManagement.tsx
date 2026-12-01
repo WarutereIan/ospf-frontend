@@ -1,21 +1,13 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import {
-  IconAlertTriangle,
-  IconPackage,
-  IconTrendingUp,
-  IconTrendingDown,
-  IconRefresh,
-} from "@tabler/icons-react";
+import { IconAlertTriangle, IconTrendingUp, IconRefresh } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { useAggregation } from "@/contexts/AggregationContext";
-import type { AggregationCenter, InventoryItem } from "@/types/aggregation";
 
 export function CapacityManagement() {
-  const { centers, fetchCenters, inventory, fetchInventory, isLoading } = useAggregation();
+  const { centers, fetchCenters, inventory, fetchInventory } = useAggregation();
 
   // Fetch centers and inventory on mount
   useEffect(() => {

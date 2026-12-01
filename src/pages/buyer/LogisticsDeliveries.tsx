@@ -18,9 +18,7 @@ import {
   IconMap,
   IconUser,
   IconPackage,
-  IconX,
 } from "@tabler/icons-react";
-import { Progress } from "@/components/ui/progress";
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from "react-leaflet";
 import type { LatLngExpression } from "leaflet";
 import L from "leaflet";

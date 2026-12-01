@@ -140,17 +140,14 @@ export async function getBuyerProfile(id: string): Promise<BuyerProfile | null> 
  * Backend: GET /api/v1/profiles?role=farmer&county=...&subcounty=...&ward=...
  */
 export async function getProfiles(filters?: ProfileFilters): Promise<Profile[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.role) params.role = filters.role;
-    if (filters?.county) params.county = filters.county;
-    if (filters?.subcounty) params.subcounty = filters.subcounty;
-    if (filters?.ward) params.ward = filters.ward;
+  const params: Record<string, any> = {};
+  if (filters?.role) params.role = filters.role;
+  if (filters?.county) params.county = filters.county;
+  if (filters?.subcounty) params.subcounty = filters.subcounty;
+  if (filters?.ward) params.ward = filters.ward;
 
-    return await apiGet<Profile[]>('/profiles', params);
-  } catch (error) {
-    throw error;
-  }
+  return await apiGet<Profile[]>('/profiles', params);
+  
 }
 
 /**
@@ -283,19 +280,16 @@ export async function submitRating(rating: Partial<Rating> & { ratedUserId: stri
  * Backend: GET /api/v1/profiles/:id/ratings
  */
 export async function getRatings(filters?: RatingFilters & { userId?: string }): Promise<Rating[]> {
-  try {
-    if (!filters?.userId) {
-      return [];
-    }
-
-    const params: Record<string, any> = {};
-    if (filters.minRating) params.minRating = filters.minRating;
-    //if (filters.maxRating) params.maxRating = filters.maxRating;
-
-    return await apiGet<Rating[]>(`/profiles/${filters.userId}/ratings`, params);
-  } catch (error) {
-    throw error;
+  if (!filters?.userId) {
+    return [];
   }
+
+  const params: Record<string, any> = {};
+  if (filters.minRating) params.minRating = filters.minRating;
+  //if (filters.maxRating) params.maxRating = filters.maxRating;
+
+  return await apiGet<Rating[]>(`/profiles/${filters.userId}/ratings`, params);
+  
 }
 
 /**

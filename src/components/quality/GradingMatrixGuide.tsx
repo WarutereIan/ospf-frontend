@@ -14,7 +14,6 @@ import {
   physicalConditionDefinitions,
   freshnessDefinitions,
 } from "@/data/gradingMatrix";
-import { cn } from "@/lib/utils";
 
 export function GradingMatrixGuide() {
   return (
