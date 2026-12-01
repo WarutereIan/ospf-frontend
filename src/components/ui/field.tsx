@@ -1,11 +1,12 @@
 "use client"
 
-import { useMemo } from "react"
+import { useCallback, useId, useLayoutEffect, useMemo, useState } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
+import { FieldContext, useFieldContext, type FieldContextValue } from "@/components/ui/field-context"
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (
@@ -26,7 +27,7 @@ function FieldLegend({
     <legend
       data-slot="field-legend"
       data-variant={variant}
-      className={cn("mb-3 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base", className)}
+      className={cn("mb-3 font-semibold data-[variant=label]:text-base data-[variant=legend]:text-lg", className)}
       {...props}
     />
   )
@@ -45,7 +46,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-const fieldVariants = cva("data-[invalid=true]:text-destructive gap-3 group/field flex w-full", {
+const fieldVariants = cva("gap-2 group/field flex w-full", {
   variants: {
     orientation: {
       vertical:
@@ -61,19 +62,44 @@ const fieldVariants = cva("data-[invalid=true]:text-destructive gap-3 group/fiel
   },
 })
 
+/**
+ * One form field. Provides ids so <FieldLabel>, the control (<Input>,
+ * <Textarea>, <SelectTrigger>), <FieldDescription> and <FieldError> are wired
+ * together (label, aria-describedby, aria-invalid) without manual ids.
+ */
 function Field({
   className,
   orientation = "vertical",
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
+  const autoId = useId()
+  const [explicitControlId, registerControlId] = useState<string | undefined>(undefined)
+  const [hasDescription, setHasDescription] = useState(false)
+  const [hasError, setHasError] = useState(false)
+  const register = useCallback((id: string | undefined) => registerControlId(id), [])
+  const value = useMemo<FieldContextValue>(
+    () => ({
+      controlId: explicitControlId ?? `${autoId}-control`,
+      descriptionId: `${autoId}-description`,
+      errorId: `${autoId}-error`,
+      hasDescription,
+      hasError,
+      registerControlId: register,
+      setHasDescription,
+      setHasError,
+    }),
+    [autoId, explicitControlId, hasDescription, hasError, register]
+  )
   return (
-    <div
-      role="group"
-      data-slot="field"
-      data-orientation={orientation}
-      className={cn(fieldVariants({ orientation }), className)}
-      {...props}
-    />
+    <FieldContext.Provider value={value}>
+      <div
+        data-slot="field"
+        data-orientation={orientation}
+        data-invalid={hasError || undefined}
+        className={cn(fieldVariants({ orientation }), className)}
+        {...props}
+      />
+    </FieldContext.Provider>
   )
 }
 
@@ -98,7 +124,7 @@ function FieldLabel({
     <Label
       data-slot="field-label"
       className={cn(
-        "has-data-checked:bg-primary/5 has-data-checked:border-primary/50 dark:has-data-checked:bg-primary/10 gap-2 group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-xl has-[>[data-slot=field]]:border [&>*]:data-[slot=field]:p-4 group/field-label peer/field-label flex w-fit leading-snug",
+        "has-data-checked:bg-primary/5 has-data-checked:border-primary gap-2 group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-xl has-[>[data-slot=field]]:border [&>*]:data-[slot=field]:p-4 group/field-label peer/field-label flex w-fit leading-snug",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         className
       )}
@@ -112,7 +138,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-label"
       className={cn(
-        "gap-2 text-sm font-medium group-data-[disabled=true]/field:opacity-50 flex w-fit items-center leading-snug",
+        "gap-2 text-base font-semibold group-data-[disabled=true]/field:opacity-50 flex w-fit items-center leading-snug",
         className
       )}
       {...props}
@@ -121,8 +147,16 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
+  const field = useFieldContext()
+  const setHasDescription = field?.setHasDescription
+  useLayoutEffect(() => {
+    if (!setHasDescription) return
+    setHasDescription(true)
+    return () => setHasDescription(false)
+  }, [setHasDescription])
   return (
     <p
+      id={field?.descriptionId}
       data-slot="field-description"
       className={cn(
         "text-muted-foreground text-left text-sm [[data-variant=legend]+&]:-mt-1.5 leading-normal font-normal group-has-[[data-orientation=horizontal]]/field:text-balance",
@@ -197,15 +231,25 @@ function FieldError({
     )
   }, [children, errors])
 
+  const field = useFieldContext()
+  const setHasError = field?.setHasError
+  const visible = !!content
+  useLayoutEffect(() => {
+    if (!setHasError || !visible) return
+    setHasError(true)
+    return () => setHasError(false)
+  }, [setHasError, visible])
+
   if (!content) {
     return null
   }
 
   return (
     <div
+      id={field?.errorId}
       role="alert"
       data-slot="field-error"
-      className={cn("text-destructive text-sm font-normal", className)}
+      className={cn("flex items-start gap-1.5 text-destructive text-sm font-semibold", className)}
       {...props}
     >
       {content}

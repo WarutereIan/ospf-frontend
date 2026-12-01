@@ -1,10 +1,24 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { useT } from "@/i18n"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/**
+ * Table in a horizontally scrollable, keyboard-focusable, labelled region
+ * (DESIGN.md: wide data scrolls in a labelled region, never clipped).
+ * Pass `label` to name the region (defaults to a "scroll sideways" hint).
+ * On phones prefer <DataList> (cards) over a table.
+ */
+function Table({ className, label, ...props }: React.ComponentProps<"table"> & { label?: string }) {
+  const t = useT()
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      data-slot="table-container"
+      role="region"
+      aria-label={label ?? t("common.table.scrollHint")}
+      tabIndex={0}
+      className="relative w-full overflow-x-auto rounded-md"
+    >
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}

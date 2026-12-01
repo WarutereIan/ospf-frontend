@@ -3,141 +3,85 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/plus-jakarta-sans";
 
-@custom-variant dark (&:is(.dark *));
+/* There is no dark theme (DESIGN.md): `dark:` utilities never apply. */
+@custom-variant dark (&:is(.ofsp-no-dark-theme *));
 
 :root {
-    /* Base Colors - Modern Agritech Organic Theme (High Contrast) */
-    --background: #FAF9F6; /* Off-white/Cream */
-    --foreground: #0F172A; /* Slate 900 - High contrast dark text */
-    --card: #ffffff; /* Pure white for maximum contrast */
-    --card-foreground: #0F172A; /* Slate 900 - High contrast */
-    --popover: #ffffff; /* Pure white */
-    --popover-foreground: #0F172A; /* Slate 900 - High contrast */
-    
-    /* Primary - Modern Orange (High Contrast) */
-    --primary: #E67E00; /* Darker orange for better contrast on white */
-    --primary-foreground: #ffffff; /* White text on orange */
-    
-    /* Secondary - Organic Green (High Contrast) */
-    --secondary: #E8F5E9; /* Light green background */
-    --secondary-foreground: #1B5E20; /* Dark green text - High contrast */
-    
-    /* Muted Colors (High Contrast) */
-    --muted: #F5F5F0; /* Light cream */
-    --muted-foreground: #374151; /* Gray 700 - Higher contrast than 500 */
-    
-    /* Accent - Orange for highlights (High Contrast) */
-    --accent: #E67E00; /* Darker orange */
-    --accent-foreground: #ffffff; /* White */
-    
-    /* Destructive - Red for errors (High Contrast) */
-    --destructive: #DC2626; /* Red 600 - Darker for better contrast */
-    --destructive-foreground: #ffffff; /* White */
-    
-    /* Borders & Inputs (High Contrast) */
-    --border: #D1D5DB; /* Gray 300 - More visible */
-    --input: #D1D5DB; /* Gray 300 - More visible */
-    --ring: #E67E00; /* Darker orange for focus rings */
-    
-    /* Chart Colors - Modern Agritech Theme (High Contrast) */
-    --chart-1: #E67E00; /* Darker orange */
-    --chart-2: #1B5E20; /* Darker green */
-    --chart-3: #D97706; /* Darker yellow/amber */
-    --chart-4: #1E40AF; /* Darker blue */
-    --chart-5: #DC2626; /* Darker red */
-    
-    /* Border Radius */
-    --radius: 0.625rem;
-    
-    /* Sidebar Colors (High Contrast) */
-    --sidebar: #FAF9F6; /* Off-white/Cream */
-    --sidebar-foreground: #0F172A; /* Slate 900 - High contrast */
-    --sidebar-primary: #E67E00; /* Darker orange */
-    --sidebar-primary-foreground: #ffffff; /* White */
-    --sidebar-accent: #E67E00; /* Darker orange */
-    --sidebar-accent-foreground: #ffffff; /* White */
-    --sidebar-border: #D1D5DB; /* Gray 300 - More visible */
-    --sidebar-ring: #E67E00; /* Darker orange */
-    
-    /* Design System Colors */
-    --ds-orange: #FF8C00; /* Primary Orange */
-    --ds-green: #2E8B57; /* Organic Green */
-    --ds-cream: #FAF9F6; /* Off-white/Cream */
-    
-    /* OFSP Specific Colors - Updated (High Contrast) */
-    --ofsp-orange-50: #FFF8F0;
-    --ofsp-orange-100: #FFE5CC;
-    --ofsp-orange-500: #FF8C00;
-    --ofsp-orange-600: #E67E00; /* Darker for better contrast */
-    --ofsp-orange-700: #CC7000;
-    
-    --ofsp-green-500: #2E8B57;
-    --ofsp-green-600: #1B5E20; /* Darker for better contrast */
-    --ofsp-green-700: #155724; /* Even darker */
-    
-    /* Status Colors (High Contrast) */
-    --success: #1B5E20; /* Darker green - High contrast */
-    --warning: #D97706; /* Darker amber - High contrast */
-    --error: #DC2626; /* Darker red - High contrast */
-    --info: #1E40AF; /* Darker blue - High contrast */
-    
-    /* High Contrast Text Colors */
-    --text-primary: #0F172A; /* Slate 900 - Maximum contrast */
-    --text-secondary: #374151; /* Gray 700 - High contrast */
-    --text-muted: #6B7280; /* Gray 500 - Still readable */
-    --text-inverse: #ffffff; /* White for dark backgrounds */
-}
+    /*
+     * OFSP Marketplace tokens (DESIGN.md "Colour"). Light theme only: chosen for
+     * outdoor use on low-end phones. Contrast ratios are against white.
+     */
+    --background: #FAF9F6;            /* cream page */
+    --foreground: #0F172A;            /* primary text, amounts — 17:1 */
+    --card: #FFFFFF;
+    --card-foreground: #0F172A;
+    --popover: #FFFFFF;
+    --popover-foreground: #0F172A;
 
-.dark {
-    /* Dark Mode - High Contrast Theme */
-    --background: #0F172A; /* Slate 900 - Darker for better contrast */
-    --foreground: #F8FAFC; /* Slate 50 - Very light for high contrast */
-    --card: #1E293B; /* Slate 800 */
-    --card-foreground: #F8FAFC; /* Slate 50 - High contrast */
-    --popover: #1E293B; /* Slate 800 */
-    --popover-foreground: #F8FAFC; /* Slate 50 - High contrast */
-    
-    /* Primary - Lighter Orange for Dark Mode (High Contrast) */
-    --primary: #FFA64D; /* Lighter Orange */
-    --primary-foreground: #0F172A; /* Dark text on orange - High contrast */
-    
-    /* Secondary - Dark Green (High Contrast) */
-    --secondary: #1F5F3F; /* Dark green background */
-    --secondary-foreground: #F8FAFC; /* Very light text - High contrast */
-    
-    /* Muted Colors (High Contrast) */
-    --muted: #1E293B; /* Slate 800 */
-    --muted-foreground: #CBD5E1; /* Slate 300 - Higher contrast */
-    
-    /* Accent (High Contrast) */
-    --accent: #FFA64D; /* Lighter Orange */
-    --accent-foreground: #0F172A; /* Dark text - High contrast */
-    
-    /* Destructive (High Contrast) */
-    --destructive: #F87171; /* Red */
-    --destructive-foreground: #F8FAFC; /* Very light text - High contrast */
-    
-    /* Borders & Inputs (High Contrast) */
-    --border: rgba(255, 255, 255, 0.2); /* More visible borders */
-    --input: rgba(255, 255, 255, 0.25); /* More visible inputs */
-    --ring: #FFA64D; /* Orange ring */
-    
-    /* Chart Colors (High Contrast) */
-    --chart-1: #FFA64D; /* Orange */
-    --chart-2: #4ADE80; /* Green */
-    --chart-3: #FBBF24; /* Yellow */
-    --chart-4: #60A5FA; /* Blue */
-    --chart-5: #F87171; /* Red */
-    
-    /* Sidebar (High Contrast) */
-    --sidebar: #1E293B; /* Slate 800 */
-    --sidebar-foreground: #F8FAFC; /* Slate 50 - High contrast */
-    --sidebar-primary: #FFA64D; /* Orange */
-    --sidebar-primary-foreground: #0F172A; /* Dark text - High contrast */
-    --sidebar-accent: #FFA64D; /* Orange */
-    --sidebar-accent-foreground: #0F172A; /* Dark text - High contrast */
-    --sidebar-border: rgba(255, 255, 255, 0.2); /* More visible */
-    --sidebar-ring: #FFA64D; /* Orange */
+    /* Deep sweet-potato orange: buttons, links, prices-as-text — 6.1:1 */
+    --primary: #A84300;
+    --primary-hover: #8F3900;
+    --primary-foreground: #FFFFFF;
+
+    /* Brand orange is decorative only (icons on tints, illustrations, logo).
+       Never text on white, never white text on it (2.9:1). */
+    --brand-orange: #E67E00;
+    --brand-orange-tint: #FFF1E5;
+
+    --secondary: #E8F5E9;
+    --secondary-foreground: #166534;
+
+    --muted: #F3F2EE;
+    --muted-foreground: #4B5563;      /* secondary text, never lighter — 7.6:1 */
+
+    /* Hover/selected surfaces: a tint, with dark text (never white on orange). */
+    --accent: #FFF1E5;
+    --accent-foreground: #0F172A;
+
+    --success: #166534;               /* money received, done — 7.1:1 */
+    --success-tint: #E8F5E9;
+    --success-foreground: #FFFFFF;
+    --warning: #92400E;               /* needs your action, waiting — 7.0:1 */
+    --warning-tint: #FEF3C7;
+    --warning-foreground: #FFFFFF;
+    --destructive: #B91C1C;           /* decline, problem — 6.5:1 */
+    --destructive-tint: #FEE2E2;
+    --destructive-foreground: #FFFFFF;
+    --info: #1E40AF;                  /* neutral status — 8.6:1 */
+    --info-tint: #DBEAFE;
+    --info-foreground: #FFFFFF;
+    /* "Ink": text colour on the matching tint, ≥7:1 for status chips. */
+    --success-ink: #14532D;
+    --warning-ink: #78350F;
+    --destructive-ink: #7F1D1D;
+    --info-ink: #1E3A8A;
+
+    --border: #D1D5DB;                /* dividers */
+    --input: #6B7280;                 /* form-control outlines: 4.8:1, visible in sunlight (WCAG 1.4.11) */
+    --ring: #A84300;                  /* focus ring */
+
+    /* Charts: fills may use the brand orange (decorative, not text). */
+    --chart-1: #E67E00;
+    --chart-2: #166534;
+    --chart-3: #92400E;
+    --chart-4: #1E40AF;
+    --chart-5: #B91C1C;
+
+    /* 10 px: inputs and buttons; cards/sheets use radius-xl (14 px ≈ 12). */
+    --radius: 0.625rem;
+
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #0F172A;
+    --sidebar-primary: #A84300;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #FFF1E5;
+    --sidebar-accent-foreground: #0F172A;
+    --sidebar-border: #D1D5DB;
+    --sidebar-ring: #A84300;
+
+    /* Shell metrics used by sticky bars and bottom padding. */
+    --topbar-height: 4rem;
+    --bottom-nav-height: 4.25rem;
 }
 
 @theme inline {
@@ -159,6 +103,23 @@
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
+    --color-destructive-tint: var(--destructive-tint);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-success-tint: var(--success-tint);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-tint: var(--warning-tint);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-success-ink: var(--success-ink);
+    --color-warning-ink: var(--warning-ink);
+    --color-destructive-ink: var(--destructive-ink);
+    --color-info-ink: var(--info-ink);
+    --color-info: var(--info);
+    --color-info-tint: var(--info-tint);
+    --color-info-foreground: var(--info-foreground);
+    --color-brand-orange: var(--brand-orange);
+    --color-brand-orange-tint: var(--brand-orange-tint);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -166,6 +127,7 @@
     --color-secondary-foreground: var(--secondary-foreground);
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-hover: var(--primary-hover);
     --color-primary: var(--primary);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
@@ -176,42 +138,88 @@
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) + 4px);
-    --radius-2xl: calc(var(--radius) + 8px);
+    --radius-xl: calc(var(--radius) + 2px);
+    --radius-2xl: calc(var(--radius) + 6px);
     --radius-3xl: calc(var(--radius) + 12px);
     --radius-4xl: calc(var(--radius) + 16px);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-    }
-  body {
-    @apply font-sans bg-background text-foreground;
-    /* High contrast text rendering */
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
-    }
+    @apply border-border;
+  }
   html {
     @apply font-sans;
-    }
-  /* High contrast for interactive elements */
+    /* Let content define the width: never clip, and keep the page from zooming text. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-color: #9CA3AF transparent;
+    scroll-padding-top: calc(var(--topbar-height) + 0.5rem);
+    scroll-padding-bottom: calc(var(--bottom-nav-height) + 0.5rem);
+  }
+  body {
+    @apply font-sans bg-background text-foreground;
+    font-size: 1rem;
+    line-height: 1.5;
+    caret-color: var(--primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: rgb(168 67 0 / 0.15);
+  }
+  ::selection {
+    background: #FFD8B5;
+    color: var(--foreground);
+  }
+  /* One visible focus style everywhere (3 px, 6.1:1 against white). */
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Headings/main receive focus programmatically after navigation: no ring. */
+  [tabindex="-1"]:focus:not(:focus-visible),
+  h1[tabindex="-1"]:focus,
+  main[tabindex="-1"]:focus {
+    outline: none;
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
   button, a, [role="button"] {
     @apply font-semibold;
   }
-  /* High contrast for headings */
   h1, h2, h3, h4, h5, h6 {
     @apply font-bold;
     color: var(--foreground);
+    text-wrap: balance;
   }
-  /* High contrast for body text */
-  p, span, div {
-    color: var(--foreground);
+  /* Figures in tables and amounts line up. */
+  table, .tabular-nums, [data-numeric] {
+    font-variant-numeric: tabular-nums;
   }
-  /* High contrast for muted text */
-  .text-muted-foreground {
-    color: var(--muted-foreground) !important;
+  /* Themed scrollbars (Chromium/Safari); Firefox uses scrollbar-color above. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #9CA3AF;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
