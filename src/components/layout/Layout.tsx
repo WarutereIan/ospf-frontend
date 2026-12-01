@@ -4,11 +4,9 @@ import { RoleBasedSidebar } from "./RoleBasedSidebar";
 import { ProSidebarProvider } from "react-pro-sidebar";
 import { useProSidebar } from "react-pro-sidebar";
 import { useAuth } from "@/contexts/AuthContext";
-import { ProfileProvider } from "@/contexts/ProfileContext";
-import { AnalyticsProvider } from "@/contexts/AnalyticsContext";
 import { SidebarProvider } from "@/contexts/SidebarContext";
 import { getAllowedRolesForPath } from "@/lib/route-config";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 function MainContent() {
   const { collapsed } = useProSidebar();
@@ -40,7 +38,15 @@ function MainContent() {
     >
       <Header />
       <main data-layout-main className="flex-1 p-3 sm:p-4 md:p-6 overflow-y-auto overflow-x-hidden w-full max-w-full min-h-0">
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center min-h-[50vh]">
+              <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin" aria-label="Loading" />
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );
@@ -65,24 +71,24 @@ export function Layout() {
     return <Navigate to="/login" replace />;
   }
 
+  if (!user || user.role === "unknown") {
+    return <Navigate to="/unauthorized" replace />;
+  }
+
   const allowedRoles = getAllowedRolesForPath(pathname);
-  if (allowedRoles.length > 0 && user && !allowedRoles.includes(user.role)) {
+  if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
     return <Navigate to="/dashboard" replace />;
   }
 
   return (
-    <ProfileProvider>
-      <AnalyticsProvider>
-        <ProSidebarProvider>
-          <SidebarProvider>
-            <div className="h-screen bg-background flex overflow-hidden">
-              <RoleBasedSidebar />
-              <MainContent />
-            </div>
-          </SidebarProvider>
-        </ProSidebarProvider>
-      </AnalyticsProvider>
-    </ProfileProvider>
+    <ProSidebarProvider>
+      <SidebarProvider>
+        <div className="h-screen bg-background flex overflow-hidden">
+          <RoleBasedSidebar />
+          <MainContent />
+        </div>
+      </SidebarProvider>
+    </ProSidebarProvider>
   );
 }
 

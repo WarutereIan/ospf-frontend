@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProfileProvider } from "@/contexts/ProfileContext";
 import { InputProvider } from "@/contexts/InputContext";
@@ -15,85 +15,128 @@ import { Layout } from "@/components/layout/Layout";
 import { Toaster } from "@/components/ui/toaster";
 import { PushNotificationPrompt } from "@/components/notifications/PushNotificationPrompt";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
-import { HomePage } from "@/pages/HomePage";
+import { useAuth } from "@/contexts/AuthContext";
 import { LoginPage } from "@/pages/auth/LoginPage";
-import { RegisterPage } from "@/pages/auth/RegisterPage";
-import { MarketplacePage } from "@/pages/marketplace/MarketplacePage";
-import { DashboardPage } from "@/pages/dashboard/DashboardPage";
-import { FarmerDashboard } from "@/pages/dashboard/FarmerDashboard";
-import { BuyerDashboard } from "@/pages/dashboard/BuyerDashboard";
-import { OfficerDashboard } from "@/pages/dashboard/OfficerDashboard";
-import { StaffDashboard } from "@/pages/dashboard/StaffDashboard";
-import { AggregationManagerDashboard } from "@/pages/dashboard/AggregationManagerDashboard";
-import InputProviderDashboard from "@/pages/dashboard/InputProviderDashboard";
-import TransportProviderDashboard from "@/pages/dashboard/TransportProviderDashboard";
-import { ProduceManagement } from "@/pages/farmer/ProduceManagement";
-import { FarmerOrders } from "@/pages/farmer/FarmerOrders";
-import { FarmerOrderDetails } from "@/pages/farmer/FarmerOrderDetails";
-import { PeerLeaderboard } from "@/pages/farmer/PeerLeaderboard";
-import { MarketInfo } from "@/pages/farmer/MarketInfo";
-import { Analytics as FarmerAnalytics } from "@/pages/farmer/Analytics";
-import { Farmers } from "@/pages/officer/Farmers";
-import { Reports } from "@/pages/officer/Reports";
-import { Centers } from "@/pages/officer/Centers";
-import { Advisory } from "@/pages/officer/Advisory";
-import { QualityStandards } from "@/pages/officer/QualityStandards";
-import { LocationSalesSummary } from "@/pages/officer/LocationSalesSummary";
-import { StockInForm } from "@/pages/aggregation/StockInForm";
-import { StockOutForm } from "@/pages/aggregation/StockOutForm";
-import { InventoryManagement } from "@/pages/aggregation/InventoryManagement";
-import { StorageManagement } from "@/pages/aggregation/StorageManagement";
-import { CapacityManagement } from "@/pages/aggregation/CapacityManagement";
-import { QualityCheck } from "@/pages/aggregation/QualityCheck";
-import { QualityChecksList } from "@/pages/aggregation/QualityChecksList";
-import { ReceiveFromWard } from "@/pages/aggregation/ReceiveFromWard";
-import { AggregationReports } from "@/pages/aggregation/Reports";
-import { BuyerDemandMatching } from "@/pages/aggregation/BuyerDemandMatching";
-import { OrderProcessing } from "@/pages/aggregation/OrderProcessing";
-import { AggregationOrderDetails } from "@/pages/aggregation/AggregationOrderDetails";
-import { FarmersCRM } from "@/pages/aggregation/FarmersCRM";
-import { PaymentHistory } from "@/pages/payments/PaymentHistory";
-import { BuyerOrders } from "@/pages/buyer/BuyerOrders";
-import { BuyerOrderDetails } from "@/pages/buyer/BuyerOrderDetails";
-import { RateFarmerPage } from "@/pages/buyer/RateFarmerPage";
-import { Ratings } from "@/pages/buyer/Ratings";
-import { CollectionReceiving } from "@/pages/buyer/CollectionReceiving";
-import { LogisticsDeliveries } from "@/pages/buyer/LogisticsDeliveries";
-import { SourcingRequests } from "@/pages/buyer/SourcingRequests";
-import { RFQManagement } from "@/pages/buyer/RFQManagement";
-import { NegotiationList } from "@/components/marketplace/NegotiationList";
-import { RFQList } from "@/pages/farmer/RFQList";
-import { BuyerRequests } from "@/pages/farmer/BuyerRequests";
-import InputManagement from "@/pages/inputs/InputManagement";
-import InputOrders from "@/pages/inputs/InputOrders";
-import InputCustomers from "@/pages/inputs/InputCustomers";
-import InputCustomerDetails from "@/pages/inputs/InputCustomerDetails";
-import InputMarketplace from "@/pages/marketplace/InputMarketplace";
-import TransportRequests from "@/pages/transport/TransportRequests";
-import Collection from "@/pages/transport/Collection";
-import ActiveDeliveries from "@/pages/transport/ActiveDeliveries";
-import CompletedDeliveries from "@/pages/transport/CompletedDeliveries";
-import { PickupScheduleManagement } from "@/pages/transport/PickupScheduleManagement";
-import { PickupScheduleDetails } from "@/pages/transport/PickupScheduleDetails";
-import { PickupManagement } from "@/pages/farmer/PickupManagement";
-import { Users } from "@/pages/staff/Users";
-import { Analytics } from "@/pages/staff/Analytics";
-import { Partners } from "@/pages/staff/Partners";
-import { ActivityLogs } from "@/pages/staff/ActivityLogs";
-import { DataQuality } from "@/pages/staff/DataQuality";
-import { TransactionEvidence } from "@/pages/staff/TransactionEvidence";
-import { StaffReports } from "@/pages/staff/Reports";
-import { Settings } from "@/pages/staff/Settings";
-import { FarmerGroups } from "@/pages/staff/FarmerGroups";
-import { AggregationCenters } from "@/pages/staff/AggregationCenters";
-import { Locations } from "@/pages/staff/Locations";
-import { CommoditySettings } from "@/pages/staff/CommoditySettings";
-import { PendingApprovalPage } from "@/pages/lead-farmer/PendingApprovalPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { VerifyBatchPage } from "@/pages/VerifyBatchPage";
-import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
-import { ChangePasswordPage } from "@/pages/settings/ChangePasswordPage";
-import { ProfileSettingsPage } from "@/pages/settings/ProfileSettingsPage";
+
+/** React.lazy for modules that use named exports. */
+function lazyNamed<M extends Record<string, unknown>, K extends keyof M>(
+  factory: () => Promise<M>,
+  name: K,
+) {
+  return lazy(async () => ({ default: (await factory())[name] as ComponentType }));
+}
+
+// Route-level code splitting: each page is loaded on demand.
+const RegisterPage = lazyNamed(() => import("@/pages/auth/RegisterPage"), "RegisterPage");
+const MarketplacePage = lazyNamed(() => import("@/pages/marketplace/MarketplacePage"), "MarketplacePage");
+const DashboardPage = lazyNamed(() => import("@/pages/dashboard/DashboardPage"), "DashboardPage");
+const BuyerDashboard = lazyNamed(() => import("@/pages/dashboard/BuyerDashboard"), "BuyerDashboard");
+const OfficerDashboard = lazyNamed(() => import("@/pages/dashboard/OfficerDashboard"), "OfficerDashboard");
+const StaffDashboard = lazyNamed(() => import("@/pages/dashboard/StaffDashboard"), "StaffDashboard");
+const AggregationManagerDashboard = lazyNamed(() => import("@/pages/dashboard/AggregationManagerDashboard"), "AggregationManagerDashboard");
+const InputProviderDashboard = lazy(() => import("@/pages/dashboard/InputProviderDashboard"));
+const TransportProviderDashboard = lazy(() => import("@/pages/dashboard/TransportProviderDashboard"));
+const ProduceManagement = lazyNamed(() => import("@/pages/farmer/ProduceManagement"), "ProduceManagement");
+const FarmerOrders = lazyNamed(() => import("@/pages/farmer/FarmerOrders"), "FarmerOrders");
+const FarmerOrderDetails = lazyNamed(() => import("@/pages/farmer/FarmerOrderDetails"), "FarmerOrderDetails");
+const FarmerAnalytics = lazyNamed(() => import("@/pages/farmer/Analytics"), "Analytics");
+const Farmers = lazyNamed(() => import("@/pages/officer/Farmers"), "Farmers");
+const Reports = lazyNamed(() => import("@/pages/officer/Reports"), "Reports");
+const Centers = lazyNamed(() => import("@/pages/officer/Centers"), "Centers");
+const Advisory = lazyNamed(() => import("@/pages/officer/Advisory"), "Advisory");
+const QualityStandards = lazyNamed(() => import("@/pages/officer/QualityStandards"), "QualityStandards");
+const LocationSalesSummary = lazyNamed(() => import("@/pages/officer/LocationSalesSummary"), "LocationSalesSummary");
+const StockInForm = lazyNamed(() => import("@/pages/aggregation/StockInForm"), "StockInForm");
+const StockOutForm = lazyNamed(() => import("@/pages/aggregation/StockOutForm"), "StockOutForm");
+const InventoryManagement = lazyNamed(() => import("@/pages/aggregation/InventoryManagement"), "InventoryManagement");
+const StorageManagement = lazyNamed(() => import("@/pages/aggregation/StorageManagement"), "StorageManagement");
+const CapacityManagement = lazyNamed(() => import("@/pages/aggregation/CapacityManagement"), "CapacityManagement");
+const QualityCheck = lazyNamed(() => import("@/pages/aggregation/QualityCheck"), "QualityCheck");
+const QualityChecksList = lazyNamed(() => import("@/pages/aggregation/QualityChecksList"), "QualityChecksList");
+const ReceiveFromWard = lazyNamed(() => import("@/pages/aggregation/ReceiveFromWard"), "ReceiveFromWard");
+const AggregationReports = lazyNamed(() => import("@/pages/aggregation/Reports"), "AggregationReports");
+const BuyerDemandMatching = lazyNamed(() => import("@/pages/aggregation/BuyerDemandMatching"), "BuyerDemandMatching");
+const OrderProcessing = lazyNamed(() => import("@/pages/aggregation/OrderProcessing"), "OrderProcessing");
+const AggregationOrderDetails = lazyNamed(() => import("@/pages/aggregation/AggregationOrderDetails"), "AggregationOrderDetails");
+const FarmersCRM = lazyNamed(() => import("@/pages/aggregation/FarmersCRM"), "FarmersCRM");
+const PaymentHistory = lazyNamed(() => import("@/pages/payments/PaymentHistory"), "PaymentHistory");
+const BuyerOrders = lazyNamed(() => import("@/pages/buyer/BuyerOrders"), "BuyerOrders");
+const BuyerOrderDetails = lazyNamed(() => import("@/pages/buyer/BuyerOrderDetails"), "BuyerOrderDetails");
+const RateFarmerPage = lazyNamed(() => import("@/pages/buyer/RateFarmerPage"), "RateFarmerPage");
+const Ratings = lazyNamed(() => import("@/pages/buyer/Ratings"), "Ratings");
+const CollectionReceiving = lazyNamed(() => import("@/pages/buyer/CollectionReceiving"), "CollectionReceiving");
+const LogisticsDeliveries = lazyNamed(() => import("@/pages/buyer/LogisticsDeliveries"), "LogisticsDeliveries");
+const SourcingRequests = lazyNamed(() => import("@/pages/buyer/SourcingRequests"), "SourcingRequests");
+const RFQManagement = lazyNamed(() => import("@/pages/buyer/RFQManagement"), "RFQManagement");
+const NegotiationList = lazyNamed(() => import("@/components/marketplace/NegotiationList"), "NegotiationList");
+const RFQList = lazyNamed(() => import("@/pages/farmer/RFQList"), "RFQList");
+const BuyerRequests = lazyNamed(() => import("@/pages/farmer/BuyerRequests"), "BuyerRequests");
+const InputManagement = lazy(() => import("@/pages/inputs/InputManagement"));
+const InputOrders = lazy(() => import("@/pages/inputs/InputOrders"));
+const InputCustomers = lazy(() => import("@/pages/inputs/InputCustomers"));
+const InputCustomerDetails = lazy(() => import("@/pages/inputs/InputCustomerDetails"));
+const InputMarketplace = lazy(() => import("@/pages/marketplace/InputMarketplace"));
+const TransportRequests = lazy(() => import("@/pages/transport/TransportRequests"));
+const Collection = lazy(() => import("@/pages/transport/Collection"));
+const ActiveDeliveries = lazy(() => import("@/pages/transport/ActiveDeliveries"));
+const CompletedDeliveries = lazy(() => import("@/pages/transport/CompletedDeliveries"));
+const PickupScheduleManagement = lazyNamed(() => import("@/pages/transport/PickupScheduleManagement"), "PickupScheduleManagement");
+const PickupScheduleDetails = lazyNamed(() => import("@/pages/transport/PickupScheduleDetails"), "PickupScheduleDetails");
+const PickupManagement = lazyNamed(() => import("@/pages/farmer/PickupManagement"), "PickupManagement");
+const Users = lazyNamed(() => import("@/pages/staff/Users"), "Users");
+const Analytics = lazyNamed(() => import("@/pages/staff/Analytics"), "Analytics");
+const ActivityLogs = lazyNamed(() => import("@/pages/staff/ActivityLogs"), "ActivityLogs");
+const StaffReports = lazyNamed(() => import("@/pages/staff/Reports"), "StaffReports");
+const Settings = lazyNamed(() => import("@/pages/staff/Settings"), "Settings");
+const FarmerGroups = lazyNamed(() => import("@/pages/staff/FarmerGroups"), "FarmerGroups");
+const AggregationCenters = lazyNamed(() => import("@/pages/staff/AggregationCenters"), "AggregationCenters");
+const Locations = lazyNamed(() => import("@/pages/staff/Locations"), "Locations");
+const CommoditySettings = lazyNamed(() => import("@/pages/staff/CommoditySettings"), "CommoditySettings");
+const PendingApprovalPage = lazyNamed(() => import("@/pages/lead-farmer/PendingApprovalPage"), "PendingApprovalPage");
+const VerifyBatchPage = lazyNamed(() => import("@/pages/VerifyBatchPage"), "VerifyBatchPage");
+const ForgotPasswordPage = lazyNamed(() => import("@/pages/auth/ForgotPasswordPage"), "ForgotPasswordPage");
+const ChangePasswordPage = lazyNamed(() => import("@/pages/settings/ChangePasswordPage"), "ChangePasswordPage");
+const ProfileSettingsPage = lazyNamed(() => import("@/pages/settings/ProfileSettingsPage"), "ProfileSettingsPage");
+const UnauthorizedPage = lazyNamed(() => import("@/pages/UnauthorizedPage"), "UnauthorizedPage");
+
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin" aria-label="Loading" />
+    </div>
+  );
+}
+
+/**
+ * Per-user data providers. Keyed on the user id so that logging out / in as a
+ * different user remounts them with empty state: the next user on a shared
+ * device never sees the previous user's data.
+ */
+function UserScopedProviders({ children }: { children: ReactNode }) {
+  const { userId } = useAuth();
+  return (
+    <CatalogProvider key={userId ?? "anonymous"}>
+      <ProfileProvider>
+        <InputProvider>
+          <MarketplaceProvider>
+            <TransportProvider>
+              <AggregationProvider>
+                <PaymentProvider>
+                  <NotificationProvider>
+                    <AnalyticsProvider>
+                      <StaffProvider>{children}</StaffProvider>
+                    </AnalyticsProvider>
+                  </NotificationProvider>
+                </PaymentProvider>
+              </AggregationProvider>
+            </TransportProvider>
+          </MarketplaceProvider>
+        </InputProvider>
+      </ProfileProvider>
+    </CatalogProvider>
+  );
+}
 
 function LandingPageRedirect() {
   useEffect(() => {
@@ -106,22 +149,15 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <CatalogProvider>
-        <ProfileProvider>
-        <InputProvider>
-          <MarketplaceProvider>
-            <TransportProvider>
-              <AggregationProvider>
-                <PaymentProvider>
-                  <NotificationProvider>
-                    <AnalyticsProvider>
-                      <StaffProvider>
+        <UserScopedProviders>
+          <Suspense fallback={<PageLoader />}>
                         <Routes>
           {/* Public Routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/verify" element={<VerifyBatchPage />} />
+          <Route path="/unauthorized" element={<UnauthorizedPage />} />
           <Route path="/" element={<LandingPageRedirect />} />
           
           {/* Protected Routes with Layout */}
@@ -204,11 +240,8 @@ export function App() {
             <Route path="/dashboard/staff/analytics" element={<Analytics />} />
             <Route path="/dashboard/staff/settings" element={<Settings />} />
             <Route path="/dashboard/staff/commodity-settings" element={<CommoditySettings />} />
-            <Route path="/dashboard/staff/partners" element={<Partners />} />
             <Route path="/dashboard/staff/activity-logs" element={<ActivityLogs />} />
-            <Route path="/dashboard/staff/data-quality" element={<DataQuality />} />
-            <Route path="/dashboard/staff/transaction-evidence" element={<TransactionEvidence />} />
-            <Route path="/dashboard/staff/reports" element={<AnalyticsProvider><StaffReports /></AnalyticsProvider>} />
+            <Route path="/dashboard/staff/reports" element={<StaffReports />} />
             
             {/* Buyer Additional Routes */}
             <Route path="/dashboard/buyer/recurring-orders" element={<SourcingRequests />} />
@@ -244,16 +277,8 @@ export function App() {
           {/* 404 */}
           <Route path="*" element={<NotFoundPage />} />
                         </Routes>
-                      </StaffProvider>
-                    </AnalyticsProvider>
-                  </NotificationProvider>
-                </PaymentProvider>
-              </AggregationProvider>
-            </TransportProvider>
-          </MarketplaceProvider>
-        </InputProvider>
-        </ProfileProvider>
-        </CatalogProvider>
+          </Suspense>
+        </UserScopedProviders>
         <Toaster />
         <PushNotificationPrompt />
         <VercelAnalytics />

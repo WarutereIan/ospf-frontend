@@ -61,16 +61,10 @@ interface OutcomeData {
 }
 
 export function StaffDashboard() {
-  const { 
-    activityLogs, 
-    dataQualityIssues, 
-    transactionEvidence, 
-    stats: staffStats,
-    fetchActivityLogs, 
-    fetchDataQualityIssues, 
-    fetchTransactionEvidence,
-    fetchStats,
-    isLoading: staffLoading 
+  const {
+    activityLogs,
+    fetchActivityLogs,
+    isLoading: staffLoading
   } = useStaff();
   
   const { 
@@ -92,9 +86,6 @@ export function StaffDashboard() {
   // Fetch all data on mount
   useEffect(() => {
     fetchActivityLogs();
-    fetchDataQualityIssues();
-    fetchTransactionEvidence();
-    fetchStats();
     fetchOrders(); // Fetch all marketplace orders for orders/revenue metrics
     fetchDashboardStats({ timeRange: "month" });
     fetchTrends({ timeRange: "month" });
@@ -229,9 +220,8 @@ export function StaffDashboard() {
       revenue: totalRevenue,
       activityLogs: todayLogs.length,
       dataQuality: qualityScore,
-      transactions: transactionEvidence.length,
     };
-  }, [orders, activityLogs, profiles, inventory, transactions, transactionEvidence]);
+  }, [orders, activityLogs, profiles, inventory, transactions]);
 
   // Calculate program indicators from context data
   const programIndicators = useMemo<ProgramIndicator[]>(() => {
@@ -621,8 +611,8 @@ export function StaffDashboard() {
             </CardContent>
           </Card>
         </Link>
-        <Link to="/dashboard/staff/data-quality">
-          <Card className="hover:bg-muted/50 transition-colors cursor-pointer">
+        <div>
+          <Card>
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -634,7 +624,7 @@ export function StaffDashboard() {
               </div>
             </CardContent>
           </Card>
-        </Link>
+        </div>
       </div>
 
       {/* Program Indicators */}
