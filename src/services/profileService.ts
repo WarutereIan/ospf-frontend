@@ -146,8 +146,35 @@ export async function getProfiles(filters?: ProfileFilters): Promise<Profile[]> 
   if (filters?.subcounty) params.subcounty = filters.subcounty;
   if (filters?.ward) params.ward = filters.ward;
 
-  return await apiGet<Profile[]>('/profiles', params);
-  
+  const rows = await apiGet<any[]>('/profiles', params);
+  return (Array.isArray(rows) ? rows : []).map(transformProfileListItem);
+}
+
+/** Backend role enum -> frontend profile role */
+function toProfileRole(role: unknown): string | undefined {
+  if (typeof role !== 'string' || !role) return undefined;
+  const r = role.toLowerCase();
+  return r === 'extension_officer' ? 'county_officer' : r;
+}
+
+/**
+ * GET /profiles rows carry the role (and phone/email, when visible) on the nested `user`
+ * and use `subCounty`; flatten them to the frontend Profile shape so role filters work.
+ */
+function transformProfileListItem(p: any): Profile {
+  const user = p?.user ?? {};
+  const name = [p?.firstName, p?.lastName].filter(Boolean).join(' ') || p?.businessName || user.email || '';
+  return {
+    ...p,
+    userId: p?.userId ?? user.id,
+    name: p?.name ?? name,
+    role: toProfileRole(p?.role ?? user.role),
+    phone: p?.phone ?? user.phone,
+    email: p?.email ?? user.email,
+    status: typeof (p?.status ?? user.status) === 'string' ? String(p?.status ?? user.status).toLowerCase() : undefined,
+    subCounty: p?.subCounty ?? p?.subcounty,
+    location: p?.location ?? p?.county ?? '',
+  } as Profile;
 }
 
 /**
