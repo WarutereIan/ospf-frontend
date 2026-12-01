@@ -219,8 +219,8 @@ Totals: 813 Kiswahili strings to review, 12 keys without Kiswahili.
 | `buy.from` | From {place} | Kutoka {place} | |
 | `buy.rating` | {rating} out of 5 | {rating} kati ya 5 | |
 | `buy.ratingCount (zero)` | No ratings yet | Bado hajapewa alama | |
-| `buy.ratingCount (one)` | {rating} ★ (1 rating) | {rating} ★ (alama 1) | |
-| `buy.ratingCount (other)` | {rating} ★ ({count} ratings) | {rating} ★ (alama {count}) | |
+| `buy.ratingCount (one)` | {rating} of 5 (1 rating) | {rating} kati ya 5 (alama 1) | |
+| `buy.ratingCount (other)` | {rating} of 5 ({count} ratings) | {rating} kati ya 5 (alama {count}) | |
 | `buy.noRatings` | No ratings yet | Bado hajapewa alama | |
 | `buy.order` | Order | Agiza | |
 | `buy.orderFrom` | Order from {farmer} | Agiza kutoka kwa {farmer} | |

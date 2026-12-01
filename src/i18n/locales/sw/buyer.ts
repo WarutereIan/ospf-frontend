@@ -80,7 +80,7 @@ const buyer: PartialMessages<typeof en> = {
     atCentre: "Iko {centre}",
     from: "Kutoka {place}",
     rating: "{rating} kati ya 5",
-    ratingCount: { zero: "Bado hajapewa alama", one: "{rating} ★ (alama 1)", other: "{rating} ★ (alama {count})" },
+    ratingCount: { zero: "Bado hajapewa alama", one: "{rating} kati ya 5 (alama 1)", other: "{rating} kati ya 5 (alama {count})" },
     noRatings: "Bado hajapewa alama",
     order: "Agiza",
     orderFrom: "Agiza kutoka kwa {farmer}",

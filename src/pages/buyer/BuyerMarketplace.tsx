@@ -257,8 +257,7 @@ function ListingCard({
                 {ratings > 0 ? (
                   <span className="inline-flex items-center gap-1">
                     <IconStarFilled aria-hidden="true" className="size-4 text-primary" />
-                    <span className="sr-only">{t("buyer.buy.rating", { rating: f.number(rating, 1) })}</span>
-                    <span aria-hidden="true">{f.number(rating, 1)}</span> ({ratings})
+                    {t("buyer.buy.ratingCount", { count: ratings, rating: f.number(rating, 1) })}
                   </span>
                 ) : (
                   t("buyer.buy.noRatings")

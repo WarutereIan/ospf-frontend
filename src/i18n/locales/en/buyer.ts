@@ -83,7 +83,7 @@ const buyer = {
     atCentre: "At {centre}",
     from: "From {place}",
     rating: "{rating} out of 5",
-    ratingCount: { zero: "No ratings yet", one: "{rating} ★ (1 rating)", other: "{rating} ★ ({count} ratings)" },
+    ratingCount: { zero: "No ratings yet", one: "{rating} of 5 (1 rating)", other: "{rating} of 5 ({count} ratings)" },
     noRatings: "No ratings yet",
     order: "Order",
     orderFrom: "Order from {farmer}",
