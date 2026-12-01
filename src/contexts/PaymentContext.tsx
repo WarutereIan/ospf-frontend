@@ -1,10 +1,9 @@
 /**
  * Payment Context
- * 
- * Provides global state management for payment functionality:
- * - Payments
- * - Escrow transactions
- * - Payment history
+ *
+ * Provides state for payments, escrow transactions, payment history and stats.
+ * Every fetch records an `error` (and keeps the previous data) instead of
+ * silently showing empty lists when the backend fails.
  */
 
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
@@ -18,8 +17,6 @@ import type {
 import {
   getPayments,
   getPaymentById,
-  createPayment,
-  processPayment,
   getEscrowTransactions,
   getEscrowById,
   releaseEscrow,
@@ -27,6 +24,7 @@ import {
   getPaymentHistory,
   getPaymentStats,
 } from "@/services/paymentService";
+import { getErrorMessage } from "@/lib/api-client";
 
 interface PaymentContextType {
   payments: Payment[];
@@ -37,22 +35,23 @@ interface PaymentContextType {
   filters: PaymentFilters;
   stats: PaymentStats | null;
   isLoading: boolean;
+  /** Last fetch/action error message, null when the last call succeeded. */
   error: string | null;
-  
+
   fetchPayments: (filters?: PaymentFilters) => Promise<void>;
   fetchPaymentById: (id: string) => Promise<void>;
-  createPaymentAction: (payment: Partial<Payment>) => Promise<void>;
-  processPaymentAction: (id: string) => Promise<void>;
   fetchEscrowTransactions: (orderId?: string) => Promise<void>;
   fetchEscrowById: (id: string) => Promise<void>;
+  /** Buyer (or admin) only - the backend returns 403 for farmers. Throws on failure. */
   releaseEscrowAction: (id: string) => Promise<void>;
+  /** Buyer or farmer of the order. Throws on failure. */
   disputeEscrowAction: (id: string, reason: string) => Promise<void>;
   fetchPaymentHistory: (filters?: PaymentFilters) => Promise<void>;
   fetchStats: () => Promise<void>;
   setFilters: (filters: PaymentFilters) => void;
   clearSelectedPayment: () => void;
   clearSelectedEscrow: () => void;
-  
+
   filteredPayments: Payment[];
 }
 
@@ -69,174 +68,70 @@ export function PaymentProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchPayments = useCallback(async (newFilters?: PaymentFilters) => {
+  /** Run a fetch with loading + error bookkeeping. */
+  const run = useCallback(async (task: () => Promise<void>, fallback: string) => {
     setIsLoading(true);
     setError(null);
     try {
-      const appliedFilters = newFilters || filters;
-      const data = await getPayments(appliedFilters);
-      setPayments(data);
+      await task();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch payments");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters]);
-
-  const fetchPaymentById = useCallback(async (id: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const payment = await getPaymentById(id);
-      setSelectedPayment(payment);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch payment");
+      setError(getErrorMessage(err, fallback));
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  const fetchEscrowTransactions = useCallback(async (orderId?: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await getEscrowTransactions(orderId);
-      setEscrowTransactions(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch escrow transactions");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const fetchPayments = useCallback(
+    (newFilters?: PaymentFilters) =>
+      run(async () => setPayments(await getPayments(newFilters ?? filters)), "Failed to fetch payments"),
+    [filters, run],
+  );
 
-  const fetchEscrowById = useCallback(async (id: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const escrow = await getEscrowById(id);
-      setSelectedEscrow(escrow);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch escrow");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const fetchPaymentById = useCallback(
+    (id: string) => run(async () => setSelectedPayment(await getPaymentById(id)), "Failed to fetch payment"),
+    [run],
+  );
 
-  const fetchPaymentHistory = useCallback(async (newFilters?: PaymentFilters) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const appliedFilters = newFilters || filters;
-      const data = await getPaymentHistory(appliedFilters);
-      setPaymentHistory(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch payment history");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters]);
+  const fetchEscrowTransactions = useCallback(
+    (orderId?: string) =>
+      run(async () => setEscrowTransactions(await getEscrowTransactions(orderId)), "Failed to fetch escrow transactions"),
+    [run],
+  );
 
-  const fetchStats = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await getPaymentStats();
-      setStats(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch stats");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const fetchEscrowById = useCallback(
+    (id: string) => run(async () => setSelectedEscrow(await getEscrowById(id)), "Failed to fetch escrow"),
+    [run],
+  );
 
-  const createPaymentAction = useCallback(async (payment: Partial<Payment>) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      await createPayment(payment);
-      // Refresh payments - call service function directly to avoid circular dependency
-      const data = await getPayments(filters);
-      setPayments(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create payment");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters]);
+  const fetchPaymentHistory = useCallback(
+    (newFilters?: PaymentFilters) =>
+      run(async () => setPaymentHistory(await getPaymentHistory(newFilters ?? filters)), "Failed to fetch payment history"),
+    [filters, run],
+  );
 
-  const processPaymentAction = useCallback(async (id: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      await processPayment(id);
-      // Refresh payments - call service function directly
-      const data = await getPayments(filters);
-      setPayments(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to process payment");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters]);
+  const fetchStats = useCallback(
+    () => run(async () => setStats(await getPaymentStats()), "Failed to fetch payment statistics"),
+    [run],
+  );
 
   const releaseEscrowAction = useCallback(async (id: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      await releaseEscrow(id);
-      // Refresh escrow transactions - call service function directly
-      const data = await getEscrowTransactions();
-      setEscrowTransactions(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to release escrow");
-    } finally {
-      setIsLoading(false);
-    }
+    await releaseEscrow(id);
+    setEscrowTransactions(await getEscrowTransactions());
   }, []);
 
   const disputeEscrowAction = useCallback(async (id: string, reason: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      await disputeEscrow(id, reason);
-      // Refresh escrow transactions - call service function directly
-      const data = await getEscrowTransactions();
-      setEscrowTransactions(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to dispute escrow");
-    } finally {
-      setIsLoading(false);
-    }
+    await disputeEscrow(id, reason);
+    setEscrowTransactions(await getEscrowTransactions());
   }, []);
 
   const setFilters = useCallback((newFilters: PaymentFilters) => {
     setFiltersState(newFilters);
-    // Call service function directly to avoid circular dependency
-    void (async () => {
-      try {
-        const paymentsData = await getPayments(newFilters);
-        setPayments(paymentsData);
-        const historyData = await getPaymentHistory(newFilters);
-        setPaymentHistory(historyData);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to fetch payment data");
-      }
-    })();
   }, []);
 
-  const clearSelectedPayment = useCallback(() => {
-    setSelectedPayment(null);
-  }, []);
+  const clearSelectedPayment = useCallback(() => setSelectedPayment(null), []);
+  const clearSelectedEscrow = useCallback(() => setSelectedEscrow(null), []);
 
-  const clearSelectedEscrow = useCallback(() => {
-    setSelectedEscrow(null);
-  }, []);
-
-  const filteredPayments = payments;
-
-  // No context-level fetch: each page fetches only what it needs (e.g. PaymentHistory → fetchPaymentHistory;
-  // BuyerDashboard → fetchPaymentHistory; BuyerOrderDetails → fetchPayments).
-
+  // No context-level fetch: each page fetches only what it needs.
   const value: PaymentContextType = {
     payments,
     selectedPayment,
@@ -249,8 +144,6 @@ export function PaymentProvider({ children }: { children: ReactNode }) {
     error,
     fetchPayments,
     fetchPaymentById,
-    createPaymentAction,
-    processPaymentAction,
     fetchEscrowTransactions,
     fetchEscrowById,
     releaseEscrowAction,
@@ -260,16 +153,13 @@ export function PaymentProvider({ children }: { children: ReactNode }) {
     setFilters,
     clearSelectedPayment,
     clearSelectedEscrow,
-    filteredPayments,
+    filteredPayments: payments,
   };
 
-  return (
-    <PaymentContext.Provider value={value}>
-      {children}
-    </PaymentContext.Provider>
-  );
+  return <PaymentContext.Provider value={value}>{children}</PaymentContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function usePayment() {
   const context = useContext(PaymentContext);
   if (context === undefined) {

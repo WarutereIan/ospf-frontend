@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -22,16 +22,17 @@ import {
 } from "@tabler/icons-react";
 import { EscrowStatus as EscrowStatusComponent, type EscrowStatus } from "@/components/payments/EscrowStatus";
 import { usePayment } from "@/contexts/PaymentContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
 import type { PaymentHistoryItem } from "@/types/payment";
 
 export function PaymentHistory() {
   const { user } = useAuth();
-  const { 
-    paymentHistory, 
+  const {
+    paymentHistory,
     fetchPaymentHistory,
-    setFilters,
-    isLoading 
+    isLoading,
+    error,
   } = usePayment();
   
   const [searchTerm, setSearchTerm] = useState("");
@@ -39,19 +40,16 @@ export function PaymentHistory() {
   const [selectedTransaction, setSelectedTransaction] = useState<PaymentHistoryItem | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  // Fetch payment history on mount
-  useEffect(() => {
-    fetchPaymentHistory();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Fetch the caller's payment history (backend scopes it to the logged-in user).
+  // Search and status filters are applied client-side below.
+  const userId = user?.id;
+  const loadHistory = useCallback(() => {
+    void fetchPaymentHistory(userId ? { userId } : {});
+  }, [fetchPaymentHistory, userId]);
 
-  // Update filters when search or status changes
   useEffect(() => {
-    setFilters({
-      status: statusFilter !== "all" ? statusFilter as any : undefined,
-      searchQuery: searchTerm || undefined,
-    });
-  }, [statusFilter, searchTerm, setFilters]);
+    loadHistory();
+  }, [loadHistory]);
 
   // Filter transactions based on search and status
   const filteredTransactions = useMemo(() => {
@@ -68,7 +66,6 @@ export function PaymentHistory() {
       );
     }
 
-    // Status filter (already applied via context filters, but double-check)
     if (statusFilter !== "all") {
       filtered = filtered.filter((tx) => tx.status === statusFilter);
     }
@@ -82,6 +79,8 @@ export function PaymentHistory() {
         return "bg-yellow-100 text-yellow-800";
       case "processing":
         return "bg-blue-100 text-blue-800";
+      case "secured":
+      case "confirmed_by_farmer":
       case "in_escrow":
       case "quality_check":
       case "ready_for_release":
@@ -90,6 +89,7 @@ export function PaymentHistory() {
       case "completed":
         return "bg-green-100 text-green-800";
       case "disputed":
+      case "failed":
         return "bg-red-100 text-red-800";
       case "refunded":
         return "bg-gray-100 text-gray-800";
@@ -113,6 +113,8 @@ export function PaymentHistory() {
         return "Escrow";
       case "cash":
         return "Cash";
+      case "credit":
+        return "Credit";
       default:
         return method;
     }
@@ -165,14 +167,12 @@ export function PaymentHistory() {
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="processing">Processing</SelectItem>
-                <SelectItem value="in_escrow">In Escrow</SelectItem>
-                <SelectItem value="quality_check">Quality Check</SelectItem>
-                <SelectItem value="ready_for_release">Ready for Release</SelectItem>
+                <SelectItem value="secured">Secured (in escrow)</SelectItem>
+                <SelectItem value="confirmed_by_farmer">Confirmed by farmer</SelectItem>
                 <SelectItem value="released">Released</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
                 <SelectItem value="disputed">Disputed</SelectItem>
                 <SelectItem value="refunded">Refunded</SelectItem>
+                <SelectItem value="failed">Failed</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -188,6 +188,7 @@ export function PaymentHistory() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <ErrorState message={error} onRetry={loadHistory} className="mb-4" />
           {isLoading ? (
             <div className="space-y-4">
               {[1, 2, 3].map((i) => (
@@ -246,7 +247,7 @@ export function PaymentHistory() {
                 </TableBody>
               </Table>
             </div>
-          ) : (
+          ) : error ? null : (
             <div className="text-center py-12">
               <IconCreditCard className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-lg font-medium text-muted-foreground">No transactions found</p>

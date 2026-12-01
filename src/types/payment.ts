@@ -16,7 +16,8 @@ export type PaymentMethod =
   | "card" 
   | "bank_transfer" 
   | "escrow" 
-  | "cash";
+  | "cash"
+  | "credit";
 
 /**
  * Payment status
@@ -27,7 +28,12 @@ export type PaymentStatus =
   | "completed" 
   | "failed" 
   | "cancelled" 
-  | "refunded";
+  | "refunded"
+  // Backend PaymentStatus values (lower-cased by paymentService)
+  | "secured"
+  | "confirmed_by_farmer"
+  | "released"
+  | "disputed";
 
 /**
  * Escrow status
@@ -41,7 +47,10 @@ export type EscrowStatus =
   | "released" 
   | "completed" 
   | "disputed" 
-  | "refunded";
+  | "refunded"
+  | "secured"
+  | "confirmed_by_farmer"
+  | "failed";
 
 /**
  * Payment
@@ -113,7 +122,7 @@ export interface PaymentHistoryItem {
   paymentId: string;
   orderId: string;
   orderNumber: string;
-  type: "payment" | "refund" | "escrow_release" | "escrow_refund";
+  type: "payment" | "refund" | "escrow" | "escrow_release" | "escrow_refund";
   amount: number;
   status: PaymentStatus | EscrowStatus;
   method: PaymentMethod;

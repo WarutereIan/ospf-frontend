@@ -64,7 +64,10 @@ export function FarmerPaymentConfirmationDialog({
         {
           confirmationNotes: confirmationNotes.trim() || undefined,
           confirmed: true,
-        }
+        },
+        // The dialog shows the server message itself (e.g. 409 "This transaction
+        // reference has already been used"); avoid a duplicate toast.
+        { showErrorToast: false }
       );
 
       showSuccess(
