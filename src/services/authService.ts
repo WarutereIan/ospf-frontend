@@ -13,11 +13,17 @@
  * - GET /api/v1/auth/me - Get current user from cookie
  */
 
-import { apiPost, apiGet, storeLocalUser, clearLocalAuth, resetSessionInvalidation } from "@/lib/api-client";
+import {
+  apiPost,
+  apiGet,
+  storeLocalUser,
+  clearLocalAuth,
+  resetSessionInvalidation,
+  refreshAccessToken,
+  getErrorMessage,
+  isApiError,
+} from "@/lib/api-client";
 import type { UserRole } from "@/contexts/AuthContext";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
-const API_PREFIX = import.meta.env.VITE_API_PREFIX || 'api/v1';
 
 /**
  * Backend LoginDto shape (POST /auth/login).
@@ -36,7 +42,8 @@ export interface RegisterRequest {
   email: string;
   phone: string;
   password: string;
-  role: 'FARMER' | 'LEAD_FARMER' | 'BUYER' | 'TRANSPORT_PROVIDER' | 'AGGREGATION_MANAGER' | 'INPUT_PROVIDER' | 'EXTENSION_OFFICER';
+  /** Only FARMER and BUYER can self-register (backend rejects other roles). */
+  role: 'FARMER' | 'BUYER';
   profile: {
     firstName: string;
     lastName: string;
@@ -70,6 +77,8 @@ export interface AuthResponse {
  * Map backend role (UPPER_CASE) to frontend role (lowercase)
  */
 export function mapUserRole(backendRole: string): UserRole {
+  // Unknown roles must never be treated as farmer: they get the "unknown" role,
+  // which no route allows, and the app sends them to /unauthorized.
   const roleMap: Record<string, UserRole> = {
     FARMER: 'farmer',
     LEAD_FARMER: 'lead_farmer',
@@ -81,7 +90,7 @@ export function mapUserRole(backendRole: string): UserRole {
     TRANSPORT_PROVIDER: 'transport_provider',
     ADMIN: 'staff', // Admin maps to staff in frontend
   };
-  return roleMap[backendRole] || 'farmer';
+  return roleMap[String(backendRole || '').toUpperCase()] ?? 'unknown';
 }
 
 /**
@@ -113,53 +122,39 @@ export function transformUser(backendUser: any): {
   };
 }
 
+/** Shared result shape for auth actions. */
+export interface AuthActionResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+}
+
 /**
  * Login user - backend sets HttpOnly cookies
  */
 export async function login(
   identifier: string,
   password: string
-): Promise<{ success: boolean; user?: any; error?: string }> {
+): Promise<{ success: boolean; user?: ReturnType<typeof transformUser>; error?: string }> {
   try {
     const trimmed = identifier.trim();
-    const isEmail = trimmed.includes("@");
-
     const body: Record<string, string> = { password };
-    if (isEmail) {
+    if (trimmed.includes("@")) {
       body.email = trimmed;
     } else {
       body.phone = trimmed.replace(/\s+/g, "").replace(/-/g, "");
     }
 
-    const response = await fetch(`${API_BASE_URL}/${API_PREFIX}/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || 'Invalid phone number or password');
-    }
-
-    const raw = await response.json();
-    const data: AuthResponse = raw.data ?? raw;
-
+    const data = await apiPost<AuthResponse>('/auth/login', body, { showErrorToast: false });
     const user = transformUser(data.user);
     // Store only user info locally (tokens are in HttpOnly cookies)
     storeLocalUser(user);
-    // Reset session invalidation flag on successful login
     resetSessionInvalidation();
-
     return { success: true, user };
-  } catch (error: any) {
-    console.error('Login error:', error);
+  } catch (error) {
     return {
       success: false,
-      error: error.message || 'Invalid phone number or password',
+      error: getErrorMessage(error, 'Invalid phone number or password'),
     };
   }
 }
@@ -169,49 +164,33 @@ export async function login(
  */
 export async function register(
   registerData: RegisterRequest
-): Promise<{ success: boolean; user?: any; error?: string }> {
+): Promise<{ success: boolean; user?: ReturnType<typeof transformUser>; error?: string }> {
   try {
-    const response = await fetch(`${API_BASE_URL}/${API_PREFIX}/auth/register`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include', // Important: receive and store HttpOnly cookies
-      body: JSON.stringify(registerData),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || 'Registration failed');
-    }
-
-    const raw = await response.json();
-    const data: AuthResponse = raw.data ?? raw;
-
+    const data = await apiPost<AuthResponse>('/auth/register', registerData, { showErrorToast: false });
     const user = transformUser(data.user);
-    // Store only user info locally (tokens are in HttpOnly cookies)
     storeLocalUser(user);
-    // Reset session invalidation flag on successful registration
     resetSessionInvalidation();
-
     return { success: true, user };
-  } catch (error: any) {
-    console.error('Registration error:', error);
-    return {
-      success: false,
-      error: error.message || 'Registration failed',
-    };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Registration failed') };
   }
 }
 
 /**
- * Get current authenticated user from cookie
- * This validates the session by calling /auth/me with the HttpOnly cookie
- * Suppresses error toasts for this endpoint as it's called frequently
+ * Get current authenticated user from cookie.
+ * Called on startup whether or not a cached user exists, so a valid cookie
+ * session is restored. An expired access token is refreshed once; a missing
+ * session resolves quietly to { success: false } (no toast, no redirect).
  */
-export async function getCurrentUser(signal?: AbortSignal): Promise<{ success: boolean; user?: any; error?: string }> {
+export async function getCurrentUser(
+  signal?: AbortSignal
+): Promise<{ success: boolean; user?: ReturnType<typeof transformUser>; error?: string; status?: number }> {
   try {
-    const backendUser = await apiGet<any>('/auth/me', undefined, { showErrorToast: false, signal });
+    const backendUser = await apiGet<any>('/auth/me', undefined, {
+      showErrorToast: false,
+      silentAuthFailure: true,
+      signal,
+    });
     if (!backendUser) {
       return { success: false, error: 'Not authenticated' };
     }
@@ -219,102 +198,122 @@ export async function getCurrentUser(signal?: AbortSignal): Promise<{ success: b
     const user = transformUser(backendUser);
     storeLocalUser(user);
     resetSessionInvalidation();
-
     return { success: true, user };
-  } catch (error: any) {
-    if (error.statusCode !== 401 && error.statusCode !== 429 && error?.name !== 'AbortError') {
-      console.error('Get current user error:', error);
+  } catch (error) {
+    const status = isApiError(error) ? error.status : undefined;
+    const aborted = error instanceof DOMException && error.name === 'AbortError';
+    if (status !== 401 && status !== 429 && !aborted) {
+      console.warn('Session check failed:', getErrorMessage(error));
     }
     return {
       success: false,
-      error: error?.name === 'AbortError' ? 'Request timed out' : (error.message || 'Not authenticated'),
+      status,
+      error: aborted ? 'Request timed out' : getErrorMessage(error, 'Not authenticated'),
     };
   }
 }
 
 /**
- * Refresh access token - backend reads refresh_token cookie and sets new cookies
+ * Refresh access token - backend reads refresh_token cookie and sets new cookies.
+ * Shares the api-client's single in-flight refresh.
  */
 export async function refreshToken(): Promise<{ success: boolean; error?: string }> {
   try {
-    const response = await fetch(`${API_BASE_URL}/${API_PREFIX}/auth/refresh`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include', // Send refresh_token cookie, receive new cookies
-    });
+    const ok = await refreshAccessToken();
+    if (!ok) clearLocalAuth();
+    return ok ? { success: true } : { success: false, error: 'Token refresh failed' };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Token refresh failed') };
+  }
+}
 
-    if (!response.ok) {
-      clearLocalAuth();
-      return { success: false, error: 'Token refresh failed' };
-    }
+// ==================== Password reset (two-step) ====================
+// Request bodies for the password-reset flow are built ONLY here so field
+// names can be reconciled with the backend in one place.
 
-    return { success: true };
-  } catch (error: any) {
-    console.error('Token refresh error:', error);
-    clearLocalAuth();
+function buildForgotPasswordBody(identifier: string) {
+  return { identifier: identifier.trim() };
+}
+
+function buildResetPasswordBody(identifier: string, code: string, newPassword: string) {
+  return { identifier: identifier.trim(), code: code.trim(), newPassword };
+}
+
+/**
+ * Step 1: request a reset code (sent by SMS/email).
+ * The backend always answers 200 with a generic message (no account enumeration).
+ */
+export async function forgotPassword(identifier: string): Promise<AuthActionResult> {
+  try {
+    const data = await apiPost<{ message?: string } | null>(
+      '/auth/forgot-password',
+      buildForgotPasswordBody(identifier),
+      { showErrorToast: false },
+    );
     return {
-      success: false,
-      error: error.message || 'Token refresh failed',
+      success: true,
+      message:
+        data?.message ||
+        'If an account exists for these details, a reset code has been sent.',
     };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Failed to request a reset code') };
   }
 }
 
 /**
- * Forgot password (public) - sends a new auto-generated password via SMS/email.
+ * Step 2: reset the password with the code received.
  */
-export async function forgotPassword(
-  identifier: string
-): Promise<{ success: boolean; message?: string; channel?: string; error?: string }> {
+export async function resetPassword(
+  identifier: string,
+  code: string,
+  newPassword: string
+): Promise<AuthActionResult> {
   try {
-    const response = await fetch(`${API_BASE_URL}/${API_PREFIX}/auth/forgot-password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier: identifier.trim() }),
-    });
-
-    const raw = await response.json().catch(() => ({}));
-    const data = raw.data ?? raw;
-
-    if (!response.ok) {
-      throw new Error(data.message || 'Failed to reset password');
-    }
-
-    return { success: true, message: data.message, channel: data.channel };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Failed to reset password' };
+    const data = await apiPost<{ message?: string } | null>(
+      '/auth/reset-password',
+      buildResetPasswordBody(identifier, code, newPassword),
+      { showErrorToast: false },
+    );
+    return { success: true, message: data?.message || 'Password reset successfully' };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Failed to reset password') };
   }
 }
 
 /**
  * Change password for the currently logged-in user.
+ * A wrong current password is reported by the backend (400 "Current password is
+ * incorrect"); it is never treated as a session expiry.
  */
 export async function changePassword(
   currentPassword: string,
   newPassword: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<AuthActionResult> {
   try {
-    await apiPost('/auth/change-password', { currentPassword, newPassword });
+    await apiPost('/auth/change-password', { currentPassword, newPassword }, { showErrorToast: false });
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Failed to change password' };
+  } catch (error) {
+    let message = getErrorMessage(error, 'Failed to change password');
+    // Older backends answered 401 for a wrong current password.
+    if (isApiError(error) && error.status === 401 && /invalid|incorrect|wrong/i.test(message)) {
+      message = 'Current password is incorrect';
+    }
+    return { success: false, error: message };
   }
 }
 
 /**
- * Logout user - backend clears HttpOnly cookies
+ * Logout user - backend clears HttpOnly cookies.
  */
 export async function logout(): Promise<{ success: boolean }> {
   try {
-    await apiPost('/auth/logout');
+    await apiPost('/auth/logout', undefined, { showErrorToast: false });
   } catch (error) {
     // Ignore errors - we'll clear local data anyway
-    console.error('Logout error:', error);
+    console.warn('Logout request failed:', getErrorMessage(error));
   } finally {
-    // Always clear local user data
     clearLocalAuth();
   }
-
   return { success: true };
 }

@@ -32,9 +32,11 @@ export function Header() {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
+  const handleLogout = async () => {
+    // Wait for the server session (and push subscription) to be cleared before
+    // leaving, so the next screen never renders with the previous user's data.
+    await logout();
+    navigate("/login", { replace: true });
   };
 
   const toggleSidebar = () => {

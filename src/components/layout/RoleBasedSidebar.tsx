@@ -148,7 +148,7 @@ function getMenuItemsForRole(role: UserRole | null): MenuItem[] {
     case "transport_provider":
       return transportProviderMenuItems;
     default:
-      return farmerMenuItems; // Default to farmer
+      return []; // Unknown role: no menu (Layout redirects to /unauthorized)
   }
 }
 

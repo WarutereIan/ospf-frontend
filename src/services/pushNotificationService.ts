@@ -97,3 +97,26 @@ export async function getUserPushSubscriptions(): Promise<PushSubscription[]> {
     return [];
   }
 }
+
+/**
+ * Remove this device's push subscription (backend + browser).
+ * Called on logout so the next user of a shared device doesn't receive the
+ * previous user's notifications. Never throws.
+ */
+export async function unsubscribeCurrentDevice(): Promise<void> {
+  try {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = await registration?.pushManager?.getSubscription();
+    if (!subscription) return;
+    try {
+      // Must run while the session is still valid (before /auth/logout).
+      await apiPost('/notifications/push/unsubscribe', { endpoint: subscription.endpoint }, { showErrorToast: false });
+    } catch (error) {
+      console.warn('Backend push unsubscribe failed:', error);
+    }
+    await subscription.unsubscribe();
+  } catch (error) {
+    console.warn('Push unsubscribe on logout failed:', error);
+  }
+}

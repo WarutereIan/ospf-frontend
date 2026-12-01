@@ -24,8 +24,8 @@ export function DashboardPage() {
     case "transport_provider":
       return <Navigate to="/dashboard/transport-provider" replace />;
     default:
-      // Default to farmer dashboard if role not set
-      return <Navigate to="/dashboard/farmer" replace />;
+      // Unknown / missing role: never fall back to the farmer dashboard.
+      return <Navigate to="/unauthorized" replace />;
   }
 }
 

@@ -1,12 +1,18 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Link } from "react-router-dom";
 import { IconEye, IconEyeOff } from "@tabler/icons-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth, type UserRole } from "@/contexts/AuthContext";
+
+function homePathForRole(role: UserRole | null): string {
+  if (role === "buyer") return "/dashboard/buyer/marketplace";
+  if (role === "farmer") return "/dashboard/farmer/orders";
+  return "/dashboard";
+}
 
 export function LoginPage() {
   const [identifier, setIdentifier] = useState("");
@@ -14,8 +20,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, isAuthenticated, isLoading: isAuthLoading, role } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,15 +30,8 @@ export function LoginPage() {
     try {
       const result = await login(identifier, password);
 
-      if (result.success) {
-        if (result.role === "buyer") {
-          navigate("/dashboard/buyer/marketplace");
-        } else if (result.role === "farmer") {
-          navigate("/dashboard/farmer/orders");
-        } else {
-          navigate("/dashboard");
-        }
-      } else {
+      // On success the user is set in AuthContext and the redirect below runs.
+      if (!result.success) {
         setError(result.error || "Invalid credentials.");
       }
     } catch (err) {
@@ -43,6 +41,12 @@ export function LoginPage() {
       setIsLoading(false);
     }
   };
+
+  // Already signed in (cookie session restored): go to the dashboard instead of
+  // showing the form or clearing local state.
+  if (!isAuthLoading && isAuthenticated) {
+    return <Navigate to={homePathForRole(role)} replace />;
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">

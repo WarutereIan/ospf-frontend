@@ -5,11 +5,10 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from "react-router-dom";
 
+// Only farmers and buyers can self-register; other roles are created by staff.
 const userRoles = [
   { label: "OFSP Farmer", value: "farmer" },
   { label: "Buyer", value: "buyer" },
-  { label: "County Officer", value: "officer" },
-  { label: "Aggregation Manager", value: "manager" },
 ];
 
 export function RegisterPage() {

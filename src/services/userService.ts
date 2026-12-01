@@ -73,7 +73,7 @@ export interface User {
  * Map frontend role to backend role format
  */
 function mapRoleToBackend(role: UserRole): string {
-  const roleMap: Record<UserRole, string> = {
+  const roleMap: Partial<Record<UserRole, string>> = {
     farmer: 'FARMER',
     lead_farmer: 'LEAD_FARMER',
     buyer: 'BUYER',
