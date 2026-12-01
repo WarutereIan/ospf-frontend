@@ -89,3 +89,21 @@ export function isPathAllowedForRole(pathname: string, role: UserRole | null): b
   if (!role) return false;
   return allowed.includes(role);
 }
+
+/**
+ * Role-correct order detail route (there is no generic /orders/:id route).
+ */
+export function getOrderDetailPath(role: UserRole | null, orderId: string): string {
+  const id = encodeURIComponent(orderId);
+  switch (role) {
+    case "buyer":
+      return `/dashboard/buyer/orders/${id}`;
+    case "farmer":
+    case "lead_farmer":
+      return `/dashboard/farmer/orders/${id}`;
+    case "aggregation_manager":
+      return `/dashboard/aggregation/orders/${id}`;
+    default:
+      return "/dashboard";
+  }
+}

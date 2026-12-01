@@ -15,6 +15,7 @@ import {
   IconShoppingCart,
 } from "@tabler/icons-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { getOrderDetailPath } from "@/lib/route-config";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { NegotiationDialog } from "./NegotiationDialog";
 import { cn } from "@/lib/utils";
@@ -228,7 +229,7 @@ export function NegotiationList() {
           negotiationId={selectedNegotiation.id}
           onConvertToOrder={(orderId) => {
             setDialogOpen(false);
-            navigate(`/orders/${orderId}`);
+            navigate(getOrderDetailPath(role, orderId));
           }}
         />
       )}

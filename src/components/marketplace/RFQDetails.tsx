@@ -19,6 +19,8 @@ import {
   IconFileText,
 } from "@tabler/icons-react";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { getOrderDetailPath } from "@/lib/route-config";
 import { RFQResponseForm } from "./RFQResponseForm";
 import { RFQResponseCard } from "./RFQResponseCard";
 import { RFQComparisonView } from "./RFQComparisonView";
@@ -49,6 +51,7 @@ export function RFQDetails({
   hideSubmitButton = false,
 }: RFQDetailsProps) {
   const navigate = useNavigate();
+  const { role } = useAuth();
   const {
     fetchRFQResponses,
     submitRFQResponse,
@@ -127,7 +130,7 @@ export function RFQDetails({
     try {
       const result = await convertRFQResponseToOrder(rfq.id, responseId);
       if (result) {
-        navigate(`/orders/${result.id}`);
+        navigate(getOrderDetailPath(role, result.id));
       }
     } catch (error) {
       console.error("Failed to convert to order:", error);

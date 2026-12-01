@@ -26,6 +26,7 @@ import {
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { getOrderDetailPath } from "@/lib/route-config";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import type { Negotiation, NegotiationMessage } from "@/types/marketplace";
 
@@ -195,7 +196,7 @@ export function NegotiationDialog({
         if (onConvertToOrder) {
           onConvertToOrder(result.id);
         } else {
-          navigate(`/orders/${result.id}`);
+          navigate(getOrderDetailPath(role, result.id));
         }
       }
       onOpenChange(false);
