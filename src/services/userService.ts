@@ -180,27 +180,24 @@ export async function getUsers(filters?: {
   status?: UserStatus;
   search?: string;
 }): Promise<User[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (filters?.role) params.role = mapRoleToBackend(filters.role);
-    if (filters?.status) params.status = mapStatusToBackend(filters.status);
-    if (filters?.search) params.search = filters.search;
+  const params: Record<string, any> = {};
+  if (filters?.role) params.role = mapRoleToBackend(filters.role);
+  if (filters?.status) params.status = mapStatusToBackend(filters.status);
+  if (filters?.search) params.search = filters.search;
 
-    const response = await apiGet<any[]>('/users', params);
-    return response.map((user) => ({
-      id: user.id,
-      email: user.email,
-      phone: user.phone,
-      role: mapRoleFromBackend(user.role),
-      status: mapStatusFromBackend(user.status),
-      profile: user.profile,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-      lastLogin: user.lastLogin,
-    }));
-  } catch (error) {
-    throw error;
-  }
+  const response = await apiGet<any[]>('/users', params);
+  return response.map((user) => ({
+    id: user.id,
+    email: user.email,
+    phone: user.phone,
+    role: mapRoleFromBackend(user.role),
+    status: mapStatusFromBackend(user.status),
+    profile: user.profile,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    lastLogin: user.lastLogin,
+  }));
+  
 }
 
 /**
@@ -347,10 +344,16 @@ export async function updateMyProfile(data: Record<string, any>): Promise<any> {
   return apiPatch("/users/me", data);
 }
 
-export async function sendOtp(purpose: "PHONE_CHANGE" | "EMAIL_CHANGE", newValue: string): Promise<{ message: string; channel: string; maskedTarget: string }> {
-  // Code goes to the NEW phone/email. 400 invalid/in-use target, 429 after 3 codes/hour;
-  // the settings page shows the server message.
-  return apiPost("/users/me/send-otp", { purpose, newValue }, { showErrorToast: false });
+export async function sendOtp(
+  purpose: "PHONE_CHANGE" | "EMAIL_CHANGE",
+  newValue: string,
+  currentPassword: string,
+): Promise<{ message: string; channel: string; maskedTarget: string }> {
+  // Code goes to the NEW phone/email. Requires the current password (400 "Current
+  // password is incorrect"); 400 invalid/in-use target, 429 after 3 codes/hour.
+  // /users/me/send-otp is listed as an auth-action endpoint, so a 401 is never treated
+  // as session expiry. The settings page shows the server message.
+  return apiPost("/users/me/send-otp", { purpose, newValue, currentPassword }, { showErrorToast: false });
 }
 
 export async function verifyOtp(code: string, purpose: "PHONE_CHANGE" | "EMAIL_CHANGE"): Promise<{ message: string }> {

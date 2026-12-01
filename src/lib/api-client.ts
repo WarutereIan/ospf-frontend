@@ -110,6 +110,7 @@ const AUTH_ACTION_ENDPOINTS = [
   "/auth/forgot-password",
   "/auth/reset-password",
   "/auth/verify-otp",
+  "/users/me/send-otp", // carries the current password
 ];
 
 function stripQuery(endpoint: string): string {

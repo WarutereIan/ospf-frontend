@@ -12,8 +12,6 @@ import {
   IconCreditCard,
   IconBuildingBank,
   IconDeviceMobile,
-  IconMapPin,
-  IconCheck,
   IconLoader2,
   IconPencil,
   IconX,
@@ -74,6 +72,8 @@ export function ProfileSettingsPage() {
   // Secure field (OTP) editing
   const [otpPurpose, setOtpPurpose] = useState<OtpPurpose | null>(null);
   const [newSecureValue, setNewSecureValue] = useState("");
+  // Re-authentication for phone/email changes (backend requires the current password)
+  const [otpCurrentPassword, setOtpCurrentPassword] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpChannel, setOtpChannel] = useState("");
@@ -138,10 +138,10 @@ export function ProfileSettingsPage() {
   };
 
   const handleSendOtp = async () => {
-    if (!otpPurpose || !newSecureValue.trim()) return;
+    if (!otpPurpose || !newSecureValue.trim() || !otpCurrentPassword) return;
     setSendingOtp(true);
     try {
-      const result = await sendOtp(otpPurpose, newSecureValue.trim());
+      const result = await sendOtp(otpPurpose, newSecureValue.trim(), otpCurrentPassword);
       setOtpSent(true);
       setOtpChannel(result.channel);
       setOtpMaskedTarget(result.maskedTarget);
@@ -171,6 +171,7 @@ export function ProfileSettingsPage() {
   const resetOtpState = () => {
     setOtpPurpose(null);
     setNewSecureValue("");
+    setOtpCurrentPassword("");
     setOtpCode("");
     setOtpSent(false);
     setOtpChannel("");
@@ -364,7 +365,18 @@ export function ProfileSettingsPage() {
                       onChange={(e) => setNewSecureValue(e.target.value)}
                     />
                   </div>
-                  <Button onClick={handleSendOtp} disabled={sendingOtp || !newSecureValue.trim()} className="w-full">
+                  <div>
+                    <Label htmlFor="otp-current-password">Current password</Label>
+                    <Input
+                      id="otp-current-password"
+                      type="password"
+                      autoComplete="current-password"
+                      placeholder="Confirm it's you"
+                      value={otpCurrentPassword}
+                      onChange={(e) => setOtpCurrentPassword(e.target.value)}
+                    />
+                  </div>
+                  <Button onClick={handleSendOtp} disabled={sendingOtp || !newSecureValue.trim() || !otpCurrentPassword} className="w-full">
                     {sendingOtp ? <><IconLoader2 className="h-4 w-4 animate-spin mr-2" /> Sending code...</> : "Send Verification Code"}
                   </Button>
                 </>
