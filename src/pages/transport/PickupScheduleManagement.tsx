@@ -25,6 +25,17 @@ import { useAggregation } from "@/contexts/AggregationContext";
 import { cn } from "@/lib/utils";
 import type { FarmPickupSchedule, PickupLocation, PickupScheduleStatus } from "@/types/transport";
 
+
+/** Current Kenya (EAT, UTC+3) local time as YYYY-MM-DDTHH:mm; the backend validates in this zone. */
+function nairobiNowLocal(): string {
+  return new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}
+
+/** Kenya calendar date (YYYY-MM-DD), optionally `addDays` ahead. */
+function nairobiDate(addDays = 0): string {
+  return new Date(Date.now() + 3 * 60 * 60 * 1000 + addDays * 86_400_000).toISOString().slice(0, 10);
+}
+
 export function PickupScheduleManagement() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -157,6 +168,11 @@ export function PickupScheduleManagement() {
   const handleSubmit = async (saveAsDraft: boolean = false) => {
     if (!formData.aggregationCenterId || !formData.route || !formData.scheduledDate || !formData.scheduledTime || !formData.totalCapacity) {
       alert("Please fill in all required fields");
+      return;
+    }
+    // The backend rejects a pickup time in the past (Kenya time)
+    if (`${formData.scheduledDate}T${formData.scheduledTime}` < nairobiNowLocal()) {
+      alert("Pickup date and time cannot be in the past");
       return;
     }
 
@@ -469,10 +485,8 @@ export function PickupScheduleManagement() {
                   value={formData.scheduledDate}
                   onChange={(e) => {
                     const selectedDate = e.target.value;
-                    const today = new Date().toISOString().split("T")[0];
-                    const maxDate = new Date();
-                    maxDate.setDate(maxDate.getDate() + 1);
-                    const maxDateStr = maxDate.toISOString().split("T")[0];
+                    const today = nairobiDate();
+                    const maxDateStr = nairobiDate(1);
                     
                     // Ensure date is today or tomorrow (valid for only one day)
                     if (selectedDate < today) {
@@ -485,12 +499,8 @@ export function PickupScheduleManagement() {
                     }
                     setFormData({ ...formData, scheduledDate: selectedDate });
                   }}
-                  min={new Date().toISOString().split("T")[0]}
-                  max={(() => {
-                    const maxDate = new Date();
-                    maxDate.setDate(maxDate.getDate() + 1);
-                    return maxDate.toISOString().split("T")[0];
-                  })()}
+                  min={nairobiDate()}
+                  max={nairobiDate(1)}
                 />
                 <p className="text-xs text-stone-500">Schedule is valid for one day only (today or tomorrow)</p>
               </div>
