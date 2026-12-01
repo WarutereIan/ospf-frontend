@@ -266,7 +266,7 @@ export interface BuyerRequest {
   status: string;
   fulfilled?: number;
   buyer?: PersonRef | null;
-  offers?: Array<{ id: string; farmerId: string; quantity: number; pricePerKg: number; status: string }> | null;
+  offers?: Array<{ id: string; farmerId: string; quantity: number; pricePerKg: number; status: string; rejectionReason?: string | null }> | null;
 }
 
 export async function getOpenBuyerRequests(signal?: AbortSignal): Promise<BuyerRequest[]> {

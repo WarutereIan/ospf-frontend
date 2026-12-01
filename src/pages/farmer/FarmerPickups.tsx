@@ -74,13 +74,15 @@ function BookingCard({ booking, onCancel }: { booking: PickupBooking; onCancel: 
   const when = useWhen();
   const variety = useVarietyLabel();
   const sched = booking.slot?.schedule;
-  const status = normalizeStatus(booking.status);
-  const cancellable = status === "CONFIRMED" && !booking.pickupConfirmed;
+  // The transporter (or the farmer) confirming the pickup keeps status "confirmed"
+  // but sets pickupConfirmed: show it as picked up.
+  const status = booking.pickupConfirmed && normalizeStatus(booking.status) === "CONFIRMED" ? "PICKED_UP" : normalizeStatus(booking.status);
+  const cancellable = status === "CONFIRMED";
   return (
     <div className={cn("flex flex-col gap-3 rounded-xl border border-border bg-card p-4", status === "CANCELLED" && "opacity-90")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-lg font-bold">{when.booking(booking)}</p>
-        <StatusChip kind="pickupBooking" status={booking.status} />
+        <StatusChip kind="pickupBooking" status={status} />
       </div>
       <p>
         <Quantity kg={booking.quantity} />
@@ -283,8 +285,9 @@ export function FarmerPickups() {
   const [now] = useState(() => Date.now());
 
   const mine = [...(bookings.data ?? [])].sort((a, b) => {
-    const rank = (s: string) => (normalizeStatus(s) === "CONFIRMED" ? 0 : normalizeStatus(s) === "CANCELLED" ? 2 : 1);
-    return rank(a.status) - rank(b.status) || new Date(b.bookedAt).getTime() - new Date(a.bookedAt).getTime();
+    const rank = (x: PickupBooking) =>
+      normalizeStatus(x.status) === "CONFIRMED" && !x.pickupConfirmed ? 0 : normalizeStatus(x.status) === "CANCELLED" ? 2 : 1;
+    return rank(a) - rank(b) || new Date(b.bookedAt).getTime() - new Date(a.bookedAt).getTime();
   });
   const open = [...(schedules.data ?? [])]
     .filter((s) => scheduleStart(s).getTime() > now - 12 * 3600 * 1000)

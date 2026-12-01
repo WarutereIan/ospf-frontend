@@ -75,6 +75,9 @@ barrel — otherwise leaflet/recharts/jsPDF land in your page chunk.
   `src/routes/pages.ts`, add the `<Route>` in `App.tsx`, role rule in `route-config.ts`, nav item (if any)
   in `navigation.ts`, and the route row in DESIGN.md "Routes". Core pages per role are prefetched when the
   browser is idle (`src/routes/prefetch.ts`).
+- Nav badges: give a `NavItem` a `badgeKey` (+ plural `badgeLabelKey`) and publish the count from a screen that
+  already loads it with `setNavBadge(key, n)` (`src/lib/nav-badges.ts`); the bottom nav and sidebar show it with no
+  extra request (used for the lead farmer's pending approvals).
 - Offline: `public/service-worker.js` caches the shell and hashed `/assets/*` (cache-first) and serves the
   cached shell / generated `offline.html` for navigations when offline. API calls are never cached.
 

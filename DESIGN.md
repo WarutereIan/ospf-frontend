@@ -86,8 +86,8 @@ and so does any route the role may not open. ⚑ = placeholder screen (see below
 
 | Role | Lands on | Bottom nav (phone) | "More" sheet (also `/dashboard/more`) |
 |---|---|---|---|
-| Farmer | `/dashboard/farmer/home` ⚑ | Home `/dashboard/farmer/home` ⚑ · Orders `/dashboard/farmer/orders` · Sell `/dashboard/farmer/sell` ⚑ · Pickups `/dashboard/farmer/pickup-schedules` | Payments `/dashboard/payments` · Buy vines and inputs `/marketplace/inputs` · Advice `/dashboard/farmer/advice` ⚑ · Market prices `/dashboard/farmer/analytics` · Profile and language `/dashboard/profile` |
-| Lead farmer | `/dashboard/farmer/home` ⚑ | Home · Orders · Sell · Approvals `/dashboard/lead-farmer` | Pickups + the farmer items |
+| Farmer | `/dashboard/farmer/home` | Home `/dashboard/farmer/home` · Orders `/dashboard/farmer/orders` (detail `/:id`) · Sell `/dashboard/farmer/sell` (step form `/dashboard/farmer/sell/new`) · Pickups `/dashboard/farmer/pickup-schedules` | Payments `/dashboard/farmer/payments` · Buy vines and inputs `/dashboard/farmer/inputs` · Advice `/dashboard/farmer/advice` · Profile and language `/dashboard/profile` |
+| Lead farmer | `/dashboard/farmer/home` | Home · Orders · Sell · Approvals `/dashboard/lead-farmer` (badge: pending count) | Pickups + the farmer items |
 | Buyer | `/dashboard/buyer/marketplace` | Buy `/dashboard/buyer/marketplace` · Orders `/dashboard/buyer/orders` · Track `/dashboard/buyer/deliveries` · Requests `/dashboard/buyer/sourcing-requests` | Payments · Collection `/dashboard/buyer/collection` · Rate farmers `/dashboard/buyer/ratings` · Insights `/dashboard/buyer` · Profile |
 | Aggregation manager | `/dashboard/aggregation/today` ⚑ | Today `/dashboard/aggregation/today` ⚑ · Stock in `/dashboard/aggregation/stock-in` · Orders `/dashboard/aggregation/order-processing` · Stock `/dashboard/aggregation/inventory` | Overview `/dashboard/aggregation` · Receive from ward · Stock out · Buyer matching · Reports · Farmers · Profile |
 | Transporter | `/dashboard/transport-provider/jobs` ⚑ | Jobs `/dashboard/transport-provider/jobs` ⚑ · Active `/dashboard/deliveries` · Earnings `/dashboard/earnings` | Overview `/dashboard/transport-provider` · Pickup schedules · Transport requests `/dashboard/transport-requests` · Collection `/dashboard/collection` · Completed `/dashboard/completed-deliveries` · Profile |
@@ -99,13 +99,13 @@ and so does any route the role may not open. ⚑ = placeholder screen (see below
 Every "More" sheet also has the language switch, Help (call support when `VITE_SUPPORT_PHONE` is set;
 "Dial *789*3030#" as a `tel:` link) and Sign out. Shared routes: `/dashboard/notifications` (top-bar bell),
 `/dashboard/more`, `/dashboard/profile`, `/dashboard/change-password`. Detail routes keep their parent tab
-active (e.g. `/dashboard/farmer/orders/:id` → Orders). Older paths still work: `/dashboard/orders` (farmer
-orders), `/farmer/marketplace` and `/dashboard/produce` (under Sell), `/dashboard/farmer` → Home.
+active (e.g. `/dashboard/farmer/orders/:id` → Orders). Older paths redirect: `/dashboard/orders(/:id)` → farmer orders, `/farmer/marketplace`,
+`/dashboard/produce`, `/dashboard/farmer/{analytics,rfqs,negotiations}` → Sell, `/dashboard/produce/new` → the step form,
+`/marketplace/inputs` → farmer inputs, `/dashboard/payments` → farmer payments (farmers only), `/dashboard/farmer` → Home.
 
 Shell by width: field roles below 768 px get the top bar + bottom nav; every role below 1024 px gets a header
 with a menu drawer (no sidebar gutter); 1024 px and up shows the sidebar column.
 
 Placeholders (⚑) render `PlaceholderPage` ("Being rebuilt" + links to the existing screens that do the job).
-Page engineers replace the file and keep its export: `src/pages/farmer/FarmerHome.tsx`,
-`src/pages/farmer/FarmerSell.tsx`, `src/pages/farmer/FarmerAdvice.tsx`,
+Page engineers replace the file and keep its export (farmer Home, Sell and Advice are done):
 `src/pages/aggregation/AggregationToday.tsx`, `src/pages/transport/TransporterJobs.tsx`.

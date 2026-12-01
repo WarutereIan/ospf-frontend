@@ -139,7 +139,9 @@ function RequestCard({ request, myId, onOffer }: { request: BuyerRequest; myId?:
   const f = useFormat();
   const variety = useVarietyLabel();
   const remaining = Math.max(0, request.quantity - (request.fulfilled ?? 0));
-  const mine = (request.offers ?? []).find((o) => o.farmerId === myId && String(o.status).toUpperCase() !== "REJECTED");
+  const myOffers = (request.offers ?? []).filter((o) => o.farmerId === myId);
+  const mine = myOffers.find((o) => String(o.status).toUpperCase() !== "REJECTED");
+  const declined = !mine ? myOffers.find((o) => String(o.status).toUpperCase() === "REJECTED") : undefined;
   const place = request.deliveryLocation || request.deliveryRegion;
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
@@ -157,6 +159,12 @@ function RequestCard({ request, myId, onOffer }: { request: BuyerRequest; myId?:
         {place && <li>{t("farmer.sell.requestWhere", { place })}</li>}
         {(request.fulfilled ?? 0) > 0 && <li>{t("farmer.sell.requestRemaining", { kg: f.kg(remaining) })}</li>}
       </ul>
+      {declined && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-base">
+          {t("farmer.sell.offerDeclined", { kg: f.kg(declined.quantity) })}
+          {declined.rejectionReason && <span className="block text-muted-foreground">{t("farmer.order.cancelledReason", { reason: declined.rejectionReason })}</span>}
+        </p>
+      )}
       {mine ? (
         <p className="rounded-lg bg-success-tint px-3 py-2 text-base font-semibold text-success-ink">
           {t("farmer.sell.offered", { kg: f.kg(mine.quantity), price: f.pricePerKg(mine.pricePerKg) })}
