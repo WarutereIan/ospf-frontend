@@ -89,16 +89,24 @@ export function BatchTraceabilityDialog({
 
   // Auto-lookup a pre-populated batch ID when the dialog opens.
   const autoLookupKey = open && initialBatchId ? initialBatchId : null;
-  const [lastAutoLookup, setLastAutoLookup] = useState<string | null>(null);
-  if (autoLookupKey !== lastAutoLookup) {
-    setLastAutoLookup(autoLookupKey);
-    if (autoLookupKey) setBatchId(autoLookupKey);
+  // Reset whenever the dialog (re)opens or its pre-populated ID changes, so a listing
+  // without a batch never shows the previously viewed batch's history.
+  const openKey = open ? `open:${initialBatchId ?? ""}` : null;
+  const [lastOpenKey, setLastOpenKey] = useState<string | null>(null);
+  if (openKey !== lastOpenKey) {
+    setLastOpenKey(openKey);
+    if (openKey) {
+      setBatchId(initialBatchId || "");
+      setTraceabilityInfo(null);
+      setError(null);
+      setNotFound(false);
+    }
   }
   useEffect(() => {
     if (autoLookupKey) void handleBatchIdLookup(autoLookupKey);
-    // Only when the dialog opens with a new pre-populated ID
+    // Only when the dialog opens (or reopens) with a pre-populated ID
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoLookupKey]);
+  }, [autoLookupKey, open]);
 
   const handleQRScan = () => {
     // TODO: Implement QR code scanning with camera access
