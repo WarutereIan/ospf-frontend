@@ -7,6 +7,7 @@
  * - Delivery tracking
  */
 
+import { ensureOk } from "@/lib/api-client";
 import { createContext, useContext, useState, useCallback, useRef, type ReactNode } from "react";
 import type {
   TransportRequest,
@@ -181,12 +182,10 @@ export function TransportProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      await createTransportRequest(request);
+      ensureOk(await createTransportRequest(request));
       // Refresh requests - call service function directly to avoid circular dependency
       const data = await getTransportRequests(filters);
       setRequests(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create request");
     } finally {
       setIsLoading(false);
     }
@@ -196,14 +195,12 @@ export function TransportProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      await acceptTransportRequest(id, providerId);
+      ensureOk(await acceptTransportRequest(id, providerId));
       // Refresh related data - call service functions directly
       const requestsData = await getTransportRequests(filters);
       setRequests(requestsData);
       const deliveriesData = await getActiveDeliveries();
       setActiveDeliveries(deliveriesData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to accept request");
     } finally {
       setIsLoading(false);
     }
@@ -213,12 +210,10 @@ export function TransportProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      await rejectTransportRequest(id);
+      ensureOk(await rejectTransportRequest(id));
       // Refresh requests - call service function directly
       const data = await getTransportRequests(filters);
       setRequests(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to reject request");
     } finally {
       setIsLoading(false);
     }
@@ -228,14 +223,12 @@ export function TransportProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      await updateTransportRequestStatus(id, status);
+      ensureOk(await updateTransportRequestStatus(id, status));
       // Refresh related data - call service functions directly
       const requestsData = await getTransportRequests(filters);
       setRequests(requestsData);
       const deliveriesData = await getActiveDeliveries();
       setActiveDeliveries(deliveriesData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update request status");
     } finally {
       setIsLoading(false);
     }
@@ -245,12 +238,10 @@ export function TransportProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      await addTrackingUpdate(deliveryId, update);
+      ensureOk(await addTrackingUpdate(deliveryId, update));
       // Refresh deliveries - call service function directly
       const data = await getActiveDeliveries();
       setActiveDeliveries(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add tracking update");
     } finally {
       setIsLoading(false);
     }

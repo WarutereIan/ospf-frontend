@@ -238,7 +238,7 @@ export function ReceiveFromWard() {
       });
     } catch (error) {
       console.error("Failed to record transfer:", error);
-      alert("Failed to record transfer. Please try again.");
+      alert(error instanceof Error && error.message ? `Failed to record transfer: ${error.message}` : "Failed to record transfer. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

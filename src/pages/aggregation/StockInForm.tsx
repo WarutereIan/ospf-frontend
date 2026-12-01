@@ -122,6 +122,10 @@ export function StockInForm() {
   const [isLoadingPending, setIsLoadingPending] = useState(false);
   const [confirmingTransactionId, setConfirmingTransactionId] = useState<string | null>(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  // Confirm dialog: manager enters the measured weight and grade
+  const [transactionToConfirm, setTransactionToConfirm] = useState<StockTransaction | null>(null);
+  const [measuredQuantity, setMeasuredQuantity] = useState("");
+  const [measuredGrade, setMeasuredGrade] = useState<"A" | "B" | "C" | "">("");
   const [selectedTransactionForReject, setSelectedTransactionForReject] = useState<StockTransaction | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
@@ -363,19 +367,34 @@ export function StockInForm() {
     }
   };
 
+  const openConfirmDialog = (transaction: StockTransaction) => {
+    setTransactionToConfirm(transaction);
+    setMeasuredQuantity(String(transaction.quantity ?? ""));
+    setMeasuredGrade((transaction.qualityGrade as "A" | "B" | "C") || "");
+  };
+
   // Handle confirm transaction
   const handleConfirmTransaction = async (transactionId: string) => {
+    const qty = parseFloat(measuredQuantity);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      showError("Validation Error", "Enter the measured weight in kg");
+      return;
+    }
     setConfirmingTransactionId(transactionId);
     try {
-      const result = await confirmStockTransaction(transactionId);
+      const result = await confirmStockTransaction(transactionId, {
+        actualQuantity: qty,
+        qualityGrade: measuredGrade || undefined,
+      });
       if (result.data) {
+        setTransactionToConfirm(null);
         showSuccess("Transaction Confirmed", "Stock transaction has been confirmed and inventory updated");
         await fetchPendingTransactions(); // Refresh list
       } else {
         showError("Failed to confirm", result.error || "An error occurred");
       }
     } catch (error) {
-      showError("Failed to confirm", "An error occurred while confirming the transaction");
+      showError("Failed to confirm", error instanceof Error ? error.message : "An error occurred while confirming the transaction");
     } finally {
       setConfirmingTransactionId(null);
     }
@@ -682,7 +701,7 @@ export function StockInForm() {
                     <div className="flex gap-2 ml-4">
                       <Button
                         size="sm"
-                        onClick={() => handleConfirmTransaction(transaction.id)}
+                        onClick={() => openConfirmDialog(transaction)}
                         disabled={confirmingTransactionId === transaction.id}
                       >
                         {confirmingTransactionId === transaction.id ? (
@@ -1504,6 +1523,65 @@ export function StockInForm() {
           <div className="overflow-x-auto">
             <GradingMatrixGuide />
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Transaction Dialog (measured weight + grade) */}
+      <Dialog open={!!transactionToConfirm} onOpenChange={(o) => { if (!o) setTransactionToConfirm(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Stock In</DialogTitle>
+            <DialogDescription>
+              Enter the weight measured at the centre and the grade you assessed. These values are
+              recorded instead of the farmer&apos;s declared ones.
+            </DialogDescription>
+          </DialogHeader>
+          {transactionToConfirm && (
+            <div className="space-y-4">
+              <div className="p-3 bg-muted rounded-lg text-sm">
+                <p><strong>Batch ID:</strong> {transactionToConfirm.batchId || "N/A"}</p>
+                <p><strong>Farmer:</strong> {transactionToConfirm.farmerName || "N/A"}</p>
+                <p><strong>Declared:</strong> {transactionToConfirm.quantity} kg, Grade {transactionToConfirm.qualityGrade}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="measuredQuantity">Measured weight (kg) *</Label>
+                  <Input
+                    id="measuredQuantity"
+                    type="number"
+                    min={0}
+                    step={0.1}
+                    value={measuredQuantity}
+                    onChange={(e) => setMeasuredQuantity(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="measuredGrade">Assessed grade</Label>
+                  <select
+                    id="measuredGrade"
+                    className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                    value={measuredGrade}
+                    onChange={(e) => setMeasuredGrade(e.target.value as "A" | "B" | "C" | "")}
+                  >
+                    <option value="A">Grade A</option>
+                    <option value="B">Grade B</option>
+                    <option value="C">Grade C</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setTransactionToConfirm(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => handleConfirmTransaction(transactionToConfirm.id)}
+                  disabled={confirmingTransactionId === transactionToConfirm.id}
+                >
+                  {confirmingTransactionId === transactionToConfirm.id ? "Confirming..." : "Confirm stock in"}
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 

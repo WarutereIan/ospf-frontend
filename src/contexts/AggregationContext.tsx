@@ -8,6 +8,7 @@
  * - Quality checks
  */
 
+import { ensureOk } from "@/lib/api-client";
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 import type {
   AggregationCenter,
@@ -190,7 +191,7 @@ export function AggregationProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      await createStockIn(transaction);
+      ensureOk(await createStockIn(transaction));
       // Refresh related data - call service functions directly to avoid circular dependencies
       const transactionData = await getStockTransactions(stockFilters);
       setTransactions(transactionData);
@@ -198,8 +199,6 @@ export function AggregationProvider({ children }: { children: ReactNode }) {
       setInventory(inventoryData);
       const statsData = await getAggregationStats();
       setStats(statsData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to record stock in");
     } finally {
       setIsLoading(false);
     }
@@ -209,7 +208,7 @@ export function AggregationProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      await createStockOut(transaction);
+      ensureOk(await createStockOut(transaction));
       // Refresh related data - call service functions directly to avoid circular dependencies
       const transactionData = await getStockTransactions(stockFilters);
       setTransactions(transactionData);
@@ -217,8 +216,6 @@ export function AggregationProvider({ children }: { children: ReactNode }) {
       setInventory(inventoryData);
       const statsData = await getAggregationStats();
       setStats(statsData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to record stock out");
     } finally {
       setIsLoading(false);
     }
@@ -228,12 +225,10 @@ export function AggregationProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      await createQualityCheck(check);
+      ensureOk(await createQualityCheck(check));
       // Refresh quality checks - call service function directly
       const data = await getQualityChecks();
       setQualityChecks(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to record quality check");
     } finally {
       setIsLoading(false);
     }
@@ -257,14 +252,12 @@ export function AggregationProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      await createWastageEntry(entry);
+      ensureOk(await createWastageEntry(entry));
       // Refresh related data - call service functions directly
       const wastageData = await getWastageEntries(wastageFilters);
       setWastageEntries(wastageData);
       const statsData = await getAggregationStats();
       setStats(statsData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to record wastage entry");
     } finally {
       setIsLoading(false);
     }

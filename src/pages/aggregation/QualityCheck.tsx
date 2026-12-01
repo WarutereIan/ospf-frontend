@@ -220,7 +220,7 @@ export function QualityCheck() {
       });
     } catch (error) {
       console.error("Failed to record quality check:", error);
-      alert("Failed to record quality check. Please try again.");
+      alert(error instanceof Error && error.message ? `Failed to record quality check: ${error.message}` : "Failed to record quality check. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

@@ -440,3 +440,15 @@ export async function apiPatch<T>(endpoint: string, body?: any, options?: ApiReq
 export async function apiDelete<T>(endpoint: string, options?: ApiRequestOptions): Promise<T> {
   return unwrap(await apiRequest<T>(endpoint, { method: "DELETE", apiOptions: options }));
 }
+
+/**
+ * Services that return `{ data, error }` for mutations: throw when `error` is set
+ * so contexts/pages don't report success for a failed request.
+ */
+export function ensureOk<R>(result: R): R {
+  if (result && typeof result === "object" && "error" in result) {
+    const err = (result as { error?: unknown }).error;
+    if (err) throw new Error(typeof err === "string" ? err : "Request failed");
+  }
+  return result;
+}

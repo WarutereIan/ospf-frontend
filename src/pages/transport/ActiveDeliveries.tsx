@@ -199,7 +199,7 @@ export default function ActiveDeliveries() {
       await fetchActiveDeliveries();
     } catch (error) {
       console.error("Failed to update location:", error);
-      alert("Failed to update location. Please try again.");
+      alert(error instanceof Error && error.message ? `Failed to update location: ${error.message}` : "Failed to update location. Please try again.");
     }
   };
 
@@ -212,7 +212,7 @@ export default function ActiveDeliveries() {
       await fetchActiveDeliveries();
     } catch (error) {
       console.error("Failed to complete delivery:", error);
-      alert("Failed to complete delivery. Please try again.");
+      alert(error instanceof Error && error.message ? `Failed to complete delivery: ${error.message}` : "Failed to complete delivery. Please try again.");
     }
   };
 

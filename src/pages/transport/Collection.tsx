@@ -137,7 +137,7 @@ export default function Collection() {
       await fetchRequests();
     } catch (error) {
       console.error("Failed to mark collection:", error);
-      alert("Failed to mark collection. Please try again.");
+      alert(error instanceof Error && error.message ? `Failed to mark collection: ${error.message}` : "Failed to mark collection. Please try again.");
     }
   };
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -75,6 +75,27 @@ export function StockOutForm() {
   const searchResultsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number } | null>(null);
+
+  // Batch to dispatch from (required by the backend unless the order already links a batch)
+  const [selectedBatchId, setSelectedBatchId] = useState("");
+  const batchOptions = useMemo(
+    () => inventory.filter((item) => item.batchId && item.quantity > 0),
+    [inventory],
+  );
+  const selectedBatch = batchOptions.find((item) => item.batchId === selectedBatchId);
+
+  const handleBatchSelect = (batchId: string) => {
+    setSelectedBatchId(batchId);
+    const batch = batchOptions.find((item) => item.batchId === batchId);
+    if (batch) {
+      // Variety and grade are derived from the batch server-side; mirror them for display
+      setFormData((prev) => ({
+        ...prev,
+        variety: batch.variety || prev.variety,
+        qualityGrade: (batch.qualityGrade as StockOutEntry["qualityGrade"]) || prev.qualityGrade,
+      }));
+    }
+  };
 
   // Fetch centers and inventory on mount
   useEffect(() => {
@@ -206,6 +227,16 @@ export function StockOutForm() {
       return;
     }
 
+    if (!formData.orderId && !selectedBatchId) {
+      showError("Validation Error", "Select the batch to dispatch from");
+      return;
+    }
+
+    if (selectedBatch && (formData.quantity || 0) > selectedBatch.quantity) {
+      showError("Validation Error", `Batch ${selectedBatch.batchId} only has ${selectedBatch.quantity} kg available`);
+      return;
+    }
+
     if (!selectedCenter && centers.length > 0) {
       // Auto-select first center if none selected
     }
@@ -218,9 +249,10 @@ export function StockOutForm() {
         centerId: selectedCenter?.id || centers[0]?.id || "",
         centerName: selectedCenter?.name || centers[0]?.name || "",
         type: "stock_out" as const,
+        // buyerId/buyerName, variety and grade are derived server-side from the order/batch
         buyerId: formData.buyerId,
-        buyerName: formData.buyerName || "",
         orderId: formData.orderId,
+        batchId: selectedBatchId || undefined,
         variety: formData.variety,
         quantity: formData.quantity || 0,
         qualityGrade: formData.qualityGrade as "A" | "B" | "C",
@@ -287,6 +319,7 @@ export function StockOutForm() {
           photos: [],
           notes: "",
         });
+        setSelectedBatchId("");
         setOrderSearchTerm("");
         setOrderSearchResults([]);
         setShowSearchResults(false);
@@ -445,6 +478,24 @@ export function StockOutForm() {
                 <CardDescription>Enter dispatch information</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="batch">Batch{formData.orderId ? " (optional when the order is linked to a batch)" : " *"}</Label>
+                  <Select value={selectedBatchId} onValueChange={(value) => handleBatchSelect(value || "")}>
+                    <SelectTrigger id="batch">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {batchOptions.map((item) => (
+                        <SelectItem key={item.id} value={item.batchId as string}>
+                          {item.batchId} · {item.variety} Grade {item.qualityGrade} · {item.quantity} kg
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {batchOptions.length === 0 && (
+                    <p className="text-xs text-muted-foreground">No batches with stock at your centre.</p>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="variety">OFSP Variety</Label>

@@ -289,9 +289,18 @@ export async function getStockTransactions(filters?: StockFilters): Promise<Stoc
  * Confirm a pending stock transaction
  * Backend: POST /api/v1/aggregation/stock-transactions/:id/confirm
  */
-export async function confirmStockTransaction(transactionId: string): Promise<ApiResponse<StockTransaction>> {
+export async function confirmStockTransaction(
+  transactionId: string,
+  measured?: { actualQuantity?: number; qualityGrade?: 'A' | 'B' | 'C' },
+): Promise<ApiResponse<StockTransaction>> {
   try {
-    const confirmed = await apiPost<any>(`/aggregation/stock-transactions/${transactionId}/confirm`, {});
+    // Optional manager-measured weight and grade (backend falls back to the declared values)
+    const body: Record<string, unknown> = {};
+    if (typeof measured?.actualQuantity === 'number' && measured.actualQuantity > 0) {
+      body.actualQuantity = measured.actualQuantity;
+    }
+    if (measured?.qualityGrade) body.qualityGrade = measured.qualityGrade;
+    const confirmed = await apiPost<any>(`/aggregation/stock-transactions/${transactionId}/confirm`, body, { showErrorToast: false });
     return { data: transformStockTransaction(confirmed), message: "Stock transaction confirmed successfully" };
   } catch (error: any) {
     return { data: null as any, error: error.message || "Failed to confirm stock transaction" };

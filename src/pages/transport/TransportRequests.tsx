@@ -81,7 +81,7 @@ export default function TransportRequests() {
       await fetchRequests({ providerId: user.id });
     } catch (error) {
       console.error("Failed to accept request:", error);
-      alert("Failed to accept request. Please try again.");
+      alert(error instanceof Error && error.message ? `Failed to accept request: ${error.message}` : "Failed to accept request. Please try again.");
     }
   };
 
@@ -95,7 +95,7 @@ export default function TransportRequests() {
       }
     } catch (error) {
       console.error("Failed to reject request:", error);
-      alert("Failed to reject request. Please try again.");
+      alert(error instanceof Error && error.message ? `Failed to reject request: ${error.message}` : "Failed to reject request. Please try again.");
     }
   };
 
