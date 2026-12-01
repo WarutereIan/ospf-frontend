@@ -19,7 +19,8 @@ orange, organic green, Plus Jakarta Sans), not a redesign — but tuned for low-
 | `--warning` | `#92400E` (+ tint `#FEF3C7`) | needs your action, waiting | 7.0:1 |
 | `--destructive` | `#B91C1C` (+ tint `#FEE2E2`) | decline, problem | 6.5:1 |
 | `--info` | `#1E40AF` (+ tint `#DBEAFE`) | neutral status | 8.6:1 |
-| `--border` | `#D1D5DB` | dividers, inputs | |
+| `--border` | `#D1D5DB` | dividers | |
+| `--input` | `#6B7280` | form-control outlines (inputs, selects): 4.8:1, visible in sunlight (WCAG 1.4.11) | 4.8:1 |
 Status is never colour-only: every status chip has a text label (and icon where useful).
 
 ## Type
@@ -77,3 +78,34 @@ Status is never colour-only: every status chip has a text label (and icon where 
 | CANCELLED / REJECTED | Cancelled / Declined — Imeghairiwa / Imekataliwa |
 | DISPUTED | Problem reported — we will call you / Tatizo limeripotiwa — tutakupigia |
 The farmer's progress indicator has 4 steps: **Accepted → Paid → Collected → Done**.
+
+## Routes
+Source of truth: `src/lib/navigation.ts` (`PATHS`, per-role nav, `homePathForRole`), route elements in
+`src/App.tsx`, role access in `src/lib/route-config.ts`. `/dashboard` redirects to the role's landing route,
+and so does any route the role may not open. ⚑ = placeholder screen (see below).
+
+| Role | Lands on | Bottom nav (phone) | "More" sheet (also `/dashboard/more`) |
+|---|---|---|---|
+| Farmer | `/dashboard/farmer/home` ⚑ | Home `/dashboard/farmer/home` ⚑ · Orders `/dashboard/farmer/orders` · Sell `/dashboard/farmer/sell` ⚑ · Pickups `/dashboard/farmer/pickup-schedules` | Payments `/dashboard/payments` · Buy vines and inputs `/marketplace/inputs` · Advice `/dashboard/farmer/advice` ⚑ · Market prices `/dashboard/farmer/analytics` · Profile and language `/dashboard/profile` |
+| Lead farmer | `/dashboard/farmer/home` ⚑ | Home · Orders · Sell · Approvals `/dashboard/lead-farmer` | Pickups + the farmer items |
+| Buyer | `/dashboard/buyer/marketplace` | Buy `/dashboard/buyer/marketplace` · Orders `/dashboard/buyer/orders` · Track `/dashboard/buyer/deliveries` · Requests `/dashboard/buyer/sourcing-requests` | Payments · Collection `/dashboard/buyer/collection` · Rate farmers `/dashboard/buyer/ratings` · Insights `/dashboard/buyer` · Profile |
+| Aggregation manager | `/dashboard/aggregation/today` ⚑ | Today `/dashboard/aggregation/today` ⚑ · Stock in `/dashboard/aggregation/stock-in` · Orders `/dashboard/aggregation/order-processing` · Stock `/dashboard/aggregation/inventory` | Overview `/dashboard/aggregation` · Receive from ward · Stock out · Buyer matching · Reports · Farmers · Profile |
+| Transporter | `/dashboard/transport-provider/jobs` ⚑ | Jobs `/dashboard/transport-provider/jobs` ⚑ · Active `/dashboard/deliveries` · Earnings `/dashboard/earnings` | Overview `/dashboard/transport-provider` · Pickup schedules · Transport requests `/dashboard/transport-requests` · Collection `/dashboard/collection` · Completed `/dashboard/completed-deliveries` · Profile |
+| Input provider | `/dashboard/input-orders` | Orders `/dashboard/input-orders` · Products `/dashboard/inputs` · Customers `/dashboard/customers` | Overview `/dashboard/input-provider` · Payments · Profile |
+| Extension officer | `/dashboard/county-officer` | — (sidebar) | — |
+| Staff | `/dashboard/staff` | — (sidebar) | — |
+| Admin (`admin` role, backend ADMIN) | `/dashboard/staff` | — (sidebar, same as staff for now) | — |
+
+Every "More" sheet also has the language switch, Help (call support when `VITE_SUPPORT_PHONE` is set;
+"Dial *789*3030#" as a `tel:` link) and Sign out. Shared routes: `/dashboard/notifications` (top-bar bell),
+`/dashboard/more`, `/dashboard/profile`, `/dashboard/change-password`. Detail routes keep their parent tab
+active (e.g. `/dashboard/farmer/orders/:id` → Orders). Older paths still work: `/dashboard/orders` (farmer
+orders), `/farmer/marketplace` and `/dashboard/produce` (under Sell), `/dashboard/farmer` → Home.
+
+Shell by width: field roles below 768 px get the top bar + bottom nav; every role below 1024 px gets a header
+with a menu drawer (no sidebar gutter); 1024 px and up shows the sidebar column.
+
+Placeholders (⚑) render `PlaceholderPage` ("Being rebuilt" + links to the existing screens that do the job).
+Page engineers replace the file and keep its export: `src/pages/farmer/FarmerHome.tsx`,
+`src/pages/farmer/FarmerSell.tsx`, `src/pages/farmer/FarmerAdvice.tsx`,
+`src/pages/aggregation/AggregationToday.tsx`, `src/pages/transport/TransporterJobs.tsx`.
