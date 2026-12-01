@@ -6,8 +6,7 @@
  * Identifier can be batchId (e.g. BATCH-20260128-123456-ABC) or QR value (e.g. QR-BATCH-...).
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
-const API_PREFIX = import.meta.env.VITE_API_PREFIX || "api/v1";
+import { apiUrl } from "@/lib/config";
 
 export interface TraceabilityStep {
   id: string;
@@ -59,6 +58,7 @@ export function getBatchVerifyUrl(batchIdOrQr: string): string {
 /**
  * Fetch batch traceability by batch ID or QR code value.
  * Public endpoint - no auth required. Use from verify page or in-app.
+ * Resolves null when the batch does not exist (404); throws on any other failure.
  */
 export async function getBatchTraceability(
   identifier: string
@@ -66,11 +66,16 @@ export async function getBatchTraceability(
   const trimmed = (identifier || "").trim();
   if (!trimmed) return null;
 
-  const url = `${API_BASE_URL}/${API_PREFIX}/traceability/batch/${encodeURIComponent(trimmed)}`;
-  const res = await fetch(url, { credentials: "omit" });
+  const url = apiUrl(`/traceability/batch/${encodeURIComponent(trimmed)}`);
+  let res: Response;
+  try {
+    res = await fetch(url, { credentials: "omit" });
+  } catch {
+    throw new Error("Unable to reach the traceability service. Check your connection and try again.");
+  }
+  if (res.status === 404) return null;
   if (!res.ok) {
-    if (res.status === 404) return null;
-    throw new Error(res.status === 404 ? "Batch not found" : `Traceability lookup failed: ${res.status}`);
+    throw new Error(`Traceability lookup failed (${res.status}). Please try again.`);
   }
   const json = await res.json();
   const data = json?.data ?? json;

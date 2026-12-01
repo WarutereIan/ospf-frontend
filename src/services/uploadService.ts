@@ -9,7 +9,7 @@
 import { apiPostFormData } from "@/lib/api-client";
 
 // Must match backend origin so img src requests hit the API (uploads are served there)
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
+import { API_BASE_URL } from "@/lib/config";
 
 export interface UploadImageResult {
   url: string;

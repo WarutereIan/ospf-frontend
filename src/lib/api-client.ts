@@ -1,40 +1,91 @@
 /**
  * API Client Utility
- * 
+ *
  * Centralized API client for making authenticated requests to the backend.
  * Uses HttpOnly cookies for secure token storage - tokens are automatically
  * sent with requests via `credentials: 'include'`.
- * 
- * Automatically shows toast notifications for errors.
+ *
+ * Errors are thrown as `ApiError` (a real Error subclass) carrying the HTTP
+ * status, the server message and any validation details.
+ *
+ * Session handling:
+ * - A 401 from a normal endpoint triggers ONE refresh (POST /auth/refresh) and
+ *   ONE retry. Concurrent 401s share the same refresh promise.
+ * - If the refresh is rejected (401/403) the session-expired handler registered
+ *   by AuthContext is called so the app logs out cleanly.
+ * - A 401 from an auth-action endpoint (login, change-password, reset-password,
+ *   refresh, ...) is NOT a session expiry: the server message is surfaced.
  */
 
-import { showError, formatApiError } from './toast';
+import { showError, formatApiError } from "./toast";
+import { apiUrl } from "./config";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
-const API_PREFIX = import.meta.env.VITE_API_PREFIX || 'api/v1';
+export { API_BASE_URL, API_PREFIX, apiUrl } from "./config";
 
 /**
  * Configuration for API requests
  */
 export interface ApiRequestOptions {
-  /**
-   * Whether to show toast notifications for errors (default: true)
-   */
+  /** Whether to show toast notifications for errors (default: true, false for GET) */
   showErrorToast?: boolean;
-  /**
-   * Custom error message to show in toast (overrides API error message)
-   */
+  /** Custom error message to show in toast (overrides API error message) */
   errorMessage?: string;
-  /**
-   * AbortSignal for request cancellation / timeout
-   */
+  /** AbortSignal for request cancellation / timeout */
   signal?: AbortSignal;
+  /**
+   * Don't call the session-expired handler if the session cannot be refreshed
+   * (used for the startup /auth/me probe while logged out).
+   */
+  silentAuthFailure?: boolean;
 }
 
-export interface ApiError {
-  message: string;
-  statusCode: number;
-  error?: string;
+/**
+ * Error thrown by every api-client call.
+ * `statusCode` is kept as an alias of `status` for older call sites.
+ */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly details?: unknown;
+  readonly error?: string;
+
+  constructor(message: string, status: number, options: { error?: string; details?: unknown } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.error = options.error;
+    this.details = options.details;
+  }
+
+  get statusCode(): number {
+    return this.status;
+  }
+}
+
+/** Raised when the session expired and could not be refreshed. */
+export class SessionExpiredError extends ApiError {
+  constructor(message = "Your session has expired. Please log in again.") {
+    super(message, 401, { error: "Session expired" });
+    this.name = "SessionExpiredError";
+  }
+}
+
+/** Raised when the server could not be reached at all. */
+export class NetworkError extends ApiError {
+  constructor(message = "Unable to reach the server. Check your connection and try again.") {
+    super(message, 0, { error: "Network error" });
+    this.name = "NetworkError";
+  }
+}
+
+export function isApiError(error: unknown): error is ApiError {
+  return error instanceof ApiError;
+}
+
+/** Best-effort human readable message for any thrown value. */
+export function getErrorMessage(error: unknown, fallback = "Something went wrong"): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "string" && error) return error;
+  return fallback;
 }
 
 export interface ApiResponse<T> {
@@ -47,549 +98,345 @@ export interface ApiResponse<T> {
 }
 
 /**
- * Session invalidation flag - prevents retry loops when refresh token is invalid
- * Also persisted to sessionStorage to survive page refreshes
+ * Auth endpoints whose 401 means "bad credentials / code", not "session expired".
+ * They never trigger a refresh or a logout.
  */
-let sessionInvalidated = typeof window !== 'undefined' 
-  ? sessionStorage.getItem('session_invalidated') === 'true' 
-  : false;
+const AUTH_ACTION_ENDPOINTS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/logout",
+  "/auth/change-password",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/verify-otp",
+];
 
-/**
- * Rate limit tracking - prevents retry loops when rate limited
- * Maps endpoint patterns to their rate limit expiration times
- */
-const rateLimitBlocks = new Map<string, number>();
-
-/**
- * Check if an endpoint is currently rate limited
- */
-function isRateLimited(endpoint: string): boolean {
-  const blockUntil = rateLimitBlocks.get(endpoint);
-  if (blockUntil && Date.now() < blockUntil) {
-    return true;
-  }
-  if (blockUntil && Date.now() >= blockUntil) {
-    // Block expired, remove it
-    rateLimitBlocks.delete(endpoint);
-  }
-  return false;
+function stripQuery(endpoint: string): string {
+  const idx = endpoint.indexOf("?");
+  return idx === -1 ? endpoint : endpoint.slice(0, idx);
 }
 
-/**
- * Block an endpoint from requests for a specified duration (exponential backoff)
- */
-function blockEndpoint(endpoint: string, retryCount: number = 0): void {
-  // Exponential backoff: 1s, 2s, 4s, 8s, max 30s
-  const backoffMs = Math.min(1000 * Math.pow(2, retryCount), 30000);
-  const blockUntil = Date.now() + backoffMs;
-  rateLimitBlocks.set(endpoint, blockUntil);
-  
-  // Clean up after block expires
-  setTimeout(() => {
-    rateLimitBlocks.delete(endpoint);
-  }, backoffMs);
+export function isAuthActionEndpoint(endpoint: string): boolean {
+  const path = stripQuery(endpoint);
+  return AUTH_ACTION_ENDPOINTS.some((p) => path === p || path.startsWith(`${p}/`));
 }
 
-/**
- * Get retry count for an endpoint (for exponential backoff)
- */
-const endpointRetryCounts = new Map<string, number>();
-function getRetryCount(endpoint: string): number {
-  return endpointRetryCounts.get(endpoint) || 0;
-}
-function incrementRetryCount(endpoint: string): void {
-  const current = getRetryCount(endpoint);
-  endpointRetryCounts.set(endpoint, current + 1);
-}
-function resetRetryCount(endpoint: string): void {
-  endpointRetryCounts.delete(endpoint);
-}
+// ==================== Session state ====================
+
+/** In-memory flag set once the refresh token was rejected; cleared on login. */
+let sessionInvalidated = false;
+let refreshPromise: Promise<boolean> | null = null;
+let sessionExpiredHandler: (() => void) | null = null;
 
 /**
- * Set session as invalidated (persists across page refreshes)
+ * Register the callback invoked when the session expired and could not be
+ * refreshed (AuthContext uses it to clear the user and go to /login).
  */
-function setSessionInvalidated(value: boolean): void {
-  sessionInvalidated = value;
-  if (typeof window !== 'undefined') {
-    if (value) {
-      sessionStorage.setItem('session_invalidated', 'true');
-    } else {
-      sessionStorage.removeItem('session_invalidated');
-    }
+export function setSessionExpiredHandler(handler: (() => void) | null): void {
+  sessionExpiredHandler = handler;
+}
+
+function notifySessionExpired(): void {
+  sessionInvalidated = true;
+  clearLocalAuth();
+  if (sessionExpiredHandler) {
+    sessionExpiredHandler();
+  } else if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+    window.location.assign("/login");
   }
 }
 
-/**
- * Reset session invalidation flag (used after successful login)
- */
+/** Reset session invalidation flag (after a successful login / session restore). */
 export function resetSessionInvalidation(): void {
-  setSessionInvalidated(false);
-  isRefreshing = false;
+  sessionInvalidated = false;
   refreshPromise = null;
-}
-
-/**
- * Clear local user data (cookies are HttpOnly, cleared by backend on logout)
- * Does NOT reset session invalidation - that's only reset on successful login
- */
-export function clearLocalAuth(): void {
-  localStorage.removeItem('ofsp_user');
-  // Don't reset sessionInvalidated here - we want it to persist
-  // until the user successfully logs in again
-  isRefreshing = false;
-  refreshPromise = null;
-}
-
-/**
- * Store minimal user info in localStorage (for quick access, not auth)
- * Actual auth tokens are in HttpOnly cookies managed by backend
- */
-export function storeLocalUser(user: Record<string, unknown>): void {
   try {
-    localStorage.setItem('ofsp_user', JSON.stringify(user));
-  } catch (error) {
-    console.error('Error storing user info:', error);
+    // Legacy flag from older builds
+    sessionStorage.removeItem("session_invalidated");
+  } catch {
+    /* storage unavailable */
   }
 }
 
-/**
- * Get locally stored user info
- */
+/** Clear local user data (cookies are HttpOnly, cleared by backend on logout). */
+export function clearLocalAuth(): void {
+  try {
+    localStorage.removeItem("ofsp_user");
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/** Store minimal user info in localStorage (display only, not auth). */
+export function storeLocalUser(user: object): void {
+  try {
+    localStorage.setItem("ofsp_user", JSON.stringify(user));
+  } catch (error) {
+    console.error("Error storing user info:", error);
+  }
+}
+
+/** Get locally stored user info. */
 export function getLocalUser(): Record<string, unknown> | null {
   try {
-    const userData = localStorage.getItem('ofsp_user');
-    if (userData) {
-      return JSON.parse(userData);
-    }
+    const userData = localStorage.getItem("ofsp_user");
+    if (userData) return JSON.parse(userData);
   } catch (error) {
-    console.error('Error reading user info:', error);
+    console.error("Error reading user info:", error);
   }
   return null;
 }
 
 /**
- * Refresh token lock to prevent multiple simultaneous refresh attempts
+ * Refresh the access token using the refresh-token cookie.
+ * Concurrent callers share one in-flight refresh.
+ * Resolves true on success, false when the refresh token was rejected.
+ * Throws NetworkError / ApiError for transient failures (network, 429, 5xx).
  */
-let refreshPromise: Promise<boolean> | null = null;
-let isRefreshing = false;
+export function refreshAccessToken(): Promise<boolean> {
+  if (sessionInvalidated) return Promise.resolve(false);
+  if (refreshPromise) return refreshPromise;
 
-/**
- * Refresh access token using refresh token cookie
- * The backend reads the refresh_token from HttpOnly cookie
- * Uses a lock mechanism to prevent multiple simultaneous refresh attempts
- */
-async function refreshAccessToken(): Promise<boolean> {
-  // If session is already known to be invalid, don't try to refresh
-  if (sessionInvalidated) {
-    return false;
-  }
-
-  // If already refreshing, wait for the existing refresh to complete
-  if (isRefreshing && refreshPromise) {
-    return refreshPromise;
-  }
-
-  // Start new refresh attempt
-  isRefreshing = true;
   refreshPromise = (async () => {
+    let response: Response;
     try {
-      const refreshUrl = API_BASE_URL 
-        ? `${API_BASE_URL}/${API_PREFIX}/auth/refresh`
-        : `/${API_PREFIX}/auth/refresh`;
-      const response = await fetch(refreshUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include', // Send cookies
+      response = await fetch(apiUrl("/auth/refresh"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
       });
-
-      const success = response.ok;
-      
-      // If refresh failed, check the reason
-      if (!success) {
-        // If refresh token is invalid (401), mark session as invalidated
-        // This prevents further retry attempts
-        if (response.status === 401) {
-          setSessionInvalidated(true);
-          // Clear lock immediately - no point retrying
-          isRefreshing = false;
-          refreshPromise = null;
-          // Clear auth and redirect to login
-          clearLocalAuth();
-          setTimeout(() => {
-            window.location.href = '/login';
-          }, 100);
-          return false;
-        }
-        
-        // For 429 (rate limit), wait longer before allowing another refresh attempt
-        const delay = response.status === 429 ? 5000 : 1000;
-        setTimeout(() => {
-          isRefreshing = false;
-          refreshPromise = null;
-        }, delay);
-      } else {
-        // Success - clear lock immediately and reset invalidation flag
-        setSessionInvalidated(false);
-        isRefreshing = false;
-        refreshPromise = null;
-      }
-
-      return success;
-    } catch (error) {
-      console.error('Error refreshing token:', error);
-      // Clear lock on error after delay
-      setTimeout(() => {
-        isRefreshing = false;
-        refreshPromise = null;
-      }, 1000);
-      return false;
+    } catch {
+      throw new NetworkError();
     }
-  })();
+    if (response.ok) return true;
+    if (response.status === 401 || response.status === 403) return false;
+    throw new ApiError(
+      response.status === 429 ? "Too many requests - please wait" : "Could not refresh session",
+      response.status,
+    );
+  })().finally(() => {
+    refreshPromise = null;
+  });
 
   return refreshPromise;
 }
 
+// ==================== Rate limiting ====================
+
+const rateLimitBlocks = new Map<string, number>();
+const endpointRetryCounts = new Map<string, number>();
+
+function isRateLimited(endpoint: string): boolean {
+  const blockUntil = rateLimitBlocks.get(endpoint);
+  if (blockUntil && Date.now() < blockUntil) return true;
+  if (blockUntil) rateLimitBlocks.delete(endpoint);
+  return false;
+}
+
+function blockEndpoint(endpoint: string, retryCount: number): void {
+  // Exponential backoff: 1s, 2s, 4s, 8s, max 30s
+  const backoffMs = Math.min(1000 * Math.pow(2, retryCount), 30000);
+  rateLimitBlocks.set(endpoint, Date.now() + backoffMs);
+}
+
+// ==================== Core request ====================
+
+async function parseBody(response: Response): Promise<any> {
+  try {
+    const text = await response.text();
+    return text ? JSON.parse(text) : {};
+  } catch {
+    return {};
+  }
+}
+
+function errorFromBody(status: number, body: any): ApiError {
+  const rawMessage = body?.message ?? body?.error;
+  const message = Array.isArray(rawMessage)
+    ? rawMessage.join(", ")
+    : typeof rawMessage === "string" && rawMessage
+      ? rawMessage
+      : status >= 500
+        ? "Server error. Please try again later."
+        : "An error occurred";
+  return new ApiError(message, status, {
+    error: typeof body?.error === "string" ? body.error : undefined,
+    details: body?.details ?? body?.errors ?? (Array.isArray(rawMessage) ? rawMessage : undefined),
+  });
+}
+
+async function doFetch(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new NetworkError();
+  }
+}
+
 /**
- * Make an authenticated API request
- * Cookies are automatically sent via `credentials: 'include'`
+ * Make an authenticated API request.
  */
 async function apiRequest<T>(
   endpoint: string,
-  options: RequestInit & { apiOptions?: ApiRequestOptions } = {}
+  options: Omit<RequestInit, "body"> & { body?: unknown; apiOptions?: ApiRequestOptions } = {},
 ): Promise<ApiResponse<T>> {
-  const { apiOptions = {}, ...fetchOptions } = options;
-  const { showErrorToast = true, errorMessage, signal } = apiOptions;
-  // Construct URL: if API_BASE_URL is empty (dev), use relative path for proxy
-  // Otherwise use full URL (production)
-  const url = API_BASE_URL 
-    ? `${API_BASE_URL}/${API_PREFIX}${endpoint}`
-    : `/${API_PREFIX}${endpoint}`;
+  const { apiOptions = {}, body: rawBody, ...fetchOptions } = options;
+  const { showErrorToast = true, errorMessage, signal, silentAuthFailure = false } = apiOptions;
+  const method = fetchOptions.method ?? "GET";
+  const url = apiUrl(endpoint);
+  const authAction = isAuthActionEndpoint(endpoint);
+  const isAuthEndpoint = endpoint.startsWith("/auth/");
 
-  // Check if session is invalidated - don't make request if so
-  // EXCEPT for auth endpoints which need to verify/refresh the session
-  const isAuthEndpoint = endpoint.startsWith('/auth/');
-  // Also allow certain public endpoints even when session is invalidated
-  // (e.g. push notifications need to fetch the VAPID public key on login screen).
-  const isPublicAllowedWhenInvalidated =
-    endpoint === '/notifications/push/public-key';
-
-  if (sessionInvalidated && !isAuthEndpoint && !isPublicAllowedWhenInvalidated) {
-    const error: ApiError = {
-      message: 'Session expired',
-      statusCode: 401,
-      error: 'Authentication failed',
-    };
-    if (showErrorToast) {
-      showError('Session expired', 'Please log in again');
-    }
-    throw error;
+  // Session known to be dead: don't hammer the API (auth endpoints still allowed).
+  if (sessionInvalidated && !isAuthEndpoint && endpoint !== "/notifications/push/public-key") {
+    throw new SessionExpiredError();
   }
 
-  // Check if endpoint is rate limited - don't make request if so
   if (isRateLimited(endpoint)) {
-    const retryCount = getRetryCount(endpoint);
-    const error: ApiError = {
-      message: 'Too many requests - please wait',
-      statusCode: 429,
-      error: 'Rate limit exceeded',
-    };
-    if (showErrorToast && retryCount === 0) {
-      // Only show toast on first rate limit hit
-      showError('Too many requests', 'Please wait a moment and try again');
-    }
-    throw error;
+    throw new ApiError("Too many requests - please wait", 429, { error: "Rate limit exceeded" });
   }
 
-  const isFormData = fetchOptions.body instanceof FormData;
+  const isFormData = rawBody instanceof FormData;
   const headers: HeadersInit = {
-    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
     ...fetchOptions.headers,
   };
-  const body = fetchOptions.body === undefined
-    ? undefined
-    : (isFormData ? fetchOptions.body : JSON.stringify(fetchOptions.body));
+  const body: BodyInit | undefined =
+    rawBody === undefined ? undefined : isFormData ? (rawBody as FormData) : JSON.stringify(rawBody);
 
-  let response = await fetch(url, {
+  const init: RequestInit = {
     ...fetchOptions,
-    method: fetchOptions.method ?? 'GET',
+    method,
     body,
     headers,
-    credentials: 'include',
+    credentials: "include",
     ...(signal ? { signal } : {}),
-  });
+  };
 
-  // If 401, try to refresh token and retry once (unless session is already invalidated)
-  if (response.status === 401) {
-    // If session is already known to be invalid, skip refresh and redirect immediately
-    if (sessionInvalidated) {
-      clearLocalAuth();
-      if (showErrorToast) {
-        showError('Session expired', 'Please log in again');
-      }
-      setTimeout(() => {
-        window.location.href = '/login';
-      }, 100);
-      const error: ApiError = {
-        message: 'Session expired',
-        statusCode: 401,
-        error: 'Authentication failed',
-      };
-      throw error;
+  let response = await doFetch(url, init);
+
+  // 401 from a normal endpoint (incl. /auth/me): refresh once, retry once.
+  if (response.status === 401 && !authAction) {
+    let refreshed = false;
+    try {
+      refreshed = await refreshAccessToken();
+    } catch (err) {
+      // Transient refresh failure (network / 429 / 5xx): don't log out.
+      if (showErrorToast) showError(getErrorMessage(err));
+      throw err;
     }
 
-    const refreshed = await refreshAccessToken();
     if (refreshed) {
-      // Retry the original request with new cookies
-      response = await fetch(url, {
-        ...fetchOptions,
-        method: fetchOptions.method ?? 'GET',
-        body,
-        headers,
-        credentials: 'include',
-      });
-      
-      // If retry still returns 401, session is truly expired
-      if (response.status === 401) {
-        // Mark session as invalidated to prevent further attempts
-        setSessionInvalidated(true);
-        // Clear lock and local data, redirect to login
-        isRefreshing = false;
-        refreshPromise = null;
-        clearLocalAuth();
-        if (showErrorToast) {
-          showError('Session expired', 'Please log in again');
-        }
-        // Use setTimeout to avoid navigation during render
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 100);
-        const error: ApiError = {
-          message: 'Session expired',
-          statusCode: 401,
-          error: 'Authentication failed',
-        };
-        throw error;
+      response = await doFetch(url, init);
+    }
+
+    if (!refreshed || response.status === 401) {
+      if (silentAuthFailure) {
+        sessionInvalidated = true;
+        throw new SessionExpiredError();
       }
-    } else {
-      // Refresh failed - refreshAccessToken handles redirect if refresh token is invalid
-      // For other failures (429, network errors), we still need to handle here
       if (!sessionInvalidated) {
-        // Only handle if refreshAccessToken didn't already redirect
-        // If refresh failed due to 429, don't invalidate session - just throw error
-        // The refreshAccessToken function already handles 429 with backoff
-        isRefreshing = false;
-        refreshPromise = null;
-        // Only invalidate and redirect if it's an auth issue, not rate limiting
-        if ((response.status as number) !== 429) {
-          setSessionInvalidated(true);
-          clearLocalAuth();
-          if (showErrorToast) {
-            showError('Session expired', 'Please log in again');
-          }
-          setTimeout(() => {
-            window.location.href = '/login';
-          }, 100);
-        }
+        showError("Session expired", "Please log in again");
+        notifySessionExpired();
       }
-      const error: ApiError = {
-        message: 'Authentication failed',
-        statusCode: 401,
-        error: 'Authentication failed',
-      };
-      throw error;
+      throw new SessionExpiredError();
     }
-  }
-  
-  // Handle 429 (rate limit) errors gracefully
-  if (response.status === 429) {
-    const retryCount = getRetryCount(endpoint);
-    incrementRetryCount(endpoint);
-    
-    // Block this endpoint from further requests (exponential backoff)
-    blockEndpoint(endpoint, retryCount);
-    
-    const error: ApiError = {
-      message: 'Too many requests - please wait',
-      statusCode: 429,
-      error: 'Rate limit exceeded',
-    };
-    
-    // Only show toast on first rate limit hit to avoid spam
-    if (showErrorToast && retryCount === 0) {
-      showError('Too many requests', 'Please wait a moment and try again');
-    }
-    
-    // Reset retry count after a delay (successful requests will also reset it)
-    setTimeout(() => {
-      resetRetryCount(endpoint);
-    }, 60000); // Reset after 1 minute
-    
-    throw error;
-  }
-  
-  // Reset retry count on successful request
-  if (response.ok) {
-    resetRetryCount(endpoint);
   }
 
-  // Parse response JSON (handle empty responses)
-  let data: any = {};
-  try {
-    const text = await response.text();
-    if (text) {
-      data = JSON.parse(text);
+  if (response.status === 429) {
+    const retryCount = endpointRetryCounts.get(endpoint) ?? 0;
+    endpointRetryCounts.set(endpoint, retryCount + 1);
+    blockEndpoint(endpoint, retryCount);
+    if (showErrorToast && retryCount === 0) {
+      showError("Too many requests", "Please wait a moment and try again");
     }
-  } catch (error) {
-    // Response might not be JSON (e.g., empty body)
-    console.warn('Failed to parse response as JSON:', error);
+    throw new ApiError("Too many requests - please wait", 429, { error: "Rate limit exceeded" });
   }
+
+  if (response.ok) endpointRetryCounts.delete(endpoint);
+
+  const data = await parseBody(response);
 
   if (!response.ok) {
-    const error: ApiError = {
-      message: data.message || 'An error occurred',
-      statusCode: response.status,
-      error: data.error,
-    };
-    
-    // Don't log 401 errors if we already handled them above (they're expected)
-    if (response.status !== 401) {
-      console.error(
-        `[api-client] ${fetchOptions.method ?? 'GET'} ${url} ${response.status}: ${error.message}`,
+    const error = errorFromBody(response.status, data);
+    if (!(response.status === 401 && endpoint === "/auth/me")) {
+      console.error(`[api-client] ${method} ${url} ${response.status}: ${error.message}`);
+    }
+    if (showErrorToast) {
+      showError(
+        errorMessage || formatApiError(error),
+        response.status >= 500 ? "Server error. Please try again later." : undefined,
       );
     }
-    
-    // Show toast notification for errors (unless disabled or already shown)
-    if (showErrorToast && response.status !== 401 && response.status !== 429) {
-      const message = errorMessage || formatApiError(error);
-      const description = response.status >= 500
-        ? 'Server error. Please try again later.'
-        : undefined;
-      
-      showError(message, description);
-    }
-    
     throw error;
   }
 
   return data as ApiResponse<T>;
 }
 
+function unwrap<T>(response: ApiResponse<T>): T {
+  // Backend wraps payloads as { success, data }. Fall back to the raw body.
+  if (response && typeof response === "object" && "data" in response) {
+    return response.data;
+  }
+  return response as unknown as T;
+}
+
 /**
- * GET request
- * By default, GET requests don't show error toasts (they often fail silently in lists)
- * Set showErrorToast: true in options to enable error toasts for specific GET requests
+ * GET request.
+ * GET requests don't show error toasts by default - callers render an error state.
  */
 export async function apiGet<T>(
-  endpoint: string, 
+  endpoint: string,
   params?: Record<string, any>,
-  options?: ApiRequestOptions
+  options?: ApiRequestOptions,
 ): Promise<T> {
   let url = endpoint;
   if (params) {
     const searchParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
+      if (value !== undefined && value !== null && value !== "") {
         searchParams.append(key, String(value));
       }
     });
     const queryString = searchParams.toString();
-    if (queryString) {
-      url += `?${queryString}`;
-    }
+    if (queryString) url += `${url.includes("?") ? "&" : "?"}${queryString}`;
   }
 
   const response = await apiRequest<T>(url, {
-    method: 'GET',
-    apiOptions: {
-      showErrorToast: false, // GET requests don't show errors by default
-      ...options, // Allow override
-    },
+    method: "GET",
+    apiOptions: { showErrorToast: false, ...options },
   });
-
-  return response.data;
+  return unwrap(response);
 }
 
-/**
- * POST request
- */
-export async function apiPost<T>(
-  endpoint: string, 
-  body?: any,
-  options?: ApiRequestOptions
-): Promise<T> {
-  const response = await apiRequest<T>(endpoint, {
-    method: 'POST',
-    body: body,
-    apiOptions: options,
-  });
-
-  return response.data;
+/** POST request */
+export async function apiPost<T>(endpoint: string, body?: any, options?: ApiRequestOptions): Promise<T> {
+  return unwrap(await apiRequest<T>(endpoint, { method: "POST", body, apiOptions: options }));
 }
 
-/**
- * POST request with FormData (e.g. file upload). Do not set Content-Type; browser sets multipart boundary.
- */
+/** POST request with FormData (browser sets the multipart boundary). */
 export async function apiPostFormData<T>(
   endpoint: string,
   formData: FormData,
-  options?: ApiRequestOptions
+  options?: ApiRequestOptions,
 ): Promise<T> {
-  const response = await apiRequest<T>(endpoint, {
-    method: 'POST',
-    body: formData,
-    apiOptions: options,
-  });
-
-  return response.data;
+  return unwrap(await apiRequest<T>(endpoint, { method: "POST", body: formData, apiOptions: options }));
 }
 
-/**
- * PUT request
- */
-export async function apiPut<T>(
-  endpoint: string, 
-  body?: any,
-  options?: ApiRequestOptions
-): Promise<T> {
-  const response = await apiRequest<T>(endpoint, {
-    method: 'PUT',
-    body: body,
-    apiOptions: options,
-  });
-
-  return response.data;
+/** PUT request */
+export async function apiPut<T>(endpoint: string, body?: any, options?: ApiRequestOptions): Promise<T> {
+  return unwrap(await apiRequest<T>(endpoint, { method: "PUT", body, apiOptions: options }));
 }
 
-/**
- * PATCH request
- */
-export async function apiPatch<T>(
-  endpoint: string, 
-  body?: any,
-  options?: ApiRequestOptions
-): Promise<T> {
-  const response = await apiRequest<T>(endpoint, {
-    method: 'PATCH',
-    body: body,
-    apiOptions: options,
-  });
-
-  return response.data;
+/** PATCH request */
+export async function apiPatch<T>(endpoint: string, body?: any, options?: ApiRequestOptions): Promise<T> {
+  return unwrap(await apiRequest<T>(endpoint, { method: "PATCH", body, apiOptions: options }));
 }
 
-/**
- * DELETE request
- */
-export async function apiDelete<T>(
-  endpoint: string,
-  options?: ApiRequestOptions
-): Promise<T> {
-  const response = await apiRequest<T>(endpoint, {
-    method: 'DELETE',
-    apiOptions: options,
-  });
-
-  return response.data;
+/** DELETE request */
+export async function apiDelete<T>(endpoint: string, options?: ApiRequestOptions): Promise<T> {
+  return unwrap(await apiRequest<T>(endpoint, { method: "DELETE", apiOptions: options }));
 }
