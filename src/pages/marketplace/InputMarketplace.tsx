@@ -40,6 +40,9 @@ interface InputItem {
   location: string;
 }
 
+/** Display-only estimate; the backend's default input transport fee is 500 KES. */
+const ESTIMATED_TRANSPORT_FEE_KES = 500;
+
 export default function InputMarketplace() {
   const { inputs, fetchInputs, isLoading } = useInput();
   const { user } = useAuth();
@@ -143,7 +146,7 @@ export default function InputMarketplace() {
         inputId: selectedInput.id,
         quantity: qty,
         requiresTransport: needsTransport,
-        transportFee: needsTransport ? 500 : undefined,
+        // transportFee is computed by the backend; never sent from the client
         notes: undefined, // Can be added later if needed
       };
 
@@ -153,9 +156,15 @@ export default function InputMarketplace() {
       if (result.error) {
         showError("Failed to place order", result.error);
       } else {
+        const placed = result.data;
+        const fee = placed?.transportFee ?? 0;
+        const total = placed?.totalAmount;
         showSuccess(
           "Order placed successfully",
-          `Your order for ${qty} ${selectedInput.unit}(s) of ${selectedInput.name} has been placed.`
+          `Your order for ${qty} ${selectedInput.unit}(s) of ${selectedInput.name} has been placed.` +
+            (typeof total === "number"
+              ? ` Total KES ${total.toLocaleString()}${fee > 0 ? ` (incl. KES ${fee.toLocaleString()} transport)` : ""}.`
+              : "")
         );
         
         // Close dialog and reset form
@@ -179,7 +188,8 @@ export default function InputMarketplace() {
   const calculateTotal = () => {
     if (!selectedInput) return 0;
     const itemTotal = selectedInput.price * parseInt(quantity || "0");
-    const transportCost = needsTransport ? 500 : 0; // Fixed transport cost for demo
+    // Estimate only: the backend computes the actual transport fee.
+    const transportCost = needsTransport ? ESTIMATED_TRANSPORT_FEE_KES : 0;
     return itemTotal + transportCost;
   };
 
@@ -380,7 +390,7 @@ export default function InputMarketplace() {
                 />
                 <Label htmlFor="transport" className="flex items-center gap-2 cursor-pointer">
                   <IconTruck className="h-4 w-4" />
-                  Request Transport (+KES 500)
+                  Request Transport (est. +KES {ESTIMATED_TRANSPORT_FEE_KES})
                 </Label>
               </div>
               {needsTransport && (
@@ -399,14 +409,19 @@ export default function InputMarketplace() {
               </div>
               {needsTransport && (
                 <div className="flex justify-between text-sm mb-2">
-                  <span>Transport:</span>
-                  <span>KES 500.00</span>
+                  <span>Transport (estimate):</span>
+                  <span>KES {ESTIMATED_TRANSPORT_FEE_KES.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold text-lg">
-                <span>Total:</span>
+                <span>{needsTransport ? "Estimated total:" : "Total:"}</span>
                 <span>KES {calculateTotal().toFixed(2)}</span>
               </div>
+              {needsTransport && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  The final transport fee is set by the platform when the order is placed.
+                </p>
+              )}
             </div>
 
             <div className="flex gap-2">

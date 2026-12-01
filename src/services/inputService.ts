@@ -476,7 +476,7 @@ interface CreateInputOrderDto {
   inputId: string;
   quantity: number;
   requiresTransport?: boolean;
-  transportFee?: number;
+  // transportFee is computed server-side (default 500 KES when requiresTransport)
   deliveryDate?: string;
   notes?: string;
 }
@@ -489,7 +489,6 @@ function toCreateInputOrderDto(order: Partial<InputOrder>): CreateInputOrderDto 
     inputId: order.inputId || '',
     quantity: typeof order.quantity === 'number' ? order.quantity : 0,
     requiresTransport: order.requiresTransport,
-    transportFee: order.transportFee,
     deliveryDate: order.deliveryDate,
     notes: order.notes,
   };
@@ -516,15 +515,16 @@ export async function createInputOrder(order: Partial<InputOrder>): Promise<ApiR
 export async function updateInputOrderStatus(
   id: string,
   status: InputOrder["status"]
-): Promise<ApiResponse<InputOrder>> {
-  try {
-    // Transform frontend status to backend format (UPPER_CASE)
-    const backendStatus = status.toUpperCase().replace(/_/g, '_');
-    const updated = await apiPut<any>(`/inputs/orders/${id}/status`, { status: backendStatus });
-    return { data: transformInputOrder(updated), message: "Order status updated" };
-  } catch (error: any) {
-    return { data: null as any, error: error.message || "Failed to update order status" };
-  }
+): Promise<InputOrder> {
+  // Backend enforces the lifecycle: invalid transition → 400, not permitted → 403.
+  // The ApiError carries the server message; callers show it.
+  const backendStatus = status.toUpperCase();
+  const updated = await apiPut<any>(
+    `/inputs/orders/${id}/status`,
+    { status: backendStatus },
+    { showErrorToast: false },
+  );
+  return transformInputOrder(updated);
 }
 
 // ==================== Input Customers ====================

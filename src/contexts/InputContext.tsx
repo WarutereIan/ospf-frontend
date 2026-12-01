@@ -236,19 +236,11 @@ export function InputProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  /** Update an order's status. Throws ApiError (server message) on failure. */
   const updateOrderStatus = useCallback(async (id: string, status: InputOrder["status"]) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      await updateInputOrderStatus(id, status);
-      await fetchInputOrders();
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to update order status";
-      setError(errorMessage);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [fetchInputOrders]);
+    const updated = await updateInputOrderStatus(id, status);
+    setInputOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...updated } : o)));
+  }, []);
 
   const setInputOrderFilters = useCallback((newFilters: InputOrderFilters) => {
     setInputOrderFiltersState(newFilters);

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,32 +40,34 @@ import {
 } from "@tabler/icons-react";
 import { StatCard } from "@/components/visualizations";
 import { useInput } from "@/contexts/InputContext";
+import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/contexts/AuthContext";
 import { showSuccess, showError } from "@/lib/toast";
 import type { InputOrder } from "@/types/input";
 
 export default function InputOrders() {
   const { user } = useAuth();
-  const { inputOrders, fetchInputOrders, updateOrderStatus, isLoading } = useInput();
-  
-  const [filteredOrders, setFilteredOrders] = useState<InputOrder[]>(inputOrders);
+  const { inputOrders, fetchInputOrders, updateOrderStatus, isLoading, error } = useInput();
+
   const [selectedOrder, setSelectedOrder] = useState<InputOrder | null>(null);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
-  // Fetch orders on mount - filter by current user's providerId
+  // Fetch the provider's own orders
+  const providerId = user?.id;
+  const loadOrders = useCallback(async () => {
+    if (providerId) await fetchInputOrders({ providerId });
+  }, [providerId, fetchInputOrders]);
+
   useEffect(() => {
-    if (user?.id) {
-      fetchInputOrders({ providerId: user.id });
-    }
-  }, [user?.id, fetchInputOrders]);
+    void loadOrders();
+  }, [loadOrders]);
 
   // Apply filters
-  useEffect(() => {
+  const filteredOrders = useMemo(() => {
     let filtered = [...inputOrders];
-    setFilteredOrders(filtered);
 
     if (statusFilter !== "all") {
       filtered = filtered.filter((order) => order.status === statusFilter);
@@ -80,7 +82,7 @@ export default function InputOrders() {
       );
     }
 
-    setFilteredOrders(filtered);
+    return filtered;
   }, [inputOrders, statusFilter, searchQuery]);
 
   const handleViewOrder = (order: InputOrder) => {
@@ -94,8 +96,7 @@ export default function InputOrders() {
       await updateOrderStatus(orderId, "accepted");
       showSuccess("Order accepted", "The order has been accepted successfully");
       setIsDetailDialogOpen(false);
-      // Refresh orders
-      await fetchInputOrders();
+      await loadOrders();
     } catch (error: any) {
       const errorMessage = error?.message || "Failed to accept order. Please try again.";
       showError("Failed to accept order", errorMessage);
@@ -112,8 +113,7 @@ export default function InputOrders() {
         await updateOrderStatus(orderId, "rejected");
         showSuccess("Order rejected", "The order has been rejected");
         setIsDetailDialogOpen(false);
-        // Refresh orders
-        await fetchInputOrders();
+        await loadOrders();
       } catch (error: any) {
         const errorMessage = error?.message || "Failed to reject order. Please try again.";
         showError("Failed to reject order", errorMessage);
@@ -138,8 +138,7 @@ export default function InputOrders() {
       const statusLabel = statusLabels[newStatus] || newStatus;
       showSuccess("Status updated", `Order status changed to ${statusLabel}`);
       setIsDetailDialogOpen(false);
-      // Refresh orders
-      await fetchInputOrders();
+      await loadOrders();
     } catch (error: any) {
       const errorMessage = error?.message || "Failed to update order status. Please try again.";
       showError("Failed to update status", errorMessage);
@@ -273,6 +272,7 @@ export default function InputOrders() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <ErrorState message={error} onRetry={() => void loadOrders()} className="mb-4" />
           {isLoading ? (
             <div className="h-64 flex items-center justify-center">
               <IconLoader2 className="h-8 w-8 animate-spin text-muted-foreground" />

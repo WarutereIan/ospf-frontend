@@ -425,15 +425,20 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     }
   }, [orderFilters]);
 
+  /** Store order filters and fetch orders with them (single request). */
   const setOrderFilters = useCallback((newFilters: MarketplaceOrderFilters) => {
     setOrderFiltersState(newFilters);
     // Call service function directly to avoid circular dependency
     void (async () => {
+      setIsLoading(true);
+      setError(null);
       try {
         const data = await getMarketplaceOrders(newFilters);
         setOrders(data);
       } catch (err) {
         handleError(err, "Failed to fetch orders");
+      } finally {
+        setIsLoading(false);
       }
     })();
   }, []);

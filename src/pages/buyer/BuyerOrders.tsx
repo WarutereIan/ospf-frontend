@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -18,26 +18,23 @@ import {
   IconChevronDown,
   IconArrowsUpDown,
 } from "@tabler/icons-react";
-import { EscrowStatus, type EscrowStatus as EscrowStatusType } from "@/components/payments/EscrowStatus";
-import { PaymentDialog } from "@/components/payments/PaymentDialog";
 import { RateFarmer } from "./RateFarmer";
 import { useNavigate } from "react-router-dom";
 import { BatchTraceabilityDialog } from "@/components/buyer/BatchTraceabilityDialog";
 import { getBatchTraceability } from "@/services/traceabilityService";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useAuth } from "@/contexts/AuthContext";
-import type { MarketplaceOrder } from "@/types/marketplace";
+import type { MarketplaceOrder, MarketplaceOrderFilters } from "@/types/marketplace";
+import { ErrorState } from "@/components/ui/error-state";
 
 export function BuyerOrders() {
   const navigate = useNavigate();
-  const { orders, fetchOrders, isLoading, marketplaceFilters, setMarketplaceFilters } = useMarketplace();
+  const { orders, fetchOrders, isLoading, error, setOrderFilters } = useMarketplace();
   const { user } = useAuth();
-  
-  const [filteredOrders, setFilteredOrders] = useState<MarketplaceOrder[]>([]);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedOrder, setSelectedOrder] = useState<MarketplaceOrder | null>(null);
-  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [ratingDialogOpen, setRatingDialogOpen] = useState(false);
   const [traceabilityDialogOpen, setTraceabilityDialogOpen] = useState(false);
   const [selectedBatchId, setSelectedBatchId] = useState<string | undefined>(undefined);
@@ -48,23 +45,30 @@ export function BuyerOrders() {
   const [sortField, setSortField] = useState<SortField>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
 
-  // Fetch buyer's orders on mount
-  useEffect(() => {
-    if (user?.id) {
-      fetchOrders({ buyerId: user.id });
-    }
-  }, [fetchOrders, user?.id]);
+  // Server-side filters: the caller's orders (backend scopes to the buyer) + status.
+  // Search and sorting are applied client-side.
+  const userId = user?.id;
+  const orderFilters = useMemo<MarketplaceOrderFilters | null>(
+    () =>
+      userId
+        ? {
+            buyerId: userId,
+            status: statusFilter !== "all" ? (statusFilter as MarketplaceOrderFilters["status"]) : undefined,
+          }
+        : null,
+    [userId, statusFilter],
+  );
 
-  // Update filters when status filter changes
+  const loadOrders = useCallback(() => {
+    if (orderFilters) void fetchOrders(orderFilters);
+  }, [fetchOrders, orderFilters]);
+
+  // Single fetch effect. fetchOrders' identity depends on the context's
+  // orderFilters, so it is intentionally not a dependency here.
   useEffect(() => {
-    const filters: any = {
-      buyerId: user?.id,
-      status: statusFilter !== "all" ? statusFilter : undefined,
-      searchQuery: searchTerm || undefined,
-    };
-    setMarketplaceFilters(filters);
-    fetchOrders(filters);
-  }, [statusFilter, user?.id, setMarketplaceFilters, fetchOrders]);
+    if (!orderFilters) return;
+    setOrderFilters(orderFilters);
+  }, [orderFilters, setOrderFilters]);
 
   // Handle column sorting
   const handleSort = (field: SortField) => {
@@ -86,7 +90,7 @@ export function BuyerOrders() {
   };
 
   // Apply client-side search filter and sorting
-  useEffect(() => {
+  const filteredOrders = useMemo(() => {
     let filtered = [...orders];
 
     // Apply search filter
@@ -102,8 +106,8 @@ export function BuyerOrders() {
     // Apply sorting
     if (sortField && sortDirection) {
       filtered.sort((a, b) => {
-        let aValue: any;
-        let bValue: any;
+        let aValue: number | string;
+        let bValue: number | string;
 
         switch (sortField) {
           case "amount":
@@ -137,26 +141,8 @@ export function BuyerOrders() {
       });
     }
 
-    setFilteredOrders(filtered);
+    return filtered;
   }, [orders, searchTerm, sortField, sortDirection]);
-
-  // Calculate order funnel data
-  const orderFunnel = [
-    { name: "Placed", count: 50, color: "#3B82F6" },
-    { name: "Accepted", count: 45, color: "#22C55E" },
-    { name: "Delivered", count: 40, color: "#F59E0B" },
-    { name: "Completed", count: 38, color: "#8B5CF6" },
-  ];
-
-  // Calculate orders by month
-  const ordersByMonth = [
-    { name: "Jan", value: 8 },
-    { name: "Feb", value: 12 },
-    { name: "Mar", value: 10 },
-    { name: "Apr", value: 15 },
-    { name: "May", value: 18 },
-    { name: "Jun", value: 14 },
-  ];
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -268,6 +254,10 @@ export function BuyerOrders() {
           <CardDescription>{filteredOrders.length} order(s) found</CardDescription>
         </CardHeader>
         <CardContent>
+          <ErrorState message={error} onRetry={loadOrders} className="mb-4" />
+          {isLoading && orders.length === 0 && (
+            <p className="mb-4 text-sm text-muted-foreground">Loading orders...</p>
+          )}
           <div className="rounded-md border">
             <Table>
               <TableHeader>
@@ -384,17 +374,6 @@ export function BuyerOrders() {
       </Card>
 
 
-      {/* Payment Dialog */}
-      {selectedOrder && (
-        <PaymentDialog
-          open={paymentDialogOpen}
-          onOpenChange={setPaymentDialogOpen}
-          orderId={selectedOrder.id}
-          amount={selectedOrder.totalAmount}
-          farmerName={selectedOrder.farmerName}
-        />
-      )}
-
       {/* Rating Dialog */}
       {selectedOrder && (
         <Dialog open={ratingDialogOpen} onOpenChange={setRatingDialogOpen}>
@@ -408,9 +387,7 @@ export function BuyerOrders() {
               onRatingSubmitted={() => {
                 setRatingDialogOpen(false);
                 // Refresh orders to get updated canRate status
-                if (user?.id) {
-                  fetchOrders({ buyerId: user.id });
-                }
+                loadOrders();
               }}
             />
           </DialogContent>
