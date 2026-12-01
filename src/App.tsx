@@ -83,8 +83,6 @@ import {
   RateFarmerPage,
   Ratings,
   ReceiveFromWard,
-  Reports,
-  Settings,
   SourcingRequests,
   StaffDashboard,
   StaffReports,
@@ -213,7 +211,7 @@ export function App() {
             <Route path="/dashboard/county-officer/farmers/:id" element={<Farmers />} />
             <Route path="/dashboard/county-officer/quality-standards" element={<QualityStandards />} />
             <Route path="/dashboard/county-officer/location-summary" element={<LocationSalesSummary />} />
-            <Route path="/dashboard/county-officer/reports" element={<Reports />} />
+            <Route path="/dashboard/county-officer/reports" element={<Navigate to="/dashboard/county-officer" replace />} />
             <Route path="/dashboard/county-officer/centers" element={<Centers />} />
             <Route path="/dashboard/county-officer/advisory" element={<Advisory />} />
             {/* Lead Farmer: commodity approval queue */}
@@ -222,10 +220,11 @@ export function App() {
             {/* Staff Routes */}
             <Route path="/dashboard/staff/users" element={<Users />} />
             <Route path="/dashboard/staff/farmer-groups" element={<FarmerGroups />} />
+            <Route path="/dashboard/staff/farmer-groups/:id" element={<FarmerGroups />} />
             <Route path="/dashboard/staff/aggregation-centers" element={<AggregationCenters />} />
             <Route path="/dashboard/staff/locations" element={<Locations />} />
             <Route path="/dashboard/staff/analytics" element={<Analytics />} />
-            <Route path="/dashboard/staff/settings" element={<Settings />} />
+            <Route path="/dashboard/staff/settings" element={<Navigate to="/dashboard/staff" replace />} />
             <Route path="/dashboard/staff/commodity-settings" element={<CommoditySettings />} />
             <Route path="/dashboard/staff/activity-logs" element={<ActivityLogs />} />
             <Route path="/dashboard/staff/reports" element={<StaffReports />} />

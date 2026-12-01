@@ -1,468 +1,474 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Farmer groups: list, create/edit with Locations pickers (county → sub-county
+ * → ward from the Locations list, no free text), and a group page to add or
+ * remove members and choose the lead farmer.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { IconPlus } from "@tabler/icons-react";
+import { useT } from "@/i18n";
+import { showSuccess } from "@/lib/toast";
+import { announce } from "@/lib/announce";
+import { isNotSupported, personName, staffApi, type AdminUser, type FarmerGroup } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
+import { DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatusChip } from "@/components/ui/status-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  IconSearch,
-  IconUsers,
-  IconPlus,
-  IconEdit,
-  IconTrash,
-  IconMapPin,
-} from "@tabler/icons-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  getFarmerGroups,
-  createFarmerGroup,
-  updateFarmerGroup,
-  deleteFarmerGroup,
-  type FarmerGroup,
-  type CreateFarmerGroupData,
-} from "@/services/farmerGroupService";
-import { VALID_SUBCOUNTIES } from "@/constants/locations";
-import { showSuccess, showError } from "@/lib/toast";
+import { Textarea } from "@/components/ui/textarea";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { Fact, Facts, InlineError, OpsCard, OpsDialog, Section, TelLink, displayPhone, useErrorText, useLoad } from "@/components/ops/kit";
+
+const BASE = "/dashboard/staff/farmer-groups";
+type Member = NonNullable<FarmerGroup["members"]>[number];
+const memberId = (m: Member) => m.userId ?? m.user?.id ?? m.id;
+const memberName = (m: Member, fallback: string) => [m.firstName, m.lastName].filter(Boolean).join(" ") || personName(m.user as never, fallback);
+const memberPhone = (m: Member) => m.user?.phone ?? m.phone ?? null;
 
 export function FarmerGroups() {
-  const [groups, setGroups] = useState<FarmerGroup[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [countyFilter, setCountyFilter] = useState<string>("all");
-  const [subCountyFilter, setSubCountyFilter] = useState<string>("all");
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedGroup, setSelectedGroup] = useState<FarmerGroup | null>(null);
-  const [formData, setFormData] = useState<CreateFarmerGroupData>({
-    name: "",
-    description: "",
-    county: "",
-    subCounty: "",
-    ward: "",
-    isActive: true,
-  });
+  const { id } = useParams();
+  return id ? <GroupPage id={id} /> : <GroupList />;
+}
 
-  // Get unique counties and subcounties for filters
-  const counties = Array.from(new Set(groups.map(g => g.county))).sort();
-  const subCounties = Array.from(
-    new Set(
-      groups
-        .filter(g => countyFilter === "all" || g.county === countyFilter)
-        .map(g => g.subCounty)
-    )
-  ).sort();
-
-  // Fetch groups on mount
+function GroupList() {
+  const t = useT();
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
   useEffect(() => {
-    fetchGroups();
-  }, []);
-
-  const fetchGroups = async () => {
-    setIsLoading(true);
-    try {
-      const fetchedGroups = await getFarmerGroups({
-        county: countyFilter !== "all" ? countyFilter : undefined,
-        subCounty: subCountyFilter !== "all" ? subCountyFilter : undefined,
-        search: searchQuery || undefined,
-      });
-      setGroups(fetchedGroups);
-    } catch (error) {
-      console.error("Error fetching farmer groups:", error);
-      showError("Failed to load farmer groups");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchGroups();
-  }, [countyFilter, subCountyFilter]);
-
-  const handleCreateGroup = async () => {
-    try {
-      if (!formData.name || !formData.county || !formData.subCounty) {
-        showError("Please fill in all required fields");
-        return;
-      }
-
-      await createFarmerGroup(formData);
-      showSuccess("Farmer group created successfully");
-      setIsDialogOpen(false);
-      setFormData({
-        name: "",
-        description: "",
-        county: "",
-        subCounty: "",
-        ward: "",
-        isActive: true,
-      });
-      await fetchGroups();
-    } catch (error: any) {
-      showError(error.message || "Failed to create farmer group");
-    }
-  };
-
-  const handleUpdateGroup = async () => {
-    if (!selectedGroup) return;
-
-    try {
-      await updateFarmerGroup(selectedGroup.id, formData);
-      showSuccess("Farmer group updated successfully");
-      setIsEditDialogOpen(false);
-      setSelectedGroup(null);
-      await fetchGroups();
-    } catch (error: any) {
-      showError(error.message || "Failed to update farmer group");
-    }
-  };
-
-  const handleDeleteGroup = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this farmer group?")) {
-      return;
-    }
-
-    try {
-      await deleteFarmerGroup(id);
-      showSuccess("Farmer group deleted successfully");
-      await fetchGroups();
-    } catch (error: any) {
-      showError(error.message || "Failed to delete farmer group");
-    }
-  };
-
-  const openEditDialog = (group: FarmerGroup) => {
-    setSelectedGroup(group);
-    setFormData({
-      name: group.name,
-      description: group.description || "",
-      county: group.county,
-      subCounty: group.subCounty,
-      ward: group.ward || "",
-      isActive: group.isActive,
-    });
-    setIsEditDialogOpen(true);
-  };
-
-  const filteredGroups = groups.filter((group) => {
-    const matchesSearch =
-      group.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      group.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (group.description && group.description.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesSearch;
-  });
+    const h = setTimeout(() => setQ(search.trim()), 300);
+    return () => clearTimeout(h);
+  }, [search]);
+  const list = useLoad(() => staffApi.groups({ search: q || undefined }), [q]);
+  const [createOpen, setCreateOpen] = useState(false);
+  const where = (g: FarmerGroup) => [g.ward, g.subCounty, g.county].filter(Boolean).join(", ");
+  const lead = (g: FarmerGroup) => (g.leadFarmer ? personName(g.leadFarmer, "") : "");
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Farmer Groups</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Create and manage farmer groups by location
-          </p>
-        </div>
-        <Button onClick={() => setIsDialogOpen(true)}>
-          <IconPlus className="mr-2 h-4 w-4" />
-          Create Group
-        </Button>
-      </div>
-
-      {/* Search and Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-1">
-              <IconSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by name, code, or description..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                }}
-                className="pl-10"
-              />
-            </div>
-            <Select value={countyFilter} onValueChange={setCountyFilter}>
-              <SelectTrigger className="w-full sm:w-[200px]">
-                <SelectValue>{countyFilter === "all" ? "All Counties" : countyFilter}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Counties</SelectItem>
-                {counties.map((county) => (
-                  <SelectItem key={county} value={county}>
-                    {county}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={subCountyFilter} onValueChange={setSubCountyFilter}>
-              <SelectTrigger className="w-full sm:w-[200px]">
-                <SelectValue>{subCountyFilter === "all" ? "All Subcounties" : subCountyFilter}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Subcounties</SelectItem>
-                {subCounties.map((subCounty) => (
-                  <SelectItem key={subCounty} value={subCounty}>
-                    {subCounty}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Groups Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>All Farmer Groups ({filteredGroups.length})</CardTitle>
-          <CardDescription>Manage farmer groups and their members</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
-              ))}
-            </div>
-          ) : filteredGroups.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Members</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredGroups.map((group) => (
-                  <TableRow key={group.id}>
-                    <TableCell className="font-medium">{group.name}</TableCell>
-                    <TableCell>
-                      <code className="text-sm bg-muted px-2 py-1 rounded">{group.code}</code>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-sm">
-                        <IconMapPin className="h-3 w-3" />
-                        {group.county}, {group.subCounty}
-                        {group.ward && `, ${group.ward}`}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{group.memberCount || 0}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="outline"
-                        className={group.isActive ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}
-                      >
-                        {group.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEditDialog(group)}
-                          title="Edit Group"
-                        >
-                          <IconEdit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteGroup(group.id)}
-                          title="Delete Group"
-                        >
-                          <IconTrash className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="text-center py-8">
-              <IconUsers className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">No farmer groups found</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Create Group Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create New Farmer Group</DialogTitle>
-            <DialogDescription>Create a new farmer group assigned to a location</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Group Name *</label>
-              <Input
-                placeholder="e.g., Kangundo Farmers Cooperative"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Description</label>
-              <Input
-                placeholder="Optional description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">County *</label>
-              <Input
-                placeholder="e.g., Machakos"
-                value={formData.county}
-                onChange={(e) => setFormData({ ...formData, county: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Subcounty *</label>
-              <Select
-                value={formData.subCounty}
-                onValueChange={(value) => setFormData({ ...formData, subCounty: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue>{formData.subCounty ? formData.subCounty : "Select subcounty"}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {VALID_SUBCOUNTIES.map((subCounty) => (
-                    <SelectItem key={subCounty} value={subCounty}>
-                      {subCounty}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Ward (Optional)</label>
-              <Input
-                placeholder="e.g., Kangundo North"
-                value={formData.ward}
-                onChange={(e) => setFormData({ ...formData, ward: e.target.value })}
-              />
-              <p className="text-sm text-muted-foreground">Ward assignment is optional</p>
-            </div>
-            <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
-                id="isActive"
-                checked={formData.isActive}
-                onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                className="h-4 w-4 rounded border-gray-300"
-              />
-              <label htmlFor="isActive" className="text-sm font-medium">
-                Active
-              </label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreateGroup} disabled={!formData.name || !formData.county || !formData.subCounty}>
-              Create Group
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Group Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Farmer Group</DialogTitle>
-            <DialogDescription>Update farmer group information</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Group Name *</label>
-              <Input
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Description</label>
-              <Input
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">County *</label>
-              <Input
-                value={formData.county}
-                onChange={(e) => setFormData({ ...formData, county: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Subcounty *</label>
-              <Select
-                value={formData.subCounty}
-                onValueChange={(value) => setFormData({ ...formData, subCounty: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue>{formData.subCounty ? formData.subCounty : "Select subcounty"}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {VALID_SUBCOUNTIES.map((subCounty) => (
-                    <SelectItem key={subCounty} value={subCounty}>
-                      {subCounty}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Ward (Optional)</label>
-              <Input
-                value={formData.ward}
-                onChange={(e) => setFormData({ ...formData, ward: e.target.value })}
-              />
-              <p className="text-sm text-muted-foreground">Ward assignment is optional</p>
-            </div>
-            <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
-                id="editIsActive"
-                checked={formData.isActive}
-                onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                className="h-4 w-4 rounded border-gray-300"
-              />
-              <label htmlFor="editIsActive" className="text-sm font-medium">
-                Active
-              </label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleUpdateGroup} disabled={!formData.name || !formData.county || !formData.subCounty}>
-              Update Group
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t("ops.staff.groups.title")}
+        actions={
+          <Button className="w-full md:w-auto" onClick={() => setCreateOpen(true)}>
+            <IconPlus aria-hidden="true" />
+            {t("ops.staff.groups.create")}
+          </Button>
+        }
+      />
+      <Field className="max-w-xl">
+        <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>
+        <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.staff.groups.searchPlaceholder")} />
+      </Field>
+      <DataList<FarmerGroup>
+        label={t("ops.staff.groups.title")}
+        items={list.data ?? []}
+        getKey={(g) => g.id}
+        loading={list.loading}
+        error={list.error || undefined}
+        onRetry={list.reload}
+        empty={<EmptyState title={q ? t("common.states.noResults") : t("ops.staff.groups.empty")} />}
+        renderCard={(g) => (
+          <OpsCard as="article">
+            <h3 className="text-lg font-bold">
+              <Link to={`${BASE}/${g.id}`} className="underline-offset-4 hover:underline">
+                {g.name}
+              </Link>
+            </h3>
+            <p className="text-base text-muted-foreground">{where(g)}</p>
+            <p className="text-base">
+              {t("ops.staff.groups.members", { count: g.memberCount ?? 0 })}
+              {lead(g) ? ` · ${t("ops.staff.groups.leadIs", { name: lead(g) })}` : ""}
+            </p>
+          </OpsCard>
+        )}
+        columns={[
+          {
+            id: "name",
+            header: t("ops.common.name"),
+            cell: (g) => (
+              <Link to={`${BASE}/${g.id}`} className="inline-flex min-h-10 items-center font-semibold text-primary underline-offset-4 hover:underline">
+                {g.name}
+              </Link>
+            ),
+          },
+          { id: "code", header: t("ops.staff.groups.code"), cell: (g) => g.code ?? "", priority: 2 },
+          { id: "where", header: t("ops.staff.groups.where"), cell: where },
+          { id: "members", header: t("ops.staff.groups.memberCount"), cell: (g) => g.memberCount ?? 0, align: "right" },
+          { id: "lead", header: t("ops.staff.groups.lead"), cell: (g) => lead(g) || t("ops.staff.groups.noLead") },
+          {
+            id: "status",
+            header: t("ops.common.status"),
+            cell: (g) => <StatusChip tone={g.isActive === false ? ("neutral" as const) : ("success" as const)} size="sm" label={g.isActive === false ? t("ops.staff.groups.inactive") : t("ops.staff.groups.active")} />,
+            priority: 2,
+          },
+        ]}
+      />
+      {createOpen && <GroupFormDialog onClose={() => setCreateOpen(false)} onSaved={() => { setCreateOpen(false); void list.reload(); }} />}
     </div>
+  );
+}
+
+/** County → sub-county → ward pickers from the Locations list. */
+function useLocationOptions(county: string, subCounty: string) {
+  const counties = useLoad(() => staffApi.counties(), []);
+  const countyId = counties.data?.find((c) => c.name === county)?.id;
+  const subs = useLoad(() => staffApi.subCounties(countyId), [countyId], !!countyId);
+  const subId = subs.data?.find((s) => s.name === subCounty)?.id;
+  const wards = useLoad(() => staffApi.wards(subId), [subId], !!subId);
+  return { counties: counties.data ?? [], subCounties: countyId ? subs.data ?? [] : [], wards: subId ? wards.data ?? [] : [], loading: counties.loading };
+}
+
+function GroupFormDialog({ group, onClose, onSaved }: { group?: FarmerGroup; onClose: () => void; onSaved: () => void }) {
+  const t = useT();
+  const errorText = useErrorText();
+  const [name, setName] = useState(group?.name ?? "");
+  const [county, setCounty] = useState(group?.county ?? "");
+  const [subCounty, setSubCounty] = useState(group?.subCounty ?? "");
+  const [ward, setWard] = useState(group?.ward ?? "");
+  const [description, setDescription] = useState(group?.description ?? "");
+  const [active, setActive] = useState(group?.isActive !== false);
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const loc = useLocationOptions(county, subCounty);
+  const noLocations = !loc.loading && loc.counties.length === 0;
+
+  const submit = async () => {
+    const e: Record<string, string> = {};
+    if (name.trim().length < 3) e.name = t("ops.staff.groups.errors.name");
+    if (!county) e.county = t("ops.staff.groups.errors.county");
+    if (!subCounty) e.subCounty = t("ops.staff.groups.errors.subCounty");
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    setBusy(true);
+    setError(null);
+    const body = { name: name.trim(), county, subCounty, ward: ward || undefined, description: description.trim() || undefined, isActive: active };
+    try {
+      if (group) await staffApi.updateGroup(group.id, body);
+      else await staffApi.createGroup(body);
+      const msg = t("ops.staff.groups.saved", { name: body.name });
+      showSuccess(msg);
+      announce(msg);
+      onSaved();
+    } catch (err) {
+      setError(errorText(err, "ops.staff.groups.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={group ? t("ops.staff.groups.editTitle", { name: group.name }) : t("ops.staff.groups.create")}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
+          </Button>
+          <Button className="w-full sm:w-auto" disabled={busy} onClick={submit}>
+            {busy ? t("common.states.saving") : t("ops.staff.groups.save")}
+          </Button>
+        </>
+      }
+    >
+      <Field data-invalid={!!errors.name || undefined}>
+        <FieldLabel>{t("ops.common.name")}</FieldLabel>
+        <Input value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!errors.name} />
+        {errors.name && <FieldError>{errors.name}</FieldError>}
+      </Field>
+      {noLocations && (
+        <p className="rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-ink">
+          {t("ops.staff.groups.noLocations")}{" "}
+          <Link className="font-semibold underline" to="/dashboard/staff/locations">
+            {t("common.nav.locations")}
+          </Link>
+        </p>
+      )}
+      <Field data-invalid={!!errors.county || undefined}>
+        <FieldLabel>{t("ops.staff.users.county")}</FieldLabel>
+        <OptionSelect
+          value={county || null}
+          placeholder={t("common.form.choose")}
+          onValueChange={(v) => {
+            setCounty(v);
+            setSubCounty("");
+            setWard("");
+          }}
+          options={loc.counties.map((c) => ({ value: c.name, label: c.name }))}
+        />
+        {errors.county && <FieldError>{errors.county}</FieldError>}
+      </Field>
+      <Field data-invalid={!!errors.subCounty || undefined}>
+        <FieldLabel>{t("ops.staff.users.subCounty")}</FieldLabel>
+        <OptionSelect
+          value={subCounty || null}
+          placeholder={t("common.form.choose")}
+          disabled={!county}
+          onValueChange={(v) => {
+            setSubCounty(v);
+            setWard("");
+          }}
+          options={loc.subCounties.map((s) => ({ value: s.name, label: s.name }))}
+        />
+        {errors.subCounty && <FieldError>{errors.subCounty}</FieldError>}
+      </Field>
+      <Field>
+        <FieldLabel>
+          {t("ops.common.ward")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+        </FieldLabel>
+        <OptionSelect
+          value={ward || "none"}
+          disabled={!subCounty}
+          onValueChange={(v) => setWard(v === "none" ? "" : v)}
+          options={[{ value: "none", label: t("ops.staff.groups.anyWard") }, ...loc.wards.map((w) => ({ value: w.name, label: w.name }))]}
+        />
+      </Field>
+      <Field>
+        <FieldLabel>
+          {t("ops.inputs.products.description")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+        </FieldLabel>
+        <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </Field>
+      {group && (
+        <label className="flex min-h-12 items-center gap-3 text-base">
+          <input type="checkbox" className="size-5" checked={active} onChange={(e) => setActive(e.target.checked)} />
+          {t("ops.staff.groups.activeLabel")}
+        </label>
+      )}
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
+  );
+}
+
+function GroupPage({ id }: { id: string }) {
+  const t = useT();
+  const errorText = useErrorText();
+  const group = useLoad(() => staffApi.group(id), [id]);
+  const [editOpen, setEditOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [confirm, setConfirm] = useState<{ type: "remove" | "lead" | "clearLead"; member?: Member } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const back = { to: BASE, label: t("ops.staff.groups.title") };
+
+  if (group.error) {
+    return (
+      <>
+        <PageHeader title={t("ops.staff.groups.detailTitle")} back={back} />
+        <ErrorState error={group.error} onRetry={group.reload} />
+      </>
+    );
+  }
+  const g = group.data;
+  if (!g) return <PageSkeleton />;
+  const members = g.members ?? [];
+  const leadId = g.leadFarmerId ?? g.leadFarmer?.id ?? null;
+
+  const act = async () => {
+    if (!confirm) return;
+    setBusy(true);
+    setError(null);
+    try {
+      let updated: FarmerGroup | undefined;
+      if (confirm.type === "remove" && confirm.member) updated = (await staffApi.removeMember(g.id, memberId(confirm.member))) as FarmerGroup;
+      if (confirm.type === "lead" && confirm.member) updated = (await staffApi.setLead(g.id, memberId(confirm.member))) as FarmerGroup;
+      if (confirm.type === "clearLead") updated = (await staffApi.setLead(g.id, null)) as FarmerGroup;
+      const msg =
+        confirm.type === "remove"
+          ? t("ops.staff.groups.removed", { name: memberName(confirm.member!, "") })
+          : confirm.type === "lead"
+            ? t("ops.staff.groups.leadSet", { name: memberName(confirm.member!, "") })
+            : t("ops.staff.groups.leadCleared");
+      showSuccess(msg);
+      announce(msg);
+      setConfirm(null);
+      if (updated && typeof updated === "object" && "id" in updated) group.setData(() => updated);
+      else await group.reload();
+    } catch (e) {
+      setError(isNotSupported(e) ? t("ops.common.notAvailableYet") : errorText(e, "ops.staff.groups.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={g.name}
+        back={back}
+        description={[g.ward, g.subCounty, g.county].filter(Boolean).join(", ")}
+        actions={
+          <>
+            <Button className="w-full md:w-auto" onClick={() => setAddOpen(true)}>
+              <IconPlus aria-hidden="true" />
+              {t("ops.staff.groups.addMembers")}
+            </Button>
+            <Button variant="outline" className="w-full md:w-auto" onClick={() => setEditOpen(true)}>
+              {t("ops.staff.groups.editDetails")}
+            </Button>
+          </>
+        }
+      />
+      <OpsCard>
+        <Facts className="sm:grid-cols-4">
+          <Fact label={t("ops.staff.groups.code")}>{g.code ?? ""}</Fact>
+          <Fact label={t("ops.staff.groups.memberCount")}>{g.memberCount ?? members.length}</Fact>
+          <Fact label={t("ops.staff.groups.lead")}>{g.leadFarmer ? personName(g.leadFarmer, "") : t("ops.staff.groups.noLead")}</Fact>
+          <Fact label={t("ops.common.status")}>{g.isActive === false ? t("ops.staff.groups.inactive") : t("ops.staff.groups.active")}</Fact>
+        </Facts>
+        {leadId && (
+          <Button variant="outline" className="w-full sm:w-auto sm:self-start" onClick={() => setConfirm({ type: "clearLead" })}>
+            {t("ops.staff.groups.clearLead")}
+          </Button>
+        )}
+      </OpsCard>
+      <InlineError>{error}</InlineError>
+      <Section id="members" title={t("ops.staff.groups.membersTitle")} count={members.length}>
+        {members.length === 0 ? (
+          <EmptyState title={t("ops.staff.groups.noMembers")} description={t("ops.staff.groups.noMembersBody")} offlineAware={false} />
+        ) : (
+          <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
+            {members.map((m) => {
+              const isLead = memberId(m) === leadId;
+              return (
+                <li key={memberId(m)} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                      {memberName(m, t("ops.common.unknownFarmer"))}
+                      {isLead && <StatusChip tone="info" size="sm" label={t("ops.staff.groups.leadBadge")} />}
+                    </span>
+                    <span className="text-sm text-muted-foreground">{[memberPhone(m) && displayPhone(memberPhone(m)!), m.ward ?? m.profile?.ward].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className="flex flex-wrap gap-2">
+                    <TelLink phone={memberPhone(m)} label={t("common.actions.call")} />
+                    {!isLead && (
+                      <Button variant="outline" onClick={() => setConfirm({ type: "lead", member: m })}>
+                        {t("ops.staff.groups.makeLead")}
+                      </Button>
+                    )}
+                    <Button variant="destructive-outline" onClick={() => setConfirm({ type: "remove", member: m })}>
+                      {t("ops.staff.groups.remove")}
+                    </Button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Section>
+      {editOpen && <GroupFormDialog group={g} onClose={() => setEditOpen(false)} onSaved={() => { setEditOpen(false); void group.reload(); }} />}
+      {addOpen && <AddMembersDialog group={g} onClose={() => setAddOpen(false)} onAdded={(updated) => { setAddOpen(false); if (updated) group.setData(() => updated); else void group.reload(); }} />}
+      {confirm && (
+        <OpsDialog
+          open
+          onOpenChange={(o) => !o && setConfirm(null)}
+          title={
+            confirm.type === "remove"
+              ? t("ops.staff.groups.removeTitle", { name: memberName(confirm.member!, "") })
+              : confirm.type === "lead"
+                ? t("ops.staff.groups.leadTitle", { name: memberName(confirm.member!, "") })
+                : t("ops.staff.groups.clearLeadTitle")
+          }
+          footer={
+            <>
+              <Button variant="outline" className="w-full sm:w-auto" onClick={() => setConfirm(null)}>
+                {t("common.actions.cancel")}
+              </Button>
+              <Button variant={confirm.type === "remove" ? "destructive" : "default"} className="w-full sm:w-auto" disabled={busy} onClick={act}>
+                {confirm.type === "remove" ? t("ops.staff.groups.remove") : confirm.type === "lead" ? t("ops.staff.groups.makeLead") : t("ops.staff.groups.clearLead")}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-base">
+            {confirm.type === "remove" ? t("ops.staff.groups.removeBody") : confirm.type === "lead" ? t("ops.staff.groups.leadBody", { group: g.name }) : t("ops.staff.groups.clearLeadBody")}
+          </p>
+          <InlineError>{error}</InlineError>
+        </OpsDialog>
+      )}
+    </div>
+  );
+}
+
+function AddMembersDialog({ group, onClose, onAdded }: { group: FarmerGroup; onClose: () => void; onAdded: (g: FarmerGroup | null) => void }) {
+  const t = useT();
+  const errorText = useErrorText();
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const h = setTimeout(() => setQ(search.trim()), 300);
+    return () => clearTimeout(h);
+  }, [search]);
+  const farmers = useLoad(() => staffApi.users({ role: "FARMER", search: q || undefined }), [q]);
+  const memberIds = useMemo(() => new Set((group.members ?? []).map(memberId)), [group.members]);
+  const [picked, setPicked] = useState<AdminUser[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toggle = (u: AdminUser) => setPicked((p) => (p.some((x) => x.id === u.id) ? p.filter((x) => x.id !== u.id) : [...p, u]));
+
+  const save = async () => {
+    if (picked.length === 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = (await staffApi.addMembers(group.id, picked.map((u) => u.id))) as FarmerGroup;
+      showSuccess(t("ops.staff.groups.added", { count: picked.length }));
+      onAdded(updated && typeof updated === "object" && "id" in updated ? updated : null);
+    } catch (e) {
+      setError(isNotSupported(e) ? t("ops.common.notAvailableYet") : errorText(e, "ops.staff.groups.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const rows = (farmers.data ?? []).filter((u) => !memberIds.has(u.id));
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("ops.staff.groups.addTo", { name: group.name })}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
+          </Button>
+          <Button className="w-full sm:w-auto" disabled={busy || picked.length === 0} onClick={save}>
+            {t("ops.staff.groups.addN", { count: picked.length })}
+          </Button>
+        </>
+      }
+    >
+      <Field>
+        <FieldLabel>{t("ops.staff.groups.findFarmers")}</FieldLabel>
+        <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.aggregation.farmers.searchPlaceholder")} />
+        <FieldDescription>{t("ops.staff.groups.moveNote")}</FieldDescription>
+      </Field>
+      {farmers.error ? <ErrorState error={farmers.error} onRetry={farmers.reload} /> : null}
+      <ul className="flex flex-col gap-1" aria-label={t("ops.aggregation.farmers.results")}>
+        {rows.slice(0, 40).map((u) => {
+          const on = picked.some((x) => x.id === u.id);
+          return (
+            <li key={u.id}>
+              <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 hover:bg-accent">
+                <input type="checkbox" className="size-5" checked={on} onChange={() => toggle(u)} />
+                <span className="flex flex-col">
+                  <span className="text-base font-semibold">{personName(u, displayPhone(u.phone))}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {[displayPhone(u.phone), u.profile?.ward, u.profile?.farmerGroup?.name ?? (u.profile?.farmerGroupId ? t("ops.staff.groups.inAnotherGroup") : null)].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+              </label>
+            </li>
+          );
+        })}
+        {!farmers.loading && rows.length === 0 && <li className="px-3 py-2 text-base text-muted-foreground">{t("common.states.noResults")}</li>}
+      </ul>
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
   );
 }

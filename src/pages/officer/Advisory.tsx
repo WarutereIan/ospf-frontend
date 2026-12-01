@@ -1,308 +1,246 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Send farming advice: pick who gets it from your own area (no free text),
+ * see live how many farmers it will reach (SMS / app), sending is blocked
+ * when it would reach nobody. Below: advice already sent.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useFormat, useT } from "@/i18n";
+import { showSuccess } from "@/lib/toast";
+import { announce } from "@/lib/announce";
+import { num, officerApi, type Advisory as AdvisoryRow, type AdvisoryReach } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
+import { DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  IconSend,
-  IconUsers,
-  IconMessage,
-  IconCheck,
-  IconAlertCircle,
-} from "@tabler/icons-react";
-import { useAnalytics } from "@/contexts/AnalyticsContext";
-import type { Advisory } from "@/types/analytics";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { InlineError, OpsCard, Section, useErrorText, useLoad } from "@/components/ops/kit";
+
+type Audience = "all" | "sub_county" | "ward" | "farmer_group" | "individual";
+const TYPES = ["GENERAL", "HARVESTING", "STORAGE", "QUALITY", "PRICING", "MARKETING"] as const;
+const SMS_LIMIT = 160;
 
 export function Advisory() {
-  const { advisories, fetchAdvisories, createAdvisory, isLoading } = useAnalytics();
-  
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    title: "",
-    message: "",
-    targetAudience: "all" as "all" | "sub_county" | "farmer_group" | "individual",
-    targetValue: "",
-  });
+  const t = useT();
+  const f = useFormat();
+  const errorText = useErrorText();
+  const [params] = useSearchParams();
+  const farmerId = params.get("farmer");
+  const farmerName = params.get("name");
 
-  // Fetch advisories on mount
+  const area = useLoad(async () => {
+    const [myArea, farmers] = await Promise.all([officerApi.myArea(), officerApi.farmers().catch(() => [])]);
+    const subCounties = new Set<string>(myArea?.subCounties.map((s) => s.name) ?? []);
+    const wards = new Set<string>(myArea?.wards.map((w) => w.name) ?? []);
+    // Places where the area's farmers actually live (covers areas without a location list).
+    for (const fa of farmers) {
+      if (fa.subCounty) subCounties.add(fa.subCounty);
+      if (fa.ward) wards.add(fa.ward);
+    }
+    return { myArea, subCounties: [...subCounties].sort(), wards: [...wards].sort(), groups: myArea?.farmerGroups ?? [] };
+  }, []);
+
+  const [audience, setAudience] = useState<Audience>(farmerId ? "individual" : "all");
+  const [target, setTarget] = useState<string>("");
+  const [type, setType] = useState<string>("GENERAL");
+  const [title, setTitle] = useState("");
+  const [message, setMessage] = useState("");
+  const [reach, setReach] = useState<AdvisoryReach | null | undefined>(undefined);
+  const [reachLoading, setReachLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{ title?: string; message?: string }>({});
+
+  const targetValue = audience === "individual" ? farmerId ?? "" : audience === "all" ? "" : target;
+  const needsTarget = audience !== "all";
+  const targetReady = !needsTarget || !!targetValue;
+
   useEffect(() => {
-    fetchAdvisories();
-  }, [fetchAdvisories]);
+    if (!targetReady) {
+      setReach(undefined);
+      return;
+    }
+    let cancelled = false;
+    setReachLoading(true);
+    const h = setTimeout(async () => {
+      try {
+        const r = await officerApi.preview({ targetAudience: audience, targetValue: targetValue || undefined });
+        if (!cancelled) setReach(r);
+      } catch {
+        if (!cancelled) setReach({ total: 0, sms: 0, app: 0 });
+      } finally {
+        if (!cancelled) setReachLoading(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(h);
+    };
+  }, [audience, targetValue, targetReady]);
 
-  const handleSendAdvisory = async () => {
+  const sent = useLoad(() => officerApi.advisories(20), []);
+  const blocked = !targetReady || reachLoading || (reach !== null && reach !== undefined && reach.total === 0);
+
+  const send = async () => {
+    const e: typeof errors = {};
+    if (title.trim().length < 3) e.title = t("ops.officer.advisory.titleRequired");
+    if (message.trim().length < 10) e.message = t("ops.officer.advisory.messageRequired");
+    setErrors(e);
+    if (Object.keys(e).length || blocked) return;
+    setBusy(true);
+    setError(null);
     try {
-      await createAdvisory({
-        type: "information",
-        title: formData.title,
-        content: formData.message,
-        targetAudience: formData.targetAudience,
-        targetValue: formData.targetAudience !== "all" ? (formData.targetValue || undefined) : undefined,
-        isActive: true,
-      });
-      setIsDialogOpen(false);
-      setFormData({ title: "", message: "", targetAudience: "all", targetValue: "" });
-      await fetchAdvisories();
-    } catch (error) {
-      console.error("Failed to create advisory:", error);
-      alert("Failed to send advisory. Please try again.");
+      const r = await officerApi.send({ title: title.trim(), content: message.trim(), type, targetAudience: audience, targetValue: targetValue || undefined });
+      const delivered = typeof r.delivered === "object" && r.delivered ? r.delivered.total : num(r.deliveryCount ?? r.delivered);
+      const msg = t("ops.officer.advisory.sent", { count: delivered });
+      showSuccess(msg);
+      announce(msg);
+      setTitle("");
+      setMessage("");
+      void sent.reload();
+    } catch (err) {
+      setError(errorText(err, "ops.officer.advisory.sendFailed"));
+    } finally {
+      setBusy(false);
     }
   };
 
+  const assignment = area.data?.myArea?.assignment;
+  const areaName = assignment ? [assignment.ward, assignment.subCounty, assignment.county].filter(Boolean).join(", ") : "";
+  const audienceOptions = useMemo(() => {
+    const o: { value: Audience; label: string }[] = [
+      { value: "all", label: areaName ? t("ops.officer.advisory.everyoneIn", { area: areaName }) : t("ops.officer.advisory.everyone") },
+    ];
+    if ((area.data?.subCounties.length ?? 0) > 0) o.push({ value: "sub_county", label: t("ops.officer.advisory.oneSubCounty") });
+    if ((area.data?.wards.length ?? 0) > 0) o.push({ value: "ward", label: t("ops.officer.advisory.oneWard") });
+    if ((area.data?.groups.length ?? 0) > 0) o.push({ value: "farmer_group", label: t("ops.officer.advisory.oneGroup") });
+    if (farmerId) o.push({ value: "individual", label: t("ops.officer.advisory.oneFarmer", { name: farmerName ?? "" }) });
+    return o;
+  }, [area.data, areaName, farmerId, farmerName, t]);
+
+  const targetOptions =
+    audience === "sub_county"
+      ? (area.data?.subCounties ?? []).map((s) => ({ value: s, label: s }))
+      : audience === "ward"
+        ? (area.data?.wards ?? []).map((w) => ({ value: w, label: w }))
+        : audience === "farmer_group"
+          ? (area.data?.groups ?? []).map((g) => ({ value: g.id, label: g.memberCount != null ? `${g.name} (${g.memberCount})` : g.name }))
+          : [];
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Advisory Management</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Send advisories and track their impact on farmers
-          </p>
-        </div>
-        <Button onClick={() => setIsDialogOpen(true)}>
-          <IconSend className="mr-2 h-4 w-4" />
-          Send Advisory
-        </Button>
-      </div>
-
-      {/* Advisory Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Sent</p>
-                <p className="text-2xl font-bold">{advisories.length}</p>
-              </div>
-              <IconMessage className="h-8 w-8 text-primary" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Notifications Sent</p>
-                <p className="text-2xl font-bold">
-                  {advisories.reduce((sum, a) => sum + (a.deliveryCount ?? 0), 0)}
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">SMS + web-push accepted (matches sum below)</p>
-              </div>
-              <IconCheck className="h-8 w-8 text-success" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Reach</p>
-                <p className="text-2xl font-bold">
-                  {advisories.reduce((sum, a) => sum + (a.deliveryCount ?? 0), 0)}
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">Total farmer notifications</p>
-              </div>
-              <IconUsers className="h-8 w-8 text-info" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Read Rate</p>
-                <p className="text-2xl font-bold">
-                  {advisories.length > 0
-                    ? (() => {
-                        const totalDelivered = advisories.reduce((sum, a) => sum + (a.deliveryCount ?? 0), 0);
-                        const totalRead = advisories.reduce((sum, a) => sum + (a.readCount ?? 0), 0);
-                        return totalDelivered > 0 ? Math.round((totalRead / totalDelivered) * 100) : 0;
-                      })()
-                    : 0}
-                  %
-                </p>
-              </div>
-              <IconAlertCircle className="h-8 w-8 text-primary" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Advisories List */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Sent Advisories</CardTitle>
-          <CardDescription>View and track advisory messages sent to farmers</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-32 bg-muted animate-pulse rounded-lg" />
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {advisories.map((advisory) => (
-                <div key={advisory.id} className="border rounded-lg p-4 space-y-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h3 className="font-semibold">{advisory.title}</h3>
-                        <Badge
-                          variant="outline"
-                          className={
-                            advisory.status === "delivered"
-                              ? "bg-green-100 text-green-800"
-                              : advisory.status === "sent"
-                              ? "bg-yellow-100 text-yellow-800"
-                              : "bg-gray-100 text-gray-800"
-                          }
-                        >
-                          {advisory.status}
-                        </Badge>
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-2">{advisory.message}</p>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <span>
-                          Target:{" "}
-                          {typeof advisory.targetAudience === "string"
-                            ? advisory.targetAudience === "all"
-                              ? "All Farmers"
-                              : advisory.targetAudience === "sub_county"
-                              ? `Sub-County: ${advisory.targetValue || ""}`
-                              : advisory.targetAudience === "farmer_group"
-                              ? `Group: ${advisory.targetValue || ""}`
-                              : `Individual: ${advisory.targetValue || ""}`
-                            : Array.isArray(advisory.targetAudience)
-                            ? advisory.targetAudience.includes("farmer") && advisory.targetAudience.length === 1
-                              ? "All Farmers"
-                              : advisory.targetAudience.join(", ")
-                            : "All Users"}
-                        </span>
-                        <span>Sent: {advisory.sentDate}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-6 pt-2 border-t">
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">Sent: </span>
-                      <span className="font-medium">{advisory.deliveryCount}</span>
-                    </div>
-                    {advisory.smsDeliveredCount != null && advisory.smsDeliveredCount > 0 && (
-                      <div className="text-sm">
-                        <span className="text-muted-foreground">SMS delivered (DLR): </span>
-                        <span className="font-medium">{advisory.smsDeliveredCount}</span>
-                      </div>
-                    )}
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">Read: </span>
-                      <span className="font-medium">{advisory.readCount}</span>
-                    </div>
-                    {advisory.impact && (
-                      <div className="text-sm">
-                        <span className="text-muted-foreground">Impact: </span>
-                        <span className="font-medium text-success">
-                          +{advisory.impact.ordersIncrease}% orders
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("ops.officer.advisory.title")} description={t("ops.officer.advisory.description")} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <OpsCard>
+          <h2 className="text-xl font-bold">{t("ops.officer.advisory.compose")}</h2>
+          {area.error ? <ErrorState error={area.error} onRetry={area.reload} /> : null}
+          {area.data && !area.data.myArea && <p className="text-sm text-muted-foreground">{t("ops.officer.advisory.noAreaList")}</p>}
+          <Field>
+            <FieldLabel>{t("ops.officer.advisory.who")}</FieldLabel>
+            <OptionSelect
+              value={audience}
+              onValueChange={(v) => {
+                setAudience(v);
+                setTarget("");
+              }}
+              options={audienceOptions}
+            />
+          </Field>
+          {needsTarget && audience !== "individual" && (
+            <Field>
+              <FieldLabel>
+                {audience === "sub_county" ? t("ops.officer.advisory.subCounty") : audience === "ward" ? t("ops.officer.advisory.ward") : t("ops.officer.advisory.group")}
+              </FieldLabel>
+              <OptionSelect value={target || null} onValueChange={setTarget} options={targetOptions} placeholder={t("common.form.choose")} />
+            </Field>
           )}
-        </CardContent>
-      </Card>
-
-      {/* Send Advisory Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Send Advisory Message</DialogTitle>
-            <DialogDescription>
-              Create and send an advisory message to farmers
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Title</label>
-              <Input
-                placeholder="Advisory title"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Message</label>
-              <Textarea
-                placeholder="Enter advisory message..."
-                rows={6}
-                value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Target Audience</label>
-              <Select
-                value={formData.targetAudience}
-                onValueChange={(value: any) =>
-                  setFormData({ ...formData, targetAudience: value, targetValue: "" })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Farmers</SelectItem>
-                  <SelectItem value="sub_county">Sub-County</SelectItem>
-                  <SelectItem value="farmer_group">Farmer Group</SelectItem>
-                  <SelectItem value="individual">Individual Farmer</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {formData.targetAudience !== "all" && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  {formData.targetAudience === "sub_county"
-                    ? "Sub-County"
-                    : formData.targetAudience === "farmer_group"
-                    ? "Farmer Group"
-                    : "Farmer ID"}
-                </label>
-                <Input
-                  placeholder={
-                    formData.targetAudience === "sub_county"
-                      ? "Select sub-county"
-                      : formData.targetAudience === "farmer_group"
-                      ? "Enter group name"
-                      : "Enter farmer ID"
-                  }
-                  value={formData.targetValue}
-                  onChange={(e) => setFormData({ ...formData, targetValue: e.target.value })}
-                />
-              </div>
-            )}
+          <div aria-live="polite" className="rounded-lg border border-border p-3">
+            {!targetReady ? (
+              <p className="text-base text-muted-foreground">{t("ops.officer.advisory.chooseFirst")}</p>
+            ) : reachLoading ? (
+              <p className="text-base text-muted-foreground">{t("ops.officer.advisory.counting")}</p>
+            ) : reach === null ? (
+              <p className="text-base text-muted-foreground">{t("ops.officer.advisory.noPreview")}</p>
+            ) : reach && reach.total === 0 ? (
+              <p className="text-base font-semibold text-destructive-ink">{t("ops.officer.advisory.reachNone")}</p>
+            ) : reach ? (
+              <p className="text-lg font-bold">{t("ops.officer.advisory.reach", { total: reach.total, sms: reach.sms, app: reach.app })}</p>
+            ) : null}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSendAdvisory} disabled={!formData.title || !formData.message}>
-              <IconSend className="mr-2 h-4 w-4" />
-              Send Advisory
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          <Field>
+            <FieldLabel>{t("ops.officer.advisory.type")}</FieldLabel>
+            <OptionSelect value={type} onValueChange={setType} options={TYPES.map((ty) => ({ value: ty, label: t(`ops.officer.advisory.types.${ty}`) }))} />
+          </Field>
+          <Field data-invalid={!!errors.title || undefined}>
+            <FieldLabel>{t("ops.officer.advisory.titleLabel")}</FieldLabel>
+            <Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!errors.title} />
+            {errors.title && <FieldError>{errors.title}</FieldError>}
+          </Field>
+          <Field data-invalid={!!errors.message || undefined}>
+            <FieldLabel>{t("ops.officer.advisory.message")}</FieldLabel>
+            <Textarea rows={5} value={message} onChange={(e) => setMessage(e.target.value)} aria-invalid={!!errors.message} />
+            <FieldDescription>
+              {t("ops.officer.advisory.languageNote")}{" "}
+              {message.length > SMS_LIMIT
+                ? t("ops.officer.advisory.smsLong", { count: message.length, sms: Math.ceil(message.length / 153) })
+                : t("ops.officer.advisory.smsCount", { count: message.length, limit: SMS_LIMIT })}
+            </FieldDescription>
+            {errors.message && <FieldError>{errors.message}</FieldError>}
+          </Field>
+          <InlineError>{error}</InlineError>
+          <Button size="lg" className="w-full md:w-auto md:self-start" disabled={busy || blocked} onClick={send}>
+            {busy ? t("common.states.sending") : reach && reach.total > 0 ? t("ops.officer.advisory.sendTo", { count: reach.total }) : t("ops.officer.advisory.send")}
+          </Button>
+        </OpsCard>
+
+        <Section id="sent" title={t("ops.officer.advisory.sentTitle")}>
+          <DataList<AdvisoryRow>
+            label={t("ops.officer.advisory.sentTitle")}
+            items={sent.data ?? []}
+            getKey={(a) => a.id}
+            loading={sent.loading}
+            error={sent.error || undefined}
+            onRetry={sent.reload}
+            empty={<EmptyState title={t("ops.officer.advisory.noneSent")} />}
+            renderCard={(a) => <SentCard a={a} />}
+            columns={[
+              { id: "title", header: t("ops.officer.advisory.titleLabel"), cell: (a) => <span className="font-semibold">{a.title}</span> },
+              { id: "to", header: t("ops.officer.advisory.to"), cell: (a) => <AudienceText a={a} /> },
+              { id: "n", header: t("ops.officer.advisory.reached"), cell: (a) => (a.deliveryCount != null ? f.number(a.deliveryCount) : "") },
+              { id: "date", header: t("ops.common.when"), cell: (a) => f.date(a.sentDate ?? a.createdAt) },
+            ]}
+          />
+        </Section>
+      </div>
     </div>
+  );
+}
+
+function AudienceText({ a }: { a: AdvisoryRow }) {
+  const t = useT();
+  const aud = Array.isArray(a.targetAudience) ? a.targetAudience[0] : a.targetAudience;
+  const key = String(aud ?? "all");
+  if (key === "individual") return <>{t("ops.officer.advisory.toOneFarmer")}</>;
+  if (key === "farmer_group") return <>{t("ops.officer.advisory.toGroup")}</>;
+  if (!a.targetValue || key === "all") return <>{t("ops.officer.advisory.toEveryone")}</>;
+  return <>{a.targetValue}</>;
+}
+
+function SentCard({ a }: { a: AdvisoryRow }) {
+  const t = useT();
+  const f = useFormat();
+  return (
+    <OpsCard as="article">
+      <h3 className="text-lg font-bold">{a.title}</h3>
+      <p className="line-clamp-3 text-base">{a.content ?? a.message}</p>
+      <p className="text-sm text-muted-foreground">
+        <AudienceText a={a} /> · {f.date(a.sentDate ?? a.createdAt)}
+        {a.deliveryCount != null ? ` · ${t("ops.officer.advisory.reachedCount", { count: a.deliveryCount })}` : ""}
+      </p>
+    </OpsCard>
   );
 }

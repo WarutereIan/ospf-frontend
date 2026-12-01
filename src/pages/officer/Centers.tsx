@@ -146,16 +146,6 @@ export function Centers() {
             Real-time monitoring of all aggregation centers, stock levels, and alerts
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2">
-          <Button variant="outline" size="sm" className="w-full sm:w-auto">
-            <IconDownload className="mr-2 h-4 w-4" />
-            Export
-          </Button>
-          <Button size="sm" className="w-full sm:w-auto">
-            <IconMapPin className="mr-2 h-4 w-4" />
-            Add Center
-          </Button>
-        </div>
       </div>
 
       {/* Summary Stats */}

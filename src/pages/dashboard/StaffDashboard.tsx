@@ -3,31 +3,21 @@ import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
-  IconSettings,
   IconFileText,
   IconDatabase,
   IconCheck,
   IconShoppingCart,
   IconCurrency,
 } from "@tabler/icons-react";
-import { ProgressBar } from "@/components/visualizations/ProgressBar";
 import { LineChart } from "@/components/visualizations/charts/LineChart";
 import { StackedBarChart } from "@/components/visualizations/charts/StackedBarChart";
 import { SankeyChart } from "@/components/visualizations/charts/SankeyChart";
-import { GeographicMap } from "@/components/visualizations/GeographicMap";
 import { useStaff } from "@/contexts/StaffContext";
 import { useAnalytics } from "@/contexts/AnalyticsContext";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useAggregation } from "@/contexts/AggregationContext";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import type { TrendData } from "@/types/analytics";
-
-interface ProgramIndicator {
-  name: string;
-  current: number;
-  target: number;
-  unit?: string;
-}
 
 interface BeneficiaryGrowth {
   month: string;
@@ -209,32 +199,6 @@ export function StaffDashboard() {
       dataQuality: qualityScore,
     };
   }, [orders, activityLogs, profiles, inventory, transactions]);
-
-  // Calculate program indicators from context data
-  const programIndicators = useMemo<ProgramIndicator[]>(() => {
-    const farmers = profiles.filter(p => p.role === "farmer" || p.role === "lead_farmer").length;
-    const totalVolume = inventory.reduce((sum, item) => sum + item.quantity, 0); // Keep in kgs
-    const gradeAItems = inventory.filter(item => (item.grade || item.qualityGrade) === "A").length;
-    const qualityPercentage = inventory.length > 0 ? Math.round((gradeAItems / inventory.length) * 100) : 0;
-    
-    // Calculate revenue from completed orders
-    const completedOrders = orders.filter(order => {
-      const completedStatuses = ["completed", "delivered", "collected"];
-      return completedStatuses.includes(order.status.toLowerCase());
-    });
-    const totalRevenue = completedOrders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
-    // Revenue target: 5,000,000 KES (5M)
-    const revenueTarget = 5000000;
-    // Volume target: 100,000 kg (100 tonnes)
-    const volumeTarget = 100000;
-
-    return [
-      { name: "Beneficiaries", current: farmers, target: 2000, unit: "farmers" },
-      { name: "Volume", current: Math.round(totalVolume), target: volumeTarget, unit: "kg" },
-      { name: "Quality (Gr A)", current: qualityPercentage, target: 80, unit: "%" },
-      { name: "Revenue", current: Math.round(totalRevenue), target: revenueTarget, unit: "KES" },
-    ];
-  }, [profiles, inventory, orders]);
 
   // Transform trends data for beneficiary growth chart
   const beneficiaryGrowth = useMemo<BeneficiaryGrowth[]>(() => {
@@ -534,7 +498,7 @@ export function StaffDashboard() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold">Project Staff Dashboard (M&E)</h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Monitor performance against targets, track orders and revenue, ensure data quality and accountability
+            Orders, revenue and farmer registrations across the platform
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -547,12 +511,6 @@ export function StaffDashboard() {
           <Link to="/dashboard/staff/commodity-settings">
             <Button size="sm" variant="outline">
               Commodity settings
-            </Button>
-          </Link>
-          <Link to="/dashboard/staff/settings">
-            <Button size="sm">
-              <IconSettings className="mr-2 h-4 w-4" />
-              Settings
             </Button>
           </Link>
         </div>
@@ -614,73 +572,8 @@ export function StaffDashboard() {
         </div>
       </div>
 
-      {/* Program Indicators */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Performance Tracking Against Targets</CardTitle>
-              <CardDescription>Monitor progress towards program targets and indicators</CardDescription>
-            </div>
-            <Link to="/dashboard/staff/reports">
-              <Button variant="outline" size="sm">
-                <IconFileText className="mr-2 h-4 w-4" />
-                View Full Report
-              </Button>
-            </Link>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-16 bg-muted animate-pulse rounded" />
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {programIndicators.map((indicator, index) => {
-                const percentage = (indicator.current / indicator.target) * 100;
-                return (
-                  <div key={index} className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="font-medium">{indicator.name}</span>
-                      <span className="text-muted-foreground">
-                        {indicator.current.toLocaleString()}
-                        {indicator.unit ? ` ${indicator.unit}` : ""} of{" "}
-                        {indicator.target.toLocaleString()}
-                        {indicator.unit ? ` ${indicator.unit}` : ""} target
-                      </span>
-                    </div>
-                    <ProgressBar
-                      value={percentage}
-                      maxValue={100}
-                      color={percentage >= 100 ? "success" : percentage >= 75 ? "warning" : "default"}
-                      size="lg"
-                      showValue={false}
-                    />
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {percentage >= 100 ? (
-                          <span className="text-success font-medium">Target Achieved ✓</span>
-                        ) : percentage >= 75 ? (
-                          <span className="text-warning font-medium">On Track</span>
-                        ) : (
-                          <span className="text-destructive font-medium">Below Target</span>
-                        )}
-                      </span>
-                      <span className="text-muted-foreground">{percentage.toFixed(0)}% of target</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
       {/* Beneficiary Growth & Geographic Reach */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <LineChart
           data={beneficiaryGrowth.map((b) => ({ name: b.month, farmers: b.farmers }))}
           lines={[
@@ -695,13 +588,6 @@ export function StaffDashboard() {
           height={300}
         />
 
-        <GeographicMap
-          title="Geographic Reach"
-          description="Visual map of aggregation centers in Machakos County"
-          height={300}
-          activeCoverage={65}
-          targetCoverage={35}
-        />
       </div>
 
       {/* Indicator Trendlines */}

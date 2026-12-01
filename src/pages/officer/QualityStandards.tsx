@@ -555,11 +555,7 @@ export function QualityStandards() {
             <CardTitle className="text-sm font-medium">Overall Compliance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{overallCompliance.toFixed(1)}%</div>
-            <p className="text-sm text-muted-foreground mt-1">
-              <IconTrendingUp className="h-3 w-3 inline mr-1" />
-              +2.5% from last period
-            </p>
+            <div className="text-2xl font-bold">{totalQualityChecks > 0 ? `${overallCompliance.toFixed(1)}%` : "Not enough data yet"}</div>
           </CardContent>
         </Card>
         <Card>
@@ -567,7 +563,7 @@ export function QualityStandards() {
             <CardTitle className="text-sm font-medium">Average Grade A</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{avgGradeA.toFixed(1)}%</div>
+            <div className="text-2xl font-bold">{totalQualityChecks > 0 ? `${avgGradeA.toFixed(1)}%` : "Not enough data yet"}</div>
             <p className="text-sm text-muted-foreground mt-1">Premium quality produce</p>
           </CardContent>
         </Card>
@@ -576,11 +572,7 @@ export function QualityStandards() {
             <CardTitle className="text-sm font-medium">Rejection Rate</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{avgRejectionRate.toFixed(2)}%</div>
-            <p className="text-sm text-muted-foreground mt-1">
-              <IconTrendingDown className="h-3 w-3 inline mr-1" />
-              -0.3% improvement
-            </p>
+            <div className="text-2xl font-bold">{totalQualityChecks > 0 ? `${avgRejectionRate.toFixed(2)}%` : "Not enough data yet"}</div>
           </CardContent>
         </Card>
         <Card>

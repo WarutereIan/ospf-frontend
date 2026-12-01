@@ -256,11 +256,10 @@ const inputNav: RoleNavigation = {
 
 // ---- Desk roles (sidebar only; English is fine for them) ----
 const officerSidebar: NavItem[] = [
-  item("dashboard", "common.nav.dashboard", PATHS.officerHome, IconChartBar, { exact: true }),
+  item("dashboard", "ops.officer.nav.home", PATHS.officerHome, IconChartBar, { exact: true }),
   item("farmers", "common.nav.farmers", "/dashboard/county-officer/farmers", IconUsers),
   item("quality", "common.nav.qualityStandards", "/dashboard/county-officer/quality-standards", IconClipboardCheck),
   item("location", "common.nav.locationSummary", "/dashboard/county-officer/location-summary", IconMapPin),
-  item("reports", "common.nav.reports", "/dashboard/county-officer/reports", IconFileText),
   item("centers", "common.nav.centers", "/dashboard/county-officer/centers", IconBuildingWarehouse),
   item("advisory", "common.nav.advisory", "/dashboard/county-officer/advisory", IconInfoCircle),
 ];

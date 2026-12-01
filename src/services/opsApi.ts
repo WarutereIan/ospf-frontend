@@ -547,7 +547,7 @@ export interface FarmerGroup {
   memberCount?: number | null;
   leadFarmerId?: string | null;
   leadFarmer?: PersonRef | null;
-  members?: Array<PersonRef & { userId?: string; firstName?: string; lastName?: string; user?: PersonRef }>;
+  members?: Array<PersonRef & { userId?: string; firstName?: string; lastName?: string; ward?: string | null; user?: PersonRef }>;
 }
 
 export interface ActivityLog {
@@ -578,7 +578,8 @@ export interface BulkResult {
   valid?: number;
   failed: number;
   errors?: { row: number; message: string }[];
-  details?: { row: number; name: string; phone: string; status: string; message: string }[];
+  details?: { row: number; name: string; phone: string; status: string; message: string; messages?: string[]; farmerGroup?: { id: string; name: string } | null }[];
+  total?: number;
 }
 
 export const staffApi = {
@@ -597,11 +598,13 @@ export const staffApi = {
     await apiPatch(`/users/${id}/status`, { status }, quiet);
     return { reasonSaved: false };
   },
-  setRole: (id: string, role: string) => apiPatch(`/users/${id}/role`, { role }, quiet),
+  setRole: (id: string, role: string, reason?: string) => apiPatch(`/users/${id}/role`, reason ? { role, reason } : { role }, quiet),
   resetPassword: (id: string, newPassword?: string) =>
     apiPost<{ message?: string }>(`/users/${id}/reset-password`, newPassword ? { newPassword } : {}, quiet),
   createUser: (body: Record<string, unknown>) => apiPost<AdminUser>("/users", body, quiet),
   updateUser: (id: string, body: Record<string, unknown>) => apiPut<AdminUser>(`/users/${id}`, body, quiet),
+  /** PUT /profiles/:userId — staff may set group / centre for non-privileged users; scope fields are admin-only. */
+  updateProfile: (userId: string, body: Record<string, unknown>) => apiPut<unknown>(`/profiles/${userId}`, body, quiet),
   /**
    * Bulk farmer upload. `dryRun` validates without creating anything
    * (role-audit batch); returns null for a dry run the backend can't do, so
@@ -611,15 +614,19 @@ export const staffApi = {
     const form = new FormData();
     form.append("file", file);
     if (!dryRun) return apiPostFormData<BulkResult>("/users/bulk-farmers", form, quiet);
+    // An older backend ignores ?dryRun and would CREATE the rows. Probe first with a
+    // one-row file whose row has no phone (it can never create anyone): only a server that echoes
+    // `dryRun: true` gets the real file.
     try {
-      const r = await apiPostFormData<BulkResult>("/users/bulk-farmers?dryRun=true", form, quiet);
-      // An older backend ignores the query and CREATES the rows: it never echoes dryRun.
-      if (r && r.dryRun === true) return r;
-      return { ...r, dryRun: false };
+      const probe = new FormData();
+      probe.append("file", new File(["first_name,last_name,phone\nProbe,Row,\n"], "probe.csv", { type: "text/csv" }));
+      const p = await apiPostFormData<BulkResult>("/users/bulk-farmers?dryRun=true", probe, quiet);
+      if (!p || p.dryRun !== true) return null;
     } catch (e) {
-      if (isNotSupported(e)) return null;
+      if (isNotSupported(e) || (e instanceof ApiError && e.status === 400)) return null;
       throw e;
     }
+    return apiPostFormData<BulkResult>("/users/bulk-farmers?dryRun=true", form, quiet);
   },
   activityLogs: (params: Record<string, string | number | undefined>) =>
     apiGet<unknown>("/staff/activity-logs", params, quiet).then((r) => ({
@@ -646,9 +653,9 @@ export const staffApi = {
   updateGroup: (id: string, body: Record<string, unknown>) => apiPut<FarmerGroup>(`/farmer-groups/${id}`, body, quiet),
   deleteGroup: (id: string) => apiDelete(`/farmer-groups/${id}`, quiet),
   /** Member management (role-audit batch). Throws ApiError; check isNotSupported. */
-  addMember: (groupId: string, userId: string) => apiPost(`/farmer-groups/${groupId}/members`, { userId }, quiet),
-  removeMember: (groupId: string, userId: string) => apiDelete(`/farmer-groups/${groupId}/members/${userId}`, quiet),
-  setLead: (groupId: string, userId: string | null) => apiPut(`/farmer-groups/${groupId}/lead`, { userId }, quiet),
+  addMembers: (groupId: string, userIds: string[]) => apiPost<FarmerGroup>(`/farmer-groups/${groupId}/members`, { userIds }, quiet),
+  removeMember: (groupId: string, userId: string) => apiDelete<FarmerGroup>(`/farmer-groups/${groupId}/members/${userId}`, quiet),
+  setLead: (groupId: string, userId: string | null) => apiPut<FarmerGroup>(`/farmer-groups/${groupId}/lead`, { userId }, quiet),
   counties: () => apiGet<unknown>("/locations/counties", undefined, quiet).then((r) => asList<{ id: string; name: string }>(r)),
   subCounties: (countyId?: string) =>
     apiGet<unknown>("/locations/subcounties", { countyId }, quiet).then((r) => asList<{ id: string; name: string; countyId: string }>(r)),
