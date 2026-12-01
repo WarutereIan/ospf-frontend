@@ -138,6 +138,8 @@ export function AggregationManagerDashboard() {
     
     const todayTransactions = centerTransactions.filter(t => {
       if (!t.createdAt) return false;
+      // Pending (not yet weighed/confirmed) and rejected deliveries are not stock movements
+      if (t.status && t.status !== "CONFIRMED") return false;
       const transactionDate = typeof t.createdAt === 'string' 
         ? t.createdAt.split("T")[0] 
         : new Date(t.createdAt).toISOString().split("T")[0];
@@ -318,6 +320,8 @@ export function AggregationManagerDashboard() {
     
     const todayTransactions = centerTransactions.filter(t => {
       if (!t.createdAt) return false;
+      // Pending (not yet weighed/confirmed) and rejected deliveries are not stock movements
+      if (t.status && t.status !== "CONFIRMED") return false;
       const transactionDate = typeof t.createdAt === 'string' 
         ? t.createdAt.split("T")[0] 
         : new Date(t.createdAt).toISOString().split("T")[0];
