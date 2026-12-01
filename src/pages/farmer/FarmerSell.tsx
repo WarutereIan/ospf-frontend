@@ -36,6 +36,7 @@ import {
   type FarmerListing,
 } from "@/services/farmerService";
 import { actionError, averagePrice, formatCalendarDate, parsePositive, returnedReasonText, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import "@/i18n/ns/farmer";
 
 type Prices = FarmerHomeData["prices"];
 

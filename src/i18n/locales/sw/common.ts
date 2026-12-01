@@ -43,6 +43,12 @@ const common: PartialMessages<typeof en> = {
     showMore: "Onyesha zaidi",
   },
   nav: {
+    approvalsBadge: {
+      one: "Bidhaa 1 ya kukagua",
+      other: "Bidhaa {count} za kukagua",
+    },
+    inputSales: "Mauzo",
+    officerHome: "Eneo langu",
     mainNavigation: "Menyu kuu",
     home: "Mwanzo",
     today: "Leo",

@@ -11,6 +11,7 @@ import type { StatusTone } from "@/lib/status";
 import { normalizeStatus } from "@/lib/status";
 import { getPayments, type Payment } from "@/services/buyerService";
 import { orderPath } from "./shared/stage";
+import "@/i18n/ns/buyer";
 
 const TONE: Record<string, StatusTone> = {
   PENDING: "warning",

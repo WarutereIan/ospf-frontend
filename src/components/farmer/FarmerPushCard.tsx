@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { showError, showSuccess } from "@/lib/toast";
 import { FIRST_ACTION_KEY } from "./farmer-utils";
+import "@/i18n/ns/farmer";
 
 /** Same key as the global prompt, so dismissing either hides both. */
 const DISMISSED_KEY = "push_notification_prompt_dismissed";

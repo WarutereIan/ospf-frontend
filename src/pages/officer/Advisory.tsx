@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, Section, useErrorText, useLoad } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 type Audience = "all" | "sub_county" | "ward" | "farmer_group" | "individual";
 const TYPES = ["GENERAL", "HARVESTING", "STORAGE", "QUALITY", "PRICING", "MARKETING"] as const;

@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { Section, useLoad } from "@/components/ops/kit";
 import { JobCard } from "@/components/ops/transport";
+import "@/i18n/ns/ops";
 
 const MINE_ACTIVE = ["ACCEPTED", "IN_TRANSIT_PICKUP", "IN_TRANSIT_DELIVERY", "DELIVERED"];
 

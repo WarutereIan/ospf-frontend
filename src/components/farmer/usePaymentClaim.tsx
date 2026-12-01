@@ -9,6 +9,7 @@ import { showError, showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
 import { confirmPaymentReceived, reportNotReceived } from "@/services/farmerService";
 import { actionError, markFarmerActionDone } from "./farmer-utils";
+import "@/i18n/ns/farmer";
 
 export interface PaymentClaimInfo {
   orderId: string;

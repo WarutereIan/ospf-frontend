@@ -22,6 +22,7 @@ import {
 } from "@/services/buyerService";
 import { buyerStage, displayPhone, isDelivery, isTrackable, orderPath, type BuyerStage } from "./shared/stage";
 import { StageChip, useBuyerLabels } from "./shared/ui";
+import "@/i18n/ns/buyer";
 
 interface TrackItem {
   order: Order;

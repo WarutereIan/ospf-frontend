@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InlineError, OpsCard, OpsDialog, TelLink, useErrorText, useLoad, useVarietyLabel } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 const RELEASED_ORDER = ["RELEASED", "COLLECTED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "COMPLETED"];
 const DELIVERY_TYPES = ["ORDER_DELIVERY", "PRODUCE_DELIVERY"];

@@ -21,6 +21,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { Fact, Facts, InlineError, OpsCard, OpsDialog, Section, TelLink, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
 import { useScheduleWhen } from "@/components/ops/transport";
+import "@/i18n/ns/ops";
 
 const VARIETIES = ["KENYA", "SPK004", "KAKAMEGA", "KABODE", "OTHER"];
 

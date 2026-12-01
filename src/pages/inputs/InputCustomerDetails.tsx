@@ -10,6 +10,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 import { PATHS } from "@/lib/navigation";
 import { Section, TelLink, useLoad } from "@/components/ops/kit";
 import { InputOrderCard, InputOrderDialog } from "@/components/ops/inputs";
+import "@/i18n/ns/ops";
 
 export default function InputCustomerDetails() {
   const { id = "" } = useParams();

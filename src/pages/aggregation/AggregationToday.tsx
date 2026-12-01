@@ -20,6 +20,7 @@ import {
   needsRelease,
   useMyCenter,
 } from "@/components/ops/aggregation";
+import "@/i18n/ns/ops";
 
 export function AggregationToday() {
   const t = useT();

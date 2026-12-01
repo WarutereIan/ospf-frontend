@@ -14,6 +14,7 @@ import { SkeletonList } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { InlineError, Section, useErrorText, useLoad } from "@/components/ops/kit";
 import { InputOrderCard, InputOrderDialog, OPEN_STATUSES } from "@/components/ops/inputs";
+import "@/i18n/ns/ops";
 
 export default function InputOrders() {
   const t = useT();

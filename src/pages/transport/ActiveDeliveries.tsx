@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { useLoad } from "@/components/ops/kit";
 import { JobCard } from "@/components/ops/transport";
+import "@/i18n/ns/ops";
 
 const ON_ROAD = ["IN_TRANSIT_PICKUP", "IN_TRANSIT_DELIVERY"];
 

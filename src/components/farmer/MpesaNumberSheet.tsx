@@ -10,6 +10,7 @@ import { PATHS } from "@/lib/navigation";
 import { showError, showSuccess } from "@/lib/toast";
 import { saveMpesaNumber } from "@/services/farmerService";
 import { actionError, normalizeKenyanPhone, markFarmerActionDone } from "./farmer-utils";
+import "@/i18n/ns/farmer";
 
 /** "Add your M-Pesa number": PATCH /users/me { mpesaNumber }. */
 export function MpesaNumberSheet({ open, onOpenChange, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; onSaved: () => void }) {

@@ -22,6 +22,7 @@ import { OptionSelect } from "@/components/ui/select";
 import { Quantity } from "@/components/ui/money";
 import { InlineError, OpsCard, OpsDialog, Section, displayPhone, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
 import { CenterPicker, StockInCard, StockTxChip, useMyCenter } from "@/components/ops/aggregation";
+import "@/i18n/ns/ops";
 
 const VARIETIES = ["KENYA", "SPK004", "KAKAMEGA", "KABODE", "OTHER"] as const;
 

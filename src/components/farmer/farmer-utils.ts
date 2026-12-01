@@ -7,6 +7,7 @@ import { isNetworkFailure } from "@/components/ui/error-state";
 import { translateIn, type TFunction, type TranslationKey } from "@/i18n";
 import { formatDate, nairobiToday } from "@/lib/format";
 import { farmerOrderGroup } from "@/lib/status";
+import "@/i18n/ns/farmer";
 
 export interface Loaded<T> {
   data: T | undefined;

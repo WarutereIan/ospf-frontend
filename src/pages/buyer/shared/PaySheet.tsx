@@ -17,6 +17,7 @@ import { declarePayment, personName, type Order } from "@/services/buyerService"
 import { ChoiceGroup } from "./ChoiceGroup";
 import { errorText } from "./ui";
 import { displayPhone, firstName } from "./stage";
+import "@/i18n/ns/buyer";
 
 type Method = "MPESA" | "BANK_TRANSFER";
 

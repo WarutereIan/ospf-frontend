@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { uploadImage } from "@/services/uploadService";
 import { createListing, getFarmerHome, getMyAccount } from "@/services/farmerService";
 import { actionError, averagePrice, nairobiDate, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import "@/i18n/ns/farmer";
 
 const STEPS = ["variety", "kg", "price", "ready", "photo"] as const;
 type Step = (typeof STEPS)[number];

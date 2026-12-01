@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Quantity } from "@/components/ui/money";
 import { OpsCard, Section, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
 import { CenterOrderCard, CenterPicker, needsRelease, useMyCenter } from "@/components/ops/aggregation";
+import "@/i18n/ns/ops";
 
 export function StockOutForm() {
   const t = useT();

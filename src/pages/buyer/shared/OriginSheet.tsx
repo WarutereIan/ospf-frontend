@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useFormat, useT } from "@/i18n";
 import { getBatchOrigin, type BatchOrigin } from "@/services/buyerService";
 import { Fact, useBuyerLabels } from "./ui";
+import "@/i18n/ns/buyer";
 
 /**
  * "Where it came from": the farmer, farm area, centre and the date the batch

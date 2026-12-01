@@ -17,6 +17,7 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Fact, Facts, OpsCard, Section, TelLink, displayPhone, useLoad, useVarietyLabel } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 const fullName = (p: FarmerProfileRow, fallback: string) => [p.firstName, p.lastName].filter(Boolean).join(" ") || p.businessName || fallback;
 const BASE = "/dashboard/county-officer/farmers";

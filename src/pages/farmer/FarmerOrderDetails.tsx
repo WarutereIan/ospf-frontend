@@ -29,6 +29,7 @@ import { actionError, useLoad, useVarietyLabel, markFarmerActionDone } from "@/c
 import { OrderProgress } from "@/components/farmer/OrderProgress";
 import { PaymentClaimText } from "@/components/farmer/PaymentClaim";
 import { usePaymentClaim } from "@/components/farmer/usePaymentClaim";
+import "@/i18n/ns/farmer";
 
 const DECLINE_REASONS = ["noProduce", "price", "time", "otherReason"] as const;
 type DeclineReason = (typeof DECLINE_REASONS)[number];

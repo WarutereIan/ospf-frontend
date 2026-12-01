@@ -30,6 +30,7 @@ import {
   type InputProduct,
 } from "@/services/farmerService";
 import { actionError, useLoad, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import "@/i18n/ns/farmer";
 
 type Tab = "buy" | "mine";
 

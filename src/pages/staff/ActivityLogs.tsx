@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { OpsCard, useLoad } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 type Opt = { value: string; label?: string; count?: number } | string;
 const optValue = (o: Opt) => (typeof o === "string" ? o : o.value);

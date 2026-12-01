@@ -23,6 +23,7 @@ import { OptionSelect } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { InlineError, OpsCard, OpsDialog, displayPhone, useErrorText, useLoad } from "@/components/ops/kit";
 import { BulkUploadDialog } from "@/components/ops/BulkUpload";
+import "@/i18n/ns/ops";
 
 const ALL_ROLES = [
   "FARMER",

@@ -7,6 +7,7 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { isApiError } from "@/lib/api-client";
 import { isNetworkFailure } from "@/components/ui/error-state";
 import { STAGE_TONE, completedSteps, firstName, gradeLetter, type BuyerStage } from "./stage";
+import "@/i18n/ns/buyer";
 
 /** Labels for codes the API returns (variety, grade, product type, stage). */
 export function useBuyerLabels() {

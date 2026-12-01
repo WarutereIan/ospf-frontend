@@ -34,6 +34,7 @@ import {
 import { ChoiceGroup } from "./shared/ChoiceGroup";
 import { errorText, useBuyerLabels } from "./shared/ui";
 import { firstName, gradeLetter, orderPath } from "./shared/stage";
+import "@/i18n/ns/buyer";
 
 const SHEET_CLASS = "md:mx-auto md:max-w-xl md:rounded-xl md:bottom-4";
 const REQUEST_TONE: Record<string, StatusTone> = { DRAFT: "neutral", OPEN: "info", URGENT: "warning", CLOSED: "neutral", FULFILLED: "success" };

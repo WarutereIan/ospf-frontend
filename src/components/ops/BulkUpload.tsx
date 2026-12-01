@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { InlineError, OpsDialog, useErrorText } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 const TEMPLATE_HEADER = "first_name,last_name,gender,phone,email,county,subcounty,ward,village,farmer_group_code";
 // One example row with a number that is not a real account. Location columns are

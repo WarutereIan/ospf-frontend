@@ -22,6 +22,7 @@ import { OrderSheet } from "./shared/OrderSheet";
 import { OriginSheet } from "./shared/OriginSheet";
 import { useBuyerLabels } from "./shared/ui";
 import { gradeLetter } from "./shared/stage";
+import "@/i18n/ns/buyer";
 
 type Sort = "newest" | "priceLow" | "kgHigh";
 interface Filters {

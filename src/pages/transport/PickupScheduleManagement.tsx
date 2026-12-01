@@ -23,6 +23,7 @@ import { OptionSelect } from "@/components/ui/select";
 import { Quantity } from "@/components/ui/money";
 import { InlineError, OpsCard, OpsDialog, useErrorText, useLoad } from "@/components/ops/kit";
 import { useScheduleWhen } from "@/components/ops/transport";
+import "@/i18n/ns/ops";
 
 const TIME_PRESETS = ["07:00", "09:00", "11:00", "14:00", "16:00"];
 

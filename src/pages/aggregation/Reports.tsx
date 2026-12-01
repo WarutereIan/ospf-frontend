@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Fact, Facts, OpsCard, Section, useLoad, useVarietyLabel } from "@/components/ops/kit";
 import { CenterPicker, useMyCenter } from "@/components/ops/aggregation";
+import "@/i18n/ns/ops";
 
 const PERIODS = [7, 30, 90] as const;
 

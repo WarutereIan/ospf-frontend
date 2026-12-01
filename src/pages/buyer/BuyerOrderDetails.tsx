@@ -29,6 +29,7 @@ import { buyerStage, displayPhone, firstName, isDelivery, unbreakable, type Buye
 import { Fact, StageChip, StepProgress, errorText, useBuyerLabels } from "./shared/ui";
 import { PaySheet } from "./shared/PaySheet";
 import { CancelSheet, RateSheet } from "./shared/OrderSheets";
+import "@/i18n/ns/buyer";
 
 /** Statuses from which the buyer may say "I received it" (lifecycle: buyer → DELIVERED / COMPLETED). */
 function canReceive(order: Order): boolean {

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useLoad, useVarietyLabel } from "@/components/ops/kit";
 import { CenterOrderCard, CenterPicker, PREPARE_STATUSES, needsRelease, useMyCenter } from "@/components/ops/aggregation";
+import "@/i18n/ns/ops";
 
 type Filter = "prepare" | "release" | "out" | "all";
 const OUT = ["RELEASED", "COLLECTED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "COMPLETED"];

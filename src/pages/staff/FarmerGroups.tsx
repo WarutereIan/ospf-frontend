@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { Fact, Facts, InlineError, OpsCard, OpsDialog, Section, TelLink, displayPhone, useErrorText, useLoad } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 const BASE = "/dashboard/staff/farmer-groups";
 type Member = NonNullable<FarmerGroup["members"]>[number];

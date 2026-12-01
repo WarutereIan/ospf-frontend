@@ -36,6 +36,7 @@ import {
   useVarietyLabel,
 } from "@/components/ops/kit";
 import { OrderPaymentChip, RELEASE_STATUSES, useMyCenter } from "@/components/ops/aggregation";
+import "@/i18n/ns/ops";
 
 const STEP_ORDER = ["prepare", "ready", "released", "collected"] as const;
 type Step = (typeof STEP_ORDER)[number];

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { OpsCard, TelLink, displayPhone, useLoad } from "@/components/ops/kit";
 import { useMyCenter } from "@/components/ops/aggregation";
+import "@/i18n/ns/ops";
 
 function groupName(g: CenterFarmer["farmerGroup"]): string {
   if (!g) return "";

@@ -2,6 +2,7 @@ import { IconCash, IconCheck } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { useFormat, useT } from "@/i18n";
 import { usePaymentClaim, type PaymentClaimInfo } from "./usePaymentClaim";
+import "@/i18n/ns/farmer";
 
 /** "Sarah says they paid KSh 385, M-Pesa code TKL4ABC123. Check your M-Pesa." */
 export function PaymentClaimText({ info }: { info: PaymentClaimInfo }) {

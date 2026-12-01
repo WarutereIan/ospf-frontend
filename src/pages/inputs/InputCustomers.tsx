@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { OpsCard, TelLink, displayPhone, useLoad } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 type Row = InputCustomer & { farmerPhone?: string | null; location?: string | null };
 const idOf = (c: Row) => c.farmerId ?? c.id ?? c.userId ?? "";

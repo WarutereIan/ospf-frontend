@@ -20,6 +20,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { Fact, Facts, InlineError, OpsCard, OpsDialog, ageBand, daysSince, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
 import { CenterPicker, useMyCenter } from "@/components/ops/aggregation";
+import "@/i18n/ns/ops";
 
 const LOSS_CATEGORIES = ["SPOILAGE", "DAMAGE", "EXPIRED", "OTHER"] as const;
 

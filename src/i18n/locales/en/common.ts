@@ -41,6 +41,12 @@ const common = {
     showMore: "Show more",
   },
   nav: {
+    approvalsBadge: {
+      one: "1 listing to check",
+      other: "{count} listings to check",
+    },
+    inputSales: "Sales",
+    officerHome: "My area",
     mainNavigation: "Main navigation",
     home: "Home",
     today: "Today",

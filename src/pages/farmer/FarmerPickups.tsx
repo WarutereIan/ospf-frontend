@@ -31,6 +31,7 @@ import {
   type PickupSchedule,
 } from "@/services/farmerService";
 import { actionError, nairobiDate, normalizeKenyanPhone, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import "@/i18n/ns/farmer";
 
 /** "09:00" on "2026-12-03" (Nairobi) → a Date. */
 function scheduleStart(s: Pick<PickupSchedule, "scheduledDate" | "scheduledTime">): Date {

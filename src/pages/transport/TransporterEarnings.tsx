@@ -11,6 +11,7 @@ import { DataList } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Money } from "@/components/ui/money";
 import { Fact, Facts, OpsCard, useLoad } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 function sameMonth(d: string | null | undefined): boolean {
   if (!d) return false;

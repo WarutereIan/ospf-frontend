@@ -13,6 +13,7 @@ import { PATHS } from "@/lib/navigation";
 import { getOrders, personName, type Order } from "@/services/buyerService";
 import { BUYER_GROUPS, buyerGroup, buyerStage, orderPath, type BuyerGroup, type BuyerStage } from "./shared/stage";
 import { StageChip, useBuyerLabels } from "./shared/ui";
+import "@/i18n/ns/buyer";
 
 const NEEDS_YOU = new Set<BuyerStage>(["payNow", "readyToCollect", "collected", "delivered"]);
 

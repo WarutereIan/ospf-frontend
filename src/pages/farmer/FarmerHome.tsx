@@ -32,6 +32,7 @@ import { useLoad, useVarietyLabel, nairobiDate, returnedReasonText } from "@/com
 import { PaymentClaimCard } from "@/components/farmer/PaymentClaim";
 import { MpesaNumberSheet } from "@/components/farmer/MpesaNumberSheet";
 import { FarmerPushCard } from "@/components/farmer/FarmerPushCard";
+import "@/i18n/ns/farmer";
 
 const orderPath = (id: string) => `${PATHS.farmerOrders}/${encodeURIComponent(id)}`;
 

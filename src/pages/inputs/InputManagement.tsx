@@ -22,6 +22,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, OpsDialog, Stepper, useErrorText, useLoad } from "@/components/ops/kit";
 import { INPUT_CATEGORIES, categoryCode, useUnitQty } from "@/components/ops/inputs";
+import "@/i18n/ns/ops";
 
 function SaleBadge({ p }: { p: InputProduct }) {
   const t = useT();

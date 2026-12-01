@@ -11,6 +11,7 @@ import { useFormat, useT } from "@/i18n";
 import { USSD_CODE } from "@/lib/config";
 import { getMyAdvisories } from "@/services/farmerService";
 import { useLoad } from "@/components/farmer/farmer-utils";
+import "@/i18n/ns/farmer";
 
 const GUIDE_STEPS = ["damaged", "spoiled", "small", "large", "pests", "clean", "shade"] as const;
 

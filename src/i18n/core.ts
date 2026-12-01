@@ -28,7 +28,17 @@ export type TranslationKey = MessagePaths<Messages>;
 /** Interpolation values. `count` also selects the plural form. */
 export type TranslationVars = Record<string, string | number | null | undefined>;
 
-const catalogs: Record<Language, unknown> = { en, sw };
+const catalogs: Record<Language, Record<string, unknown>> = { en: { ...en }, sw: { ...sw } };
+
+/**
+ * Register a role namespace (farmer, buyer, ops). Called once at module load by
+ * `src/i18n/ns/<name>.ts`, which page modules import for its side effect, so the strings ship in
+ * that role's chunks instead of the main bundle.
+ */
+export function registerNamespace(name: string, enMessages: unknown, swMessages: unknown) {
+  catalogs.en[name] = enMessages;
+  catalogs.sw[name] = swMessages;
+}
 
 function isPlural(value: unknown): value is PluralMessage {
   return typeof value === "object" && value !== null && "other" in value && typeof (value as PluralMessage).other === "string";

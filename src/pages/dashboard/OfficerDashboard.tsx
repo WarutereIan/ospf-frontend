@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 type Activity = { type: string; id: string; farmerId: string; farmerName: string; subCounty?: string; activity?: string; value?: number; quantity?: number; date: string };
 type CentreRow = { id: string; name: string; currentStock: number; totalCapacity: number };

@@ -36,6 +36,7 @@ import {
   type ReturnReasonCode,
 } from "@/services/farmerService";
 import { actionError, isTodayInNairobi, useLoad, useVarietyLabel } from "@/components/farmer/farmer-utils";
+import "@/i18n/ns/farmer";
 
 type Tab = "pending" | "done";
 

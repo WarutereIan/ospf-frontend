@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Fact, Facts, InlineError, OpsCard, OpsDialog, TelLink, useErrorText } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 const KNOWN_UNITS = ["cutting", "bag", "kg", "piece", "litre", "packet", "book", "bundle"] as const;
 type KnownUnit = (typeof KNOWN_UNITS)[number];

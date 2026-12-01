@@ -14,6 +14,7 @@ import { personName, placeOrder, type Listing } from "@/services/buyerService";
 import { ChoiceGroup } from "./ChoiceGroup";
 import { errorText, useBuyerLabels } from "./ui";
 import { firstName } from "./stage";
+import "@/i18n/ns/buyer";
 
 type Fulfilment = "self_pickup" | "request_transport";
 

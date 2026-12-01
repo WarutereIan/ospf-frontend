@@ -13,6 +13,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Money } from "@/components/ui/money";
 import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
 import { useUnitQty } from "@/components/ops/inputs";
+import "@/i18n/ns/ops";
 
 function inMonth(d: string | null | undefined) {
   if (!d) return false;

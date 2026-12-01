@@ -99,3 +99,10 @@ Phone first (360×740). Body 16 px, nothing under 14 px; amounts 20–28 px bold
 `muted-foreground` only (no `gray-400/500`), links and prices-as-text `text-primary`, brand orange
 (`brand-orange`) only for decorative fills. Status tints: `bg-success-tint text-success-ink` etc.
 Touch targets ≥48 px. One primary action per card. No UUIDs, enums or "escrow/secured/released" in copy.
+
+## Role namespaces are code-split
+Only `common`, `status` and `auth` ship in the main bundle. The role namespaces (`farmer`, `buyer`,
+`ops`) are registered by the modules that use them: any file that uses `farmer.*` keys starts with
+`import "@/i18n/ns/farmer";` (same for `buyer`, `ops`), so the strings land in that role's chunks.
+Shell code that every role loads (navigation, top bar, More sheet) must use `common.*` keys only.
+`landing` is build-time only (scripts/landing). Types still cover every key.

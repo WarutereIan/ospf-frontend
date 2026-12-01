@@ -164,7 +164,7 @@ const farmerNav: RoleNavigation = {
 
 const leadApprovals = item("approvals", "common.nav.approvals", PATHS.leadApprovals, IconClipboardCheck, {
   badgeKey: "leadApprovals",
-  badgeLabelKey: "farmer.approvals.badge",
+  badgeLabelKey: "common.nav.approvalsBadge",
 });
 const leadFarmerNav: RoleNavigation = {
   bottom: [farmerHome, farmerOrders, farmerSell, leadApprovals],
@@ -235,7 +235,7 @@ const inputBottom: NavItem[] = [
   item("customers", "common.nav.customers", PATHS.inputCustomers, IconUsers),
 ];
 const inputMore: NavItem[] = [
-  item("sales", "ops.inputs.nav.sales", PATHS.inputOverview, IconChartBar),
+  item("sales", "common.nav.inputSales", PATHS.inputOverview, IconChartBar),
   item("payments", "common.nav.payments", PATHS.payments, IconReceipt),
   profileItem,
 ];
@@ -248,7 +248,7 @@ const inputNav: RoleNavigation = {
 
 // ---- Desk roles (sidebar only; English is fine for them) ----
 const officerSidebar: NavItem[] = [
-  item("dashboard", "ops.officer.nav.home", PATHS.officerHome, IconChartBar, { exact: true }),
+  item("dashboard", "common.nav.officerHome", PATHS.officerHome, IconChartBar, { exact: true }),
   item("farmers", "common.nav.farmers", "/dashboard/county-officer/farmers", IconUsers),
   item("quality", "common.nav.qualityStandards", "/dashboard/county-officer/quality-standards", IconClipboardCheck),
   item("location", "common.nav.locationSummary", "/dashboard/county-officer/location-summary", IconMapPin),

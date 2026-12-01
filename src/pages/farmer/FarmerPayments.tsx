@@ -18,6 +18,7 @@ import { normalizeStatus } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { getMyPayments, type FarmerPayment } from "@/services/farmerService";
 import { useLoad } from "@/components/farmer/farmer-utils";
+import "@/i18n/ns/farmer";
 
 const orderLink = (p: FarmerPayment) => (p.order ? `${PATHS.farmerOrders}/${encodeURIComponent(p.order.id)}` : null);
 const needsCheck = (p: FarmerPayment) => normalizeStatus(p.status) === "SECURED";

@@ -15,6 +15,7 @@ import { isNetworkFailure } from "@/components/ui/error-state";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import type { TranslationKey } from "@/i18n";
+import "@/i18n/ns/ops";
 
 // ------------------------------------------------------------------ data
 

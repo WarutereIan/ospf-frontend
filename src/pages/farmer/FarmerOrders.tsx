@@ -17,6 +17,7 @@ import { farmerOrderGroup } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { getFarmerOrders, personName, type FarmerOrder } from "@/services/farmerService";
 import { farmerOrderAction, useLoad, useVarietyLabel } from "@/components/farmer/farmer-utils";
+import "@/i18n/ns/farmer";
 
 type Filter = "all" | "needsYou" | "active" | "finished";
 const FILTERS: Filter[] = ["all", "needsYou", "active", "finished"];

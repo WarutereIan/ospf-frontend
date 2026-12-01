@@ -10,6 +10,7 @@ import { showSuccess } from "@/lib/toast";
 import { cancelOrder, rateFarmer, type Order } from "@/services/buyerService";
 import { ChoiceGroup } from "./ChoiceGroup";
 import { StarPicker, errorText } from "./ui";
+import "@/i18n/ns/buyer";
 
 const SHEET_CLASS = "md:mx-auto md:max-w-lg md:rounded-xl md:bottom-4";
 type Reason = "changedMind" | "tooSlow" | "foundElsewhere" | "mistake" | "other";

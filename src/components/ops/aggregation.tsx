@@ -31,6 +31,7 @@ import {
   useLoad,
   useVarietyLabel,
 } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
 // ------------------------------------------------------------------ centre
 
