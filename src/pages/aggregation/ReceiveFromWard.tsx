@@ -270,7 +270,7 @@ export function ReceiveFromWard() {
                 <div className="space-y-2">
                   <Label>Ward Center *</Label>
                   <Select value={formData.fromCenterId} onValueChange={handleCenterChange}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Ward Center">
                       <SelectValue>
                         {formData.fromCenterId ? "" : "Select ward center"}
                       </SelectValue>
@@ -346,7 +346,7 @@ export function ReceiveFromWard() {
                 <div className="space-y-2">
                   <Label htmlFor="variety">Variety *</Label>
                   <Select value={formData.variety} onValueChange={(value) => setFormData({ ...formData, variety: value })}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Variety">
                       <SelectValue>
                         {formData.variety ? "" : "Select variety"}
                       </SelectValue>
@@ -399,7 +399,7 @@ export function ReceiveFromWard() {
                         setFormData((prev) => ({ ...prev, weightRange: value as WeightRange }))
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Weight range">
                         <SelectValue>{formData.weightRange ? undefined : "Select weight range"}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
@@ -446,7 +446,7 @@ export function ReceiveFromWard() {
                         setFormData((prev) => ({ ...prev, physicalCondition: value as PhysicalCondition }))
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Physical condition">
                         <SelectValue>{formData.physicalCondition ? undefined : "Select physical condition"}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
@@ -469,7 +469,7 @@ export function ReceiveFromWard() {
                           setFormData((prev) => ({ ...prev, freshness: value as FreshnessLevel }))
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Freshness">
                           <SelectValue>{formData.freshness ? undefined : "Select freshness level"}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
@@ -482,7 +482,7 @@ export function ReceiveFromWard() {
                       </Select>
                       <Input
                         type="number"
-                        placeholder="Days since harvest (optional)"
+                        aria-label="Days since harvest" placeholder="Days since harvest (optional)"
                         min={0}
                         value={formData.daysSinceHarvest || ""}
                         onChange={(e) =>

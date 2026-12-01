@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
+import { formatMoney } from "@/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import {
   IconChartBar,
   IconTrendingUp,
@@ -80,7 +80,7 @@ export function Analytics() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold">Analytics Dashboard</h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Performance analytics, trends, comparisons, and forecasts
+            Performance analytics, trends and comparisons
           </p>
         </div>
         <div className="flex gap-2">
@@ -162,7 +162,7 @@ export function Analytics() {
               <div>
                 <p className="text-sm text-muted-foreground">Total Revenue</p>
                 <p className="text-2xl font-bold">
-                  KES {data?.totalRevenue.toLocaleString() || 0}
+                  {formatMoney(data?.totalRevenue ?? 0)}
                 </p>
                 <div className="flex items-center gap-1 mt-1">
                   {data && data.growthRate.revenue > 0 ? (
@@ -215,7 +215,7 @@ export function Analytics() {
             <CardTitle className="text-lg">Average Order Value</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">KES {data?.averageOrderValue.toLocaleString() || 0}</div>
+            <div className="text-3xl font-bold">{formatMoney(data?.averageOrderValue ?? 0)}</div>
             <p className="text-sm text-muted-foreground mt-2">Per transaction</p>
           </CardContent>
         </Card>
@@ -288,44 +288,6 @@ export function Analytics() {
         </CardContent>
       </Card>
 
-      {/* Forecasts */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Forecasts</CardTitle>
-          <CardDescription>Projected metrics for next period</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 border rounded-lg">
-              <p className="text-sm text-muted-foreground">Projected Orders</p>
-              <p className="text-2xl font-bold mt-2">
-                {data ? Math.round(data.totalOrders * 1.2) : 0}
-              </p>
-              <Badge variant="outline" className="mt-2 bg-green-50 text-green-800">
-                +20% forecast
-              </Badge>
-            </div>
-            <div className="p-4 border rounded-lg">
-              <p className="text-sm text-muted-foreground">Projected Revenue</p>
-              <p className="text-2xl font-bold mt-2">
-                KES {data ? Math.round(data.totalRevenue * 1.25).toLocaleString() : 0}
-              </p>
-              <Badge variant="outline" className="mt-2 bg-green-50 text-green-800">
-                +25% forecast
-              </Badge>
-            </div>
-            <div className="p-4 border rounded-lg">
-              <p className="text-sm text-muted-foreground">Projected Users</p>
-              <p className="text-2xl font-bold mt-2">
-                {data ? Math.round(data.totalUsers * 1.15) : 0}
-              </p>
-              <Badge variant="outline" className="mt-2 bg-green-50 text-green-800">
-                +15% forecast
-              </Badge>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

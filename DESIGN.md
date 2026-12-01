@@ -89,11 +89,11 @@ and so does any route the role may not open. ⚑ = placeholder screen (see below
 | Farmer | `/dashboard/farmer/home` | Home `/dashboard/farmer/home` · Orders `/dashboard/farmer/orders` (detail `/:id`) · Sell `/dashboard/farmer/sell` (step form `/dashboard/farmer/sell/new`) · Pickups `/dashboard/farmer/pickup-schedules` | Payments `/dashboard/farmer/payments` · Buy vines and inputs `/dashboard/farmer/inputs` · Advice `/dashboard/farmer/advice` · Profile and language `/dashboard/profile` |
 | Lead farmer | `/dashboard/farmer/home` | Home · Orders · Sell · Approvals `/dashboard/lead-farmer` (badge: pending count) | Pickups + the farmer items |
 | Buyer | `/dashboard/buyer/marketplace` | Buy `/dashboard/buyer/marketplace` · Orders `/dashboard/buyer/orders` (detail `/dashboard/buyer/orders/:id`) · Track `/dashboard/buyer/deliveries` · Requests `/dashboard/buyer/sourcing-requests` | Payments `/dashboard/buyer/payments` · Profile |
-| Aggregation manager | `/dashboard/aggregation/today` ⚑ | Today `/dashboard/aggregation/today` ⚑ · Stock in `/dashboard/aggregation/stock-in` · Orders `/dashboard/aggregation/order-processing` · Stock `/dashboard/aggregation/inventory` | Overview `/dashboard/aggregation` · Receive from ward · Stock out · Buyer matching · Reports · Farmers · Profile |
-| Transporter | `/dashboard/transport-provider/jobs` ⚑ | Jobs `/dashboard/transport-provider/jobs` ⚑ · Active `/dashboard/deliveries` · Earnings `/dashboard/earnings` | Overview `/dashboard/transport-provider` · Pickup schedules · Transport requests `/dashboard/transport-requests` · Collection `/dashboard/collection` · Completed `/dashboard/completed-deliveries` · Profile |
-| Input provider | `/dashboard/input-orders` | Orders `/dashboard/input-orders` · Products `/dashboard/inputs` · Customers `/dashboard/customers` | Overview `/dashboard/input-provider` · Payments · Profile |
-| Extension officer | `/dashboard/county-officer` | — (sidebar) | — |
-| Staff | `/dashboard/staff` | — (sidebar) | — |
+| Aggregation manager | `/dashboard/aggregation/today` | Today `/dashboard/aggregation/today` · Stock in `/dashboard/aggregation/stock-in` · Orders `/dashboard/aggregation/order-processing` (order page `/dashboard/aggregation/orders/:id`: prepare → ready → release with stock-out → collected) · Stock `/dashboard/aggregation/inventory` (Record loss per batch) | Receive from ward · Stock out `/dashboard/aggregation/stock-out` (pick an order to release) · Reports `/dashboard/aggregation/reports` (real totals + CSV) · Farmers `/dashboard/aggregation/farmers` · Profile. `/dashboard/aggregation` (old overview), `buyer-matching`, `storage`, `capacity`, `quality-checks` redirect. |
+| Transporter | `/dashboard/transport-provider/jobs` | Jobs `/dashboard/transport-provider/jobs` · Active `/dashboard/deliveries` · Earnings `/dashboard/earnings` | Pickup schedules `/dashboard/transport-provider/pickup-schedules` (detail `/:id`: confirm pickups) · Profile. `/dashboard/transport-provider`, `/dashboard/transport-requests`, `/dashboard/collection` → Jobs; `/dashboard/completed-deliveries` → Earnings. |
+| Input provider | `/dashboard/input-orders` | Orders `/dashboard/input-orders` · Products `/dashboard/inputs` · Customers `/dashboard/customers` (detail `/:id`) | Sales `/dashboard/input-provider` · Payments · Profile |
+| Extension officer | `/dashboard/county-officer` ("My area this week") | — (sidebar: My area · Farmers `/dashboard/county-officer/farmers` (page `/:id`) · Quality standards · Location summary · Centres · Advisory `/dashboard/county-officer/advisory?farmer=&name=`) | — (`/dashboard/county-officer/reports` redirects home) |
+| Staff | `/dashboard/staff` | — (sidebar; farmer group page `/dashboard/staff/farmer-groups/:id`; `/dashboard/staff/settings` redirects home) | — |
 | Admin (`admin` role, backend ADMIN) | `/dashboard/staff` | — (sidebar, same as staff for now) | — |
 
 Every "More" sheet also has the language switch, Help (call support when `VITE_SUPPORT_PHONE` is set;
@@ -110,5 +110,5 @@ Shell by width: field roles below 768 px get the top bar + bottom nav; every rol
 with a menu drawer (no sidebar gutter); 1024 px and up shows the sidebar column.
 
 Placeholders (⚑) render `PlaceholderPage` ("Being rebuilt" + links to the existing screens that do the job).
-Page engineers replace the file and keep its export (farmer Home, Sell and Advice are done):
-`src/pages/aggregation/AggregationToday.tsx`, `src/pages/transport/TransporterJobs.tsx`.
+All placeholders are built: farmer Home, Sell and Advice (`src/pages/farmer/*`), `src/pages/aggregation/AggregationToday.tsx`
+and `src/pages/transport/TransporterJobs.tsx` (operational screens use `src/services/opsApi.ts` and `src/components/ops/*`).

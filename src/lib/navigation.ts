@@ -198,10 +198,8 @@ const aggBottom: NavItem[] = [
   }),
 ];
 const aggMore: NavItem[] = [
-  item("overview", "common.nav.overview", PATHS.aggOverview, IconChartBar, { exact: true }),
   item("receiveWard", "common.nav.receiveFromWard", PATHS.aggReceiveWard, IconPackage),
   item("stockOut", "common.nav.stockOut", PATHS.aggStockOut, IconPackageExport),
-  item("buyerMatching", "common.nav.buyerMatching", PATHS.aggBuyerMatching, IconUsers),
   item("reports", "common.nav.reports", PATHS.aggReports, IconFileText),
   item("farmers", "common.nav.farmers", PATHS.aggFarmers, IconUsersGroup),
   profileItem,
@@ -220,11 +218,7 @@ const transportBottom: NavItem[] = [
   item("earnings", "common.nav.earnings", PATHS.transportEarnings, IconCash),
 ];
 const transportMore: NavItem[] = [
-  item("overview", "common.nav.overview", PATHS.transportOverview, IconChartBar, { exact: true }),
   item("schedules", "common.nav.pickupSchedules", PATHS.transportSchedules, IconTruckDelivery),
-  item("requests", "common.nav.transportRequests", PATHS.transportRequests, IconFileText),
-  item("collection", "common.nav.collection", PATHS.transportCollection, IconPackage),
-  item("completed", "common.nav.completed", PATHS.transportCompleted, IconClipboardCheck),
   profileItem,
 ];
 const transportNav: RoleNavigation = {
@@ -241,7 +235,7 @@ const inputBottom: NavItem[] = [
   item("customers", "common.nav.customers", PATHS.inputCustomers, IconUsers),
 ];
 const inputMore: NavItem[] = [
-  item("overview", "common.nav.overview", PATHS.inputOverview, IconChartBar),
+  item("sales", "ops.inputs.nav.sales", PATHS.inputOverview, IconChartBar),
   item("payments", "common.nav.payments", PATHS.payments, IconReceipt),
   profileItem,
 ];
@@ -254,11 +248,10 @@ const inputNav: RoleNavigation = {
 
 // ---- Desk roles (sidebar only; English is fine for them) ----
 const officerSidebar: NavItem[] = [
-  item("dashboard", "common.nav.dashboard", PATHS.officerHome, IconChartBar, { exact: true }),
+  item("dashboard", "ops.officer.nav.home", PATHS.officerHome, IconChartBar, { exact: true }),
   item("farmers", "common.nav.farmers", "/dashboard/county-officer/farmers", IconUsers),
   item("quality", "common.nav.qualityStandards", "/dashboard/county-officer/quality-standards", IconClipboardCheck),
   item("location", "common.nav.locationSummary", "/dashboard/county-officer/location-summary", IconMapPin),
-  item("reports", "common.nav.reports", "/dashboard/county-officer/reports", IconFileText),
   item("centers", "common.nav.centers", "/dashboard/county-officer/centers", IconBuildingWarehouse),
   item("advisory", "common.nav.advisory", "/dashboard/county-officer/advisory", IconInfoCircle),
 ];

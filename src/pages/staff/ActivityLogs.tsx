@@ -1,306 +1,174 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Activity log: who did what, in readable rows. Filter options come from the
+ * data itself (GET /staff/activity-logs/filters), so a filter always matches.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { useFormat, useT } from "@/i18n";
+import { staffApi, type ActivityLog } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
+import { DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  IconSearch,
-  IconClock,
-  IconFileText,
-  IconDownload,
-  IconCheck,
-  IconX,
-} from "@tabler/icons-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { UserRole } from "@/contexts/AuthContext";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { OpsCard, useLoad } from "@/components/ops/kit";
 
-interface ActivityLog {
-  id: string;
-  timestamp: string;
-  userId: string;
-  userName: string;
-  userRole: UserRole;
-  action: string;
-  entityType: "user" | "order" | "transaction" | "produce" | "center" | "report" | "system";
-  entityId: string;
-  entityName: string;
-  details: string;
-  ipAddress?: string;
-  status: "success" | "failed" | "warning";
-  changes?: {
-    field: string;
-    oldValue: string;
-    newValue: string;
-  }[];
+type Opt = { value: string; label?: string; count?: number } | string;
+const optValue = (o: Opt) => (typeof o === "string" ? o : o.value);
+const optLabel = (o: Opt) => (typeof o === "string" ? o.replace(/_/g, " ").toLowerCase() : o.label ?? o.value);
+const PAGE = 50;
+
+/** "John Mutua", "ORD-…", "new status: Completed", "reason: …" — never raw ids or enums. */
+function useDetail() {
+  const t = useT();
+  return (log: ActivityLog): string => {
+    const m = (log.metadata && typeof log.metadata === "object" ? log.metadata : {}) as Record<string, unknown>;
+    const parts: string[] = [];
+    for (const k of ["orderNumber", "requestNumber", "scheduleNumber", "transactionNumber", "batchId", "name", "groupName"]) {
+      if (typeof m[k] === "string" && m[k]) parts.push(String(m[k]));
+    }
+    if (typeof m.newPaymentStatus === "string") {
+      const word = t.dynamic(`ops.common.paymentStatus.${m.newPaymentStatus.toUpperCase()}`, undefined, "") || t.dynamic(`status.inputPayment.${m.newPaymentStatus.toUpperCase()}`, undefined, "");
+      if (word) parts.push(t("ops.staff.logs.newStatus", { status: word }));
+      if (typeof m.transactionReference === "string") parts.push(m.transactionReference);
+    }
+    const changed = typeof m.newStatus === "string" && m.newStatus !== m.oldStatus;
+    const status = changed ? (m.newStatus as string) : typeof m.status === "string" && !m.newPaymentStatus ? m.status : null;
+    if (status) {
+      const kind = String(log.entityType ?? "").toUpperCase().includes("INPUT") ? "inputOrder" : String(log.entityType ?? "").toUpperCase().includes("TRANSPORT") ? "transportRequest" : "order";
+      const word = t.dynamic(`status.${kind}.${status.toUpperCase()}`, undefined, "") || t.dynamic(`ops.staff.userStatus.${status.toUpperCase()}`, undefined, "");
+      if (word) parts.push(t("ops.staff.logs.newStatus", { status: word }));
+    }
+    if (typeof m.newRole === "string") parts.push(t("ops.staff.logs.newRole", { role: t.dynamic(`common.roles.${m.newRole.toLowerCase()}`, undefined, "") }));
+    if (typeof m.count === "number") parts.push(t("ops.staff.logs.count", { count: m.count }));
+    if (typeof m.reason === "string" && m.reason) parts.push(t("ops.staff.logs.reason", { reason: m.reason }));
+    return parts.join(" · ");
+  };
 }
 
-import { useStaff } from "@/contexts/StaffContext";
-
 export function ActivityLogs() {
-  const { filteredActivityLogs, fetchActivityLogs, isLoading } = useStaff();
-  
-  const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<string>("all");
-  const [actionFilter, setActionFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-
-  // Fetch activity logs on mount
+  const t = useT();
+  const f = useFormat();
+  const detail = useDetail();
+  const filters = useLoad(() => staffApi.activityFilters(), []);
+  const [action, setAction] = useState("all");
+  const [role, setRole] = useState("all");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [limit, setLimit] = useState(PAGE);
   useEffect(() => {
-    fetchActivityLogs();
-  }, [fetchActivityLogs]);
+    const h = setTimeout(() => setQ(search.trim()), 300);
+    return () => clearTimeout(h);
+  }, [search]);
+  useEffect(() => setLimit(PAGE), [action, role, from, to, q]);
+  const list = useLoad(
+    () =>
+      staffApi.activityLogs({
+        limit,
+        action: action === "all" ? undefined : action,
+        role: role === "all" ? undefined : role,
+        startDate: from || undefined,
+        endDate: to ? `${to}T23:59:59` : undefined,
+        searchQuery: q || undefined,
+      }),
+    [limit, action, role, from, to, q],
+  );
+  const logs = list.data?.logs ?? [];
+  const total = list.data?.total;
+  const roleLabel = (r?: string | null) => (r ? t.dynamic(`common.roles.${r.toLowerCase()}`, undefined, "") : "");
+  const who = (l: ActivityLog) => l.userName ?? [l.user?.profile?.firstName, l.user?.profile?.lastName].filter(Boolean).join(" ") ?? "";
+  const what = (l: ActivityLog) => (l as ActivityLog & { actionLabel?: string }).actionLabel ?? optLabel(l.action);
 
-  // Filter logs based on search and filters
-  const logs = filteredActivityLogs.filter((log) => {
-    const matchesSearch =
-      log.userName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (log.entityName && log.entityName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      log.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesRole = roleFilter === "all" || log.userRole === roleFilter;
-    const matchesAction = actionFilter === "all" || log.action === actionFilter;
-    return matchesSearch && matchesRole && matchesAction;
-  });
-
-  // Logs are already filtered above
-  const filteredLogs = logs;
-
-  // ActivityLog type doesn't have status field - removed status-related functions
-
-  const formatTimestamp = (timestamp: string) => {
-    const date = new Date(timestamp);
-    return date.toLocaleString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const stats = {
-    total: logs.length,
-    today: logs.filter((log) => {
-      const logDate = new Date(log.createdAt);
-      const today = new Date();
-      return logDate.toDateString() === today.toDateString();
-    }).length,
-    successful: logs.length, // ActivityLog doesn't have status field
-    failed: 0,
-  };
+  const actionOptions = useMemo(
+    () => [{ value: "all", label: t("ops.staff.logs.allActions") }, ...(filters.data?.actions ?? []).map((o) => ({ value: optValue(o), label: optLabel(o) }))],
+    [filters.data, t],
+  );
+  const roleOptions = useMemo(
+    () => [
+      { value: "all", label: t("ops.staff.logs.allRoles") },
+      ...((filters.data as { roles?: Opt[] } | null)?.roles ?? []).map((o) => ({ value: optValue(o), label: roleLabel(optValue(o)) || optLabel(o) })),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filters.data, t],
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">User Activity Tracking</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Monitor user activities, track system actions, and maintain accountability
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm">
-            <IconDownload className="mr-2 h-4 w-4" />
-            Export Logs
-          </Button>
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t("ops.staff.logs.title")} description={t("ops.staff.logs.description")} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <Field className="lg:col-span-2">
+          <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>
+          <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.staff.logs.searchPlaceholder")} />
+        </Field>
+        {filters.data ? (
+          <>
+            <Field>
+              <FieldLabel>{t("ops.staff.logs.action")}</FieldLabel>
+              <OptionSelect value={action} onValueChange={setAction} options={actionOptions} />
+            </Field>
+            <Field>
+              <FieldLabel>{t("ops.staff.logs.byRole")}</FieldLabel>
+              <OptionSelect value={role} onValueChange={setRole} options={roleOptions} />
+            </Field>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-2">{filters.loading ? t("common.states.loading") : t("ops.staff.logs.noFilters")}</p>
+        )}
+        <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-2">
+          <Field>
+            <FieldLabel>{t("ops.common.from")}</FieldLabel>
+            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </Field>
+          <Field>
+            <FieldLabel>{t("ops.common.to")}</FieldLabel>
+            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </Field>
         </div>
       </div>
-
-      {/* Statistics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Activities</p>
-                <p className="text-2xl font-bold">{stats.total}</p>
-              </div>
-              <IconClock className="h-8 w-8 text-primary" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Today's Activities</p>
-                <p className="text-2xl font-bold">{stats.today}</p>
-              </div>
-              <IconFileText className="h-8 w-8 text-info" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Successful</p>
-                <p className="text-2xl font-bold">{stats.successful}</p>
-              </div>
-              <IconCheck className="h-8 w-8 text-success" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Failed</p>
-                <p className="text-2xl font-bold">{stats.failed}</p>
-              </div>
-              <IconX className="h-8 w-8 text-destructive" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Search and Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-1">
-              <IconSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by user, action, or entity..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="farmer">Farmer</SelectItem>
-                <SelectItem value="buyer">Buyer</SelectItem>
-                <SelectItem value="officer">Officer</SelectItem>
-                <SelectItem value="staff">Staff</SelectItem>
-                <SelectItem value="aggregation_manager">Manager</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={actionFilter} onValueChange={setActionFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Actions</SelectItem>
-                <SelectItem value="create">Create</SelectItem>
-                <SelectItem value="update">Update</SelectItem>
-                <SelectItem value="delete">Delete</SelectItem>
-                <SelectItem value="view">View</SelectItem>
-                <SelectItem value="export">Export</SelectItem>
-                <SelectItem value="login">Login</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="success">Success</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
-                <SelectItem value="warning">Warning</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Activity Logs Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Activity Logs ({filteredLogs.length})</CardTitle>
-          <CardDescription>Complete audit trail of all system activities</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
-              ))}
-            </div>
-          ) : filteredLogs.length > 0 ? (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Timestamp</TableHead>
-                    <TableHead>User</TableHead>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Entity</TableHead>
-                    <TableHead>Details</TableHead>
-                    <TableHead>IP Address</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredLogs.map((log) => (
-                    <TableRow key={log.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <IconClock className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm">{formatTimestamp(log.createdAt)}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="font-medium">{log.userName}</div>
-                          <Badge variant="outline" className="text-sm">
-                            {log.userRole}
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="capitalize">
-                          {log.action}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="font-medium text-sm">{log.entityName}</div>
-                          <Badge variant="outline" className="text-sm">
-                            {log.entityType}
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="max-w-md">
-                          <p className="text-sm">{log.description}</p>
-                          {log.metadata && Object.keys(log.metadata).length > 0 && (
-                            <div className="mt-2 space-y-1">
-                              {Object.entries(log.metadata).map(([key, value], idx) => (
-                                <div key={idx} className="text-sm text-muted-foreground">
-                                  <span className="font-medium">{key}:</span> {String(value)}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-sm text-muted-foreground">{log.ipAddress || "N/A"}</span>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="bg-green-100 text-green-800">
-                          Success
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          ) : (
-            <div className="text-center py-8">
-              <IconFileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">No activity logs found</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {typeof total === "number" && <p className="text-base text-muted-foreground">{t("ops.staff.logs.showing", { shown: logs.length, total })}</p>}
+      <DataList<ActivityLog>
+        label={t("ops.staff.logs.title")}
+        items={logs}
+        getKey={(l) => l.id}
+        loading={list.loading}
+        error={list.error || undefined}
+        onRetry={list.reload}
+        empty={<EmptyState title={t("ops.staff.logs.empty")} />}
+        renderCard={(l) => (
+          <OpsCard as="article">
+            <p className="text-base font-semibold">{what(l)}</p>
+            <p className="text-base">
+              {who(l)}
+              {l.userRole ? ` (${roleLabel(l.userRole)})` : ""}
+            </p>
+            {detail(l) && <p className="text-base text-muted-foreground">{detail(l)}</p>}
+            <p className="text-sm text-muted-foreground">{f.dateTime(l.createdAt)}</p>
+          </OpsCard>
+        )}
+        columns={[
+          { id: "when", header: t("ops.common.when"), cell: (l) => <span className="whitespace-nowrap">{f.dateTime(l.createdAt)}</span> },
+          {
+            id: "who",
+            header: t("ops.staff.logs.who"),
+            cell: (l) => (
+              <span className="flex flex-col">
+                <span className="font-semibold">{who(l)}</span>
+                {l.userRole && <span className="text-sm text-muted-foreground">{roleLabel(l.userRole)}</span>}
+              </span>
+            ),
+          },
+          { id: "what", header: t("ops.staff.logs.what"), cell: what, className: "whitespace-normal" },
+          { id: "detail", header: t("ops.staff.logs.details"), cell: (l) => <span className="block max-w-md break-words">{detail(l)}</span>, priority: 2, className: "whitespace-normal" },
+        ]}
+      />
+      {typeof total === "number" && logs.length < total && (
+        <Button variant="outline" className="w-full md:w-auto md:self-start" disabled={list.loading} onClick={() => setLimit((l) => Math.min(500, l + PAGE))}>
+          {t("ops.common.loadMore")}
+        </Button>
+      )}
     </div>
   );
 }

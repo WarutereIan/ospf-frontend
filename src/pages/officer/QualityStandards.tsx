@@ -5,8 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import {
-  IconTrendingUp,
-  IconTrendingDown,
   IconAlertTriangle,
   IconCheck,
   IconDownload,
@@ -504,7 +502,7 @@ export function QualityStandards() {
             <div className="flex-1">
               <Label>Date Range</Label>
               <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Date Range">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -518,7 +516,7 @@ export function QualityStandards() {
             <div className="flex-1">
               <Label>Sub-County</Label>
               <Select value={subCountyFilter} onValueChange={setSubCountyFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Sub-County">
                   <SelectValue />
                 </SelectTrigger>
               <SelectContent>
@@ -534,7 +532,7 @@ export function QualityStandards() {
             <div className="flex-1">
               <Label>Aggregation Center</Label>
               <Select value={centerFilter} onValueChange={setCenterFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Aggregation Center">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -555,11 +553,7 @@ export function QualityStandards() {
             <CardTitle className="text-sm font-medium">Overall Compliance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{overallCompliance.toFixed(1)}%</div>
-            <p className="text-sm text-muted-foreground mt-1">
-              <IconTrendingUp className="h-3 w-3 inline mr-1" />
-              +2.5% from last period
-            </p>
+            <div className="text-2xl font-bold">{totalQualityChecks > 0 ? `${overallCompliance.toFixed(1)}%` : "Not enough data yet"}</div>
           </CardContent>
         </Card>
         <Card>
@@ -567,7 +561,7 @@ export function QualityStandards() {
             <CardTitle className="text-sm font-medium">Average Grade A</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{avgGradeA.toFixed(1)}%</div>
+            <div className="text-2xl font-bold">{totalQualityChecks > 0 ? `${avgGradeA.toFixed(1)}%` : "Not enough data yet"}</div>
             <p className="text-sm text-muted-foreground mt-1">Premium quality produce</p>
           </CardContent>
         </Card>
@@ -576,11 +570,7 @@ export function QualityStandards() {
             <CardTitle className="text-sm font-medium">Rejection Rate</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{avgRejectionRate.toFixed(2)}%</div>
-            <p className="text-sm text-muted-foreground mt-1">
-              <IconTrendingDown className="h-3 w-3 inline mr-1" />
-              -0.3% improvement
-            </p>
+            <div className="text-2xl font-bold">{totalQualityChecks > 0 ? `${avgRejectionRate.toFixed(2)}%` : "Not enough data yet"}</div>
           </CardContent>
         </Card>
         <Card>

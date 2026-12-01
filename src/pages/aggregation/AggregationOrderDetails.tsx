@@ -1,422 +1,318 @@
-import { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * One order at the centre: Start preparing → Ready for collection → Release to
+ * the buyer (records the stock-out, batch prefilled) → Collected. The next step
+ * is the sticky action at the bottom on phones.
+ */
+import { useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
+import { IconCheck, IconCircleDashed } from "@tabler/icons-react";
+import { useFormat, useT } from "@/i18n";
+import { cn } from "@/lib/utils";
+import { PATHS } from "@/lib/navigation";
+import { showSuccess } from "@/lib/toast";
+import { announce } from "@/lib/announce";
+import { aggApi, num, personName, type InventoryBatch, type MarketOrder } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@/components/ui/error-state";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatusChip } from "@/components/ui/status-chip";
+import { Money, Quantity } from "@/components/ui/money";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
 import {
-  IconArrowLeft,
-  IconMapPin,
-  IconUser,
-  IconLoader2,
-  IconArrowRight,
-  IconCircleCheck,
-  IconPackage,
-  IconQrcode,
-} from "@tabler/icons-react";
-import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { usePayment } from "@/contexts/PaymentContext";
-import { useAggregation } from "@/contexts/AggregationContext";
-import { startOrderProcessing, markOrderReadyForCollection } from "@/services/marketplaceService";
-import { showSuccess, showError } from "@/lib/toast";
+  Fact,
+  Facts,
+  InlineError,
+  OpsCard,
+  OpsDialog,
+  StickyAction,
+  TelLink,
+  daysSince,
+  useErrorText,
+  useGradeLabel,
+  useLoad,
+  useVarietyLabel,
+} from "@/components/ops/kit";
+import { OrderPaymentChip, RELEASE_STATUSES, useMyCenter } from "@/components/ops/aggregation";
+
+const STEP_ORDER = ["prepare", "ready", "released", "collected"] as const;
+type Step = (typeof STEP_ORDER)[number];
+
+function stepsDone(o: MarketOrder): number {
+  const s = o.status;
+  if (["COLLECTED", "OUT_FOR_DELIVERY", "IN_TRANSIT", "DELIVERED", "COMPLETED"].includes(s)) return 4;
+  if (s === "RELEASED" || o.stockOutRecorded) return 3;
+  if (RELEASE_STATUSES.includes(s)) return 2;
+  if (s === "PROCESSING") return 1;
+  return 0;
+}
 
 export function AggregationOrderDetails() {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const { selectedOrder, fetchOrderById, isLoading } = useMarketplace();
-  const { payments, fetchPayments } = usePayment();
-  const { selectedCenter } = useAggregation();
-  
-  const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
-  const [completingOrderId, setCompletingOrderId] = useState<string | null>(null);
+  const { id = "" } = useParams();
+  const t = useT();
+  const f = useFormat();
+  const variety = useVarietyLabel();
+  const grade = useGradeLabel();
+  const errorText = useErrorText();
+  const { center } = useMyCenter();
+  const order = useLoad(() => aggApi.order(id), [id]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [releaseOpen, setReleaseOpen] = useState(false);
 
-  // Fetch order details on mount
-  useEffect(() => {
-    if (id) {
-      fetchOrderById(id);
-      fetchPayments({ orderId: id });
-    }
-  }, [id, fetchOrderById, fetchPayments]);
+  const o = order.data;
+  const back = { to: PATHS.aggOrders, label: t("common.nav.orders") };
 
-  const order = selectedOrder;
-  const payment = payments.find((p) => p.orderId === id);
-
-  const handleStartProcessing = async () => {
-    if (!id) return;
-    
-    setProcessingOrderId(id);
-    try {
-      const result = await startOrderProcessing(id);
-      if (result.error) {
-        showError("Failed to Start Processing", result.error);
-      } else {
-        showSuccess("Processing Started", "Order is now being processed");
-        // Refresh order details
-        await fetchOrderById(id);
-      }
-    } catch (error) {
-      showError("Failed to Start Processing", error instanceof Error ? error.message : "An error occurred");
-    } finally {
-      setProcessingOrderId(null);
-    }
-  };
-
-  const handleMarkReadyForCollection = async () => {
-    if (!id) return;
-    
-    setCompletingOrderId(id);
-    try {
-      const result = await markOrderReadyForCollection(id);
-      if (result.error) {
-        showError("Failed to Mark Ready", result.error);
-      } else {
-        showSuccess("Order Ready", "Order is now ready for buyer collection");
-        // Refresh order details
-        await fetchOrderById(id);
-      }
-    } catch (error) {
-      showError("Failed to Mark Ready", error instanceof Error ? error.message : "An error occurred");
-    } finally {
-      setCompletingOrderId(null);
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "ready_to_process":
-        return "bg-blue-100 text-blue-800 border-blue-300";
-      case "processing":
-        return "bg-yellow-100 text-yellow-800 border-yellow-300";
-      case "ready_for_collection":
-        return "bg-green-100 text-green-800 border-green-300";
-      case "completed":
-        return "bg-green-100 text-green-800 border-green-300";
-      case "cancelled":
-      case "rejected":
-        return "bg-red-100 text-red-800 border-red-300";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-300";
-    }
-  };
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case "ready_to_process":
-        return "Ready to Process";
-      case "processing":
-        return "Processing";
-      case "ready_for_collection":
-        return "Ready for Collection";
-      default:
-        return status.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
-    }
-  };
-
-  if (isLoading) {
+  if (order.error) {
     return (
-      <div className="space-y-6">
-        <div className="h-8 bg-muted animate-pulse rounded w-48" />
-        <div className="h-64 bg-muted animate-pulse rounded-lg" />
-      </div>
+      <>
+        <PageHeader title={t("ops.aggregation.orders.detailTitle")} back={back} />
+        <ErrorState error={order.error} onRetry={order.reload} />
+      </>
     );
   }
+  if (!o) return <PageSkeleton />;
 
-  if (!order) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <Link to="/dashboard/aggregation/order-processing">
-            <Button variant="ghost" size="sm" className="mb-4">
-              <IconArrowLeft className="mr-2 h-4 w-4" />
-              Back to Order Processing
-            </Button>
-          </Link>
-          <h1 className="text-2xl sm:text-3xl font-bold">Order Not Found</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            The order you're looking for doesn't exist.
-          </p>
-        </div>
-      </div>
-    );
+  const done = stepsDone(o);
+  const run = async (fn: () => Promise<unknown>, successKey: Parameters<typeof t>[0], failKey: Parameters<typeof t>[0]) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      const msg = t(successKey, { order: o.orderNumber });
+      showSuccess(msg);
+      announce(msg);
+      await order.reload();
+    } catch (e) {
+      setError(errorText(e, failKey));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  let action: { label: string; onClick: () => void; variant?: "default" | "success" } | null = null;
+  let waitingNote: string | null = null;
+  if (o.status === "READY_TO_PROCESS") {
+    action = { label: t("ops.aggregation.orders.startAction"), onClick: () => run(() => aggApi.startProcessing(o.id), "ops.aggregation.orders.started", "ops.aggregation.orders.actionFailed") };
+  } else if (o.status === "PROCESSING") {
+    action = { label: t("ops.aggregation.orders.markReadyAction"), onClick: () => run(() => aggApi.readyForCollection(o.id), "ops.aggregation.orders.markedReady", "ops.aggregation.orders.actionFailed") };
+  } else if (RELEASE_STATUSES.includes(o.status) && !o.stockOutRecorded) {
+    action = { label: t("ops.aggregation.orders.releaseAction"), onClick: () => setReleaseOpen(true), variant: "success" };
+  } else if (o.status === "RELEASED" && o.fulfillmentType !== "request_transport") {
+    action = { label: t("ops.aggregation.orders.collectedAction"), onClick: () => run(() => aggApi.markCollected(o.id), "ops.aggregation.orders.collected", "ops.aggregation.orders.actionFailed") };
+  } else if (o.status === "RELEASED") {
+    waitingNote = t("ops.aggregation.orders.waitingTransporter");
+  } else if (["ORDER_PLACED", "ORDER_ACCEPTED", "PAYMENT_SECURED"].includes(o.status)) {
+    waitingNote = t("ops.aggregation.orders.waitingPayment");
   }
+
+  const stepLabel: Record<Step, string> = {
+    prepare: t("ops.aggregation.orders.steps.prepare"),
+    ready: t("ops.aggregation.orders.steps.ready"),
+    released: t("ops.aggregation.orders.steps.released"),
+    collected: t("ops.aggregation.orders.steps.collected"),
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="flex flex-col gap-5 pb-24 md:pb-0">
+      <PageHeader title={o.orderNumber} back={back} description={personName(o.buyer, t("ops.common.unknownBuyer"))} />
       <div>
-        <Link to="/dashboard/aggregation/order-processing">
-          <Button variant="ghost" size="sm" className="mb-4">
-            <IconArrowLeft className="mr-2 h-4 w-4" />
-            Back to Order Processing
+        <StatusChip kind="order" status={o.status} />
+      </div>
+
+      <ol aria-label={t("ops.aggregation.orders.stepsLabel")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {STEP_ORDER.map((s, i) => {
+          const isDone = i < done;
+          const isCurrent = i === done;
+          return (
+            <li
+              key={s}
+              className={cn(
+                "flex min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-base",
+                isDone ? "border-success bg-success-tint text-success-ink" : isCurrent ? "border-primary font-semibold" : "border-border text-muted-foreground",
+              )}
+            >
+              {isDone ? <IconCheck aria-hidden="true" className="size-5 shrink-0" /> : <IconCircleDashed aria-hidden="true" className="size-5 shrink-0" />}
+              <span>
+                {stepLabel[s]}
+                <span className="sr-only">
+                  {" "}
+                  {isDone ? t("ops.common.stepDone") : isCurrent ? t("ops.common.stepNow") : t("ops.common.stepLater")}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <OpsCard>
+        <Facts>
+          <Fact label={t("ops.common.produce")}>
+            {variety(o.variety)}
+            {o.listing?.qualityGrade ? ` · ${grade(o.listing.qualityGrade)}` : ""}
+          </Fact>
+          <Fact label={t("ops.common.quantity")}>
+            <Quantity kg={o.quantity} size="lg" />
+          </Fact>
+          <Fact label={t("ops.common.orderValue")}>
+            <Money amount={o.totalAmount} />
+          </Fact>
+          <Fact label={t("ops.common.payment")}>
+            <OrderPaymentChip status={o.paymentStatus} />
+          </Fact>
+          <Fact label={t("ops.aggregation.orders.howCollected")}>
+            {o.fulfillmentType === "request_transport" ? t("ops.aggregation.orders.byTransporter") : t("ops.aggregation.orders.buyerCollects")}
+          </Fact>
+          <Fact label={t("ops.common.placed")}>{f.date(o.createdAt)}</Fact>
+        </Facts>
+      </OpsCard>
+
+      <OpsCard>
+        <Facts className="grid-cols-1 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <Fact label={t("ops.common.buyer")}>{personName(o.buyer, t("ops.common.unknownBuyer"))}</Fact>
+            <TelLink phone={o.buyer?.phone} variant="inline" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Fact label={t("ops.common.farmer")}>{personName(o.farmer, t("ops.common.unknownFarmer"))}</Fact>
+            <TelLink phone={o.farmer?.phone} variant="inline" />
+          </div>
+        </Facts>
+      </OpsCard>
+
+      {waitingNote && <p className="rounded-lg bg-info-tint px-4 py-3 text-base text-info-ink">{waitingNote}</p>}
+      <InlineError>{error}</InlineError>
+
+      {action && (
+        <StickyAction>
+          <Button size="lg" variant={action.variant ?? "default"} className="w-full md:w-auto" disabled={busy} onClick={action.onClick}>
+            {busy ? t("common.states.saving") : action.label}
           </Button>
-        </Link>
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Order Details</h1>
-            <p className="text-sm text-muted-foreground mt-1">Order #{order.orderNumber}</p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {order.status === "ready_to_process" && (
-              <Button
-                onClick={handleStartProcessing}
-                disabled={processingOrderId === order.id}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                {processingOrderId === order.id ? (
-                  <>
-                    <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Starting...
-                  </>
-                ) : (
-                  <>
-                    <IconArrowRight className="mr-2 h-4 w-4" />
-                    Start Processing
-                  </>
-                )}
-              </Button>
-            )}
-            {order.status === "processing" && (
-              <Button
-                onClick={handleMarkReadyForCollection}
-                disabled={completingOrderId === order.id}
-                className="bg-green-600 hover:bg-green-700"
-              >
-                {completingOrderId === order.id ? (
-                  <>
-                    <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Completing...
-                  </>
-                ) : (
-                  <>
-                    <IconCircleCheck className="mr-2 h-4 w-4" />
-                    Mark Ready for Collection
-                  </>
-                )}
-              </Button>
-            )}
-            <Badge variant="outline" className={getStatusColor(order.status)}>
-              {getStatusLabel(order.status)}
-            </Badge>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Buyer Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <IconUser className="h-5 w-5" />
-              Buyer Information
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Name</p>
-              <p className="font-medium">{order.buyerName}</p>
-            </div>
-            {order.buyerPhone && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Phone</p>
-                <p>{order.buyerPhone}</p>
-              </div>
-            )}
-            {order.deliveryLocation && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Delivery Location</p>
-                <p className="font-medium flex items-center gap-1">
-                  <IconMapPin className="h-4 w-4" />
-                  {order.deliveryLocation}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Farmer Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <IconUser className="h-5 w-5" />
-              Farmer Information
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Name</p>
-              <p className="font-medium">{order.farmerName}</p>
-            </div>
-            {order.farmerPhone && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Phone</p>
-                <p>{order.farmerPhone}</p>
-              </div>
-            )}
-            {order.farmerRating && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Rating</p>
-                <div className="flex items-center gap-1">
-                  <span className="font-medium">{order.farmerRating.toFixed(1)}</span>
-                  <span className="text-muted-foreground">/ 5.0</span>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Order Details */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Order Details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Variety</p>
-              <p className="font-medium">{order.variety}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Quantity</p>
-              <p className="font-medium">{order.quantity} kg</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Quality Grade</p>
-              <Badge variant="outline" className="mt-1">
-                Grade {order.qualityGrade}
-              </Badge>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Price per Kg</p>
-              <p className="font-medium">KES {order.pricePerKg.toLocaleString()}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Total Amount</p>
-              <p className="font-medium text-lg">KES {order.totalAmount.toLocaleString()}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Order Date</p>
-              <p className="font-medium">{new Date(order.createdAt).toLocaleDateString()}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Batch & Traceability */}
-      {(order.batchId || order.qrCode) && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <IconPackage className="h-5 w-5" />
-              Batch & Traceability
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {order.batchId && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Batch ID</p>
-                <p className="font-mono font-medium">{order.batchId}</p>
-              </div>
-            )}
-            {order.qrCode && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">QR Code</p>
-                <div className="flex items-center gap-2">
-                  <IconQrcode className="h-5 w-5 text-muted-foreground" />
-                  <p className="font-mono font-medium">{order.qrCode}</p>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        </StickyAction>
       )}
 
-      {/* Payment Information */}
-      {payment && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Payment Information</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Payment Status</p>
-                <Badge variant="outline" className="mt-1">
-                  {payment.status?.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()) || "Pending"}
-                </Badge>
-              </div>
-              {payment.amount && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1">Payment Amount</p>
-                  <p className="font-medium">KES {payment.amount.toLocaleString()}</p>
-                </div>
-              )}
-              {payment.method && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1">Payment Method</p>
-                  <p className="font-medium">{payment.method}</p>
-                </div>
-              )}
-              {payment.transactionReference && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1">Transaction Reference</p>
-                  <p className="font-mono text-sm">{payment.transactionReference}</p>
-                </div>
-              )}
-              {payment.confirmedAt && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1">Payment Confirmed At</p>
-                  <p className="font-medium">{new Date(payment.confirmedAt).toLocaleString()}</p>
-                </div>
-              )}
-              {payment.farmerConfirmedAt && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1">Farmer Confirmed At</p>
-                  <p className="font-medium">{new Date(payment.farmerConfirmedAt).toLocaleString()}</p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Collection Status */}
-      {(order.stockOutRecorded || order.collected !== undefined) && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Collection Status</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Stock Out Recorded</p>
-                <Badge variant="outline" className={order.stockOutRecorded ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>
-                  {order.stockOutRecorded ? "Yes" : "No"}
-                </Badge>
-              </div>
-              {order.collected !== undefined && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1">Collected by Buyer</p>
-                  <Badge variant="outline" className={order.collected ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}>
-                    {order.collected ? "Yes" : "No"}
-                  </Badge>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Notes */}
-      {order.notes && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Notes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm whitespace-pre-wrap">{order.notes}</p>
-          </CardContent>
-        </Card>
+      {releaseOpen && (
+        <ReleaseDialog
+          order={o}
+          centerId={o.aggregationCenterId ?? center?.id ?? ""}
+          onClose={() => setReleaseOpen(false)}
+          onReleased={async () => {
+            setReleaseOpen(false);
+            const msg = t("ops.aggregation.orders.released", { order: o.orderNumber });
+            showSuccess(msg);
+            announce(msg);
+            await order.reload();
+          }}
+        />
       )}
     </div>
+  );
+}
+
+/** Release to buyer = record the stock-out from a batch (prefilled) for the order's quantity. */
+function ReleaseDialog({
+  order,
+  centerId,
+  onClose,
+  onReleased,
+}: {
+  order: MarketOrder;
+  centerId: string;
+  onClose: () => void;
+  onReleased: () => Promise<void>;
+}) {
+  const t = useT();
+  const f = useFormat();
+  const variety = useVarietyLabel();
+  const grade = useGradeLabel();
+  const errorText = useErrorText();
+  const inv = useLoad(() => aggApi.inventory(centerId), [centerId], !!centerId);
+  const qty = num(order.quantity);
+  const batches = useMemo(
+    () =>
+      (inv.data ?? [])
+        .filter((b) => b.variety === order.variety && num(b.quantity) > 0)
+        .sort((a, b) => new Date(a.stockInDate).getTime() - new Date(b.stockInDate).getTime()),
+    [inv.data, order.variety],
+  );
+  const preferred = useMemo(() => {
+    const known = [order.listing?.batchId, order.batchId].filter(Boolean);
+    return batches.find((b) => known.includes(b.batchId)) ?? batches.find((b) => num(b.quantity) >= qty) ?? batches[0];
+  }, [batches, order, qty]);
+  const [batchId, setBatchId] = useState<string | null>(null);
+  const chosen: InventoryBatch | undefined = batches.find((b) => b.batchId === (batchId ?? preferred?.batchId));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await aggApi.createStockOut({
+        centerId,
+        orderId: order.id,
+        variety: order.variety,
+        quantity: qty,
+        qualityGrade: String(chosen?.qualityGrade ?? order.listing?.qualityGrade ?? "B").toUpperCase(),
+        ...(chosen ? { batchId: chosen.batchId } : {}),
+        buyerId: order.buyer?.id,
+        buyerName: personName(order.buyer) || undefined,
+      });
+      await onReleased();
+    } catch (e) {
+      setError(errorText(e, "ops.aggregation.orders.releaseFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("ops.aggregation.orders.releaseTitle", { order: order.orderNumber })}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
+          </Button>
+          <Button variant="success" className="w-full sm:w-auto" disabled={busy || inv.loading} onClick={submit}>
+            {busy ? t("common.states.saving") : t("ops.aggregation.orders.releaseConfirm", { kg: f.kg(qty) })}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-base">{t("ops.aggregation.orders.releaseBody", { kg: f.kg(qty), variety: variety(order.variety) })}</p>
+      {inv.error ? (
+        <ErrorState error={inv.error} onRetry={inv.reload} />
+      ) : batches.length === 0 && !inv.loading ? (
+        <p className="rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-ink">{t("ops.aggregation.orders.noBatch")}</p>
+      ) : (
+        <Field>
+          <FieldLabel>{t("ops.aggregation.orders.batch")}</FieldLabel>
+          <OptionSelect
+            value={chosen?.batchId}
+            onValueChange={setBatchId}
+            options={batches.map((b) => ({
+              value: b.batchId,
+              label: t("ops.aggregation.orders.batchOption", {
+                code: b.batchId,
+                kg: f.kg(b.quantity),
+                grade: grade(b.qualityGrade),
+                days: daysSince(b.stockInDate),
+              }),
+            }))}
+          />
+          <FieldDescription>{t("ops.aggregation.orders.batchHint")}</FieldDescription>
+        </Field>
+      )}
+      <Field>
+        <FieldLabel>{t("ops.aggregation.orders.releaseQty")}</FieldLabel>
+        <Input value={f.kg(qty)} readOnly aria-readonly="true" />
+      </Field>
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
   );
 }

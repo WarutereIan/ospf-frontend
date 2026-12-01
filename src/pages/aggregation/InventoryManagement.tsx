@@ -1,439 +1,221 @@
-import { useState, useEffect, useMemo } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Stock at the centre: one card per batch (kg large, age in plain words) with
+ * "Record loss" for spoiled or damaged produce.
+ */
+import { useMemo, useState } from "react";
+import { useFormat, useT } from "@/i18n";
+import { showSuccess } from "@/lib/toast";
+import { announce } from "@/lib/announce";
+import { aggApi, num, personName, type InventoryBatch } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { DataList } from "@/components/ui/data-list";
+import { StatusChip } from "@/components/ui/status-chip";
+import { Quantity } from "@/components/ui/money";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  IconPackage,
-  IconDownload,
-  IconRefresh,
-  IconSearch,
-} from "@tabler/icons-react";
-import { cn } from "@/lib/utils";
-import { useAggregation } from "@/contexts/AggregationContext";
-import { ErrorState } from "@/components/ui/error-state";
-import { useCatalog } from "@/contexts/CatalogContext";
-import type { InventoryItem } from "@/types/aggregation";
+import { Textarea } from "@/components/ui/textarea";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { Fact, Facts, InlineError, OpsCard, OpsDialog, ageBand, daysSince, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
+import { CenterPicker, useMyCenter } from "@/components/ops/aggregation";
+
+const LOSS_CATEGORIES = ["SPOILAGE", "DAMAGE", "EXPIRED", "OTHER"] as const;
+
+function AgeChip({ date }: { date: string }) {
+  const t = useT();
+  const days = daysSince(date);
+  const band = ageBand(days);
+  const tone = band === "fresh" ? "success" : band === "use_soon" ? "warning" : "danger";
+  return <StatusChip tone={tone} size="sm" label={t(`ops.aggregation.stock.age.${band}`, { days })} />;
+}
 
 export function InventoryManagement() {
-  const { inventory, fetchInventory, isLoading, selectedCenter, centers, fetchCenters, error: dataError } = useAggregation();
-  const { varieties: catalogVarieties, qualityGrades: catalogGrades, getGradeColor } = useCatalog();
-  
-  const [searchTerm, setSearchTerm] = useState("");
-  const [varietyFilter, setVarietyFilter] = useState("all");
-  const [gradeFilter, setGradeFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [cardFilter, setCardFilter] = useState<"all" | "fresh" | "aging" | "critical">("all");
+  const t = useT();
+  const f = useFormat();
+  const variety = useVarietyLabel();
+  const grade = useGradeLabel();
+  const { center, centers, error: centerError, reload: reloadCenters, select } = useMyCenter();
+  const inv = useLoad(() => aggApi.inventory(center?.id), [center?.id], !!center?.id);
+  const [loss, setLoss] = useState<InventoryBatch | null>(null);
 
-
-  const [selectedBatch, setSelectedBatch] = useState<InventoryItem | null>(null);
-  const [batchModalOpen, setBatchModalOpen] = useState(false);
-
-  const getBatchNumber = (item: InventoryItem) => item.batchId || item.id;
-
-  const getStockInDate = (item: InventoryItem) =>
-    item.createdAt || item.stockInDate || undefined;
-
-  const getAgeDays = (item: InventoryItem) => {
-    const raw = getStockInDate(item);
-    if (!raw) return item.storageDuration || 0;
-    const d = new Date(raw);
-    if (Number.isNaN(d.getTime())) return item.storageDuration || 0;
-    const diffMs = Date.now() - d.getTime();
-    return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
-  };
-
-  const getAgeStatus = (ageDays: number): "fresh" | "aging" | "critical" => {
-    if (ageDays < 5) return "fresh";
-    if (ageDays <= 7) return "aging";
-    return "critical";
-  };
-
-  const centerNameById = useMemo(() => {
-    const map = new Map<string, string>();
-    centers.forEach((c) => map.set(c.id, c.name));
-    return map;
-  }, [centers]);
-
-  // Fetch inventory on mount
-  useEffect(() => {
-    fetchCenters();
-    fetchInventory(selectedCenter?.id);
-  }, [fetchCenters, fetchInventory, selectedCenter?.id]);
-
-  // Filter inventory based on filters
-  const filteredInventory = useMemo(() => {
-    let filtered = [...inventory];
-
-    if (searchTerm) {
-      filtered = filtered.filter(
-        (item) =>
-          item.variety.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          item.farmerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          item.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          (item.batchId || "").toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    if (varietyFilter !== "all") {
-      filtered = filtered.filter((item) => item.variety.toLowerCase() === varietyFilter);
-    }
-
-    if (gradeFilter !== "all") {
-      filtered = filtered.filter((item) => item.qualityGrade === gradeFilter);
-    }
-
-    if (statusFilter !== "all") {
-      filtered = filtered.filter((item) => item.status === statusFilter);
-    }
-
-    // Apply card filter
-    if (cardFilter !== "all") {
-      filtered = filtered.filter((item) => getAgeStatus(getAgeDays(item)) === cardFilter);
-    }
-
-    // Sort by age (oldest first) to prioritize action on older batches
-    filtered.sort((a, b) => getAgeDays(b) - getAgeDays(a));
-
-    return filtered;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inventory, searchTerm, varietyFilter, gradeFilter, statusFilter, cardFilter]);
-
-  const totalStock = inventory.reduce((sum, item) => sum + item.quantity, 0);
-  const freshStockKg = inventory
-    .filter((i) => getAgeStatus(getAgeDays(i)) === "fresh")
-    .reduce((sum, i) => sum + i.quantity, 0);
-  const agingStockKg = inventory
-    .filter((i) => getAgeStatus(getAgeDays(i)) === "aging")
-    .reduce((sum, i) => sum + i.quantity, 0);
-  const criticalStockKg = inventory
-    .filter((i) => getAgeStatus(getAgeDays(i)) === "critical")
-    .reduce((sum, i) => sum + i.quantity, 0);
-
-
+  const batches = useMemo(
+    () => (inv.data ?? []).filter((b) => num(b.quantity) > 0).sort((a, b) => new Date(a.stockInDate).getTime() - new Date(b.stockInDate).getTime()),
+    [inv.data],
+  );
+  const total = batches.reduce((s, b) => s + num(b.quantity), 0);
+  const capacity = num(center?.totalCapacity);
+  const byVariety = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const b of batches) m.set(b.variety, (m.get(b.variety) ?? 0) + num(b.quantity));
+    return [...m.entries()];
+  }, [batches]);
 
   return (
-    <div className="space-y-6">
-      <ErrorState message={dataError} onRetry={() => fetchInventory(selectedCenter?.id)} />
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Inventory Management</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Real-time stock levels and storage tracking
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm">
-            <IconDownload className="mr-2 h-4 w-4" />
-            Export
-          </Button>
-          <Button variant="outline" size="sm">
-            <IconRefresh className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t("ops.aggregation.stock.title")} description={center?.name} />
+      <CenterPicker centers={centers} value={center?.id} onChange={select} />
+      {centerError ? <ErrorState error={centerError} onRetry={reloadCenters} /> : null}
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card
-          className={cn(
-            "cursor-pointer transition-all hover:shadow-md",
-            cardFilter === "all" && "ring-2 ring-primary"
-          )}
-          onClick={() => {
-            setCardFilter("all");
-            setStatusFilter("all");
+      {inv.data && (
+        <OpsCard>
+          <Facts>
+            <Fact label={t("ops.aggregation.stock.total")}>
+              <Quantity kg={total} size="xl" />
+            </Fact>
+            {capacity > 0 && <Fact label={t("ops.aggregation.stock.space")}>{t("ops.aggregation.stock.spaceValue", { kg: f.kg(Math.max(0, capacity - total)) })}</Fact>}
+            {byVariety.map(([v, kg]) => (
+              <Fact key={v} label={variety(v)}>
+                {f.kg(kg)}
+              </Fact>
+            ))}
+          </Facts>
+          <p className="text-sm text-muted-foreground">{t("ops.aggregation.stock.ageRule")}</p>
+        </OpsCard>
+      )}
+
+      <DataList<InventoryBatch>
+        label={t("ops.aggregation.stock.batches")}
+        items={batches}
+        getKey={(b) => b.id}
+        loading={inv.loading}
+        error={inv.error || undefined}
+        onRetry={inv.reload}
+        empty={<EmptyState title={t("ops.aggregation.stock.empty")} description={t("ops.aggregation.stock.emptyBody")} />}
+        renderCard={(b) => (
+          <OpsCard as="article">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold">
+                  {variety(b.variety)} · {grade(b.qualityGrade)}
+                </h3>
+                <p className="text-base text-muted-foreground">{personName(b.farmer, b.farmerName ?? "")}</p>
+              </div>
+              <Quantity kg={b.quantity} size="lg" />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <AgeChip date={b.stockInDate} />
+              <span className="text-sm text-muted-foreground">
+                {t("ops.aggregation.batchCodeValue", { code: b.batchId })} · {t("ops.aggregation.stock.inSince", { date: f.date(b.stockInDate) })}
+              </span>
+            </div>
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setLoss(b)}>
+              {t("ops.aggregation.stock.recordLoss")}
+            </Button>
+          </OpsCard>
+        )}
+        columns={[
+          { id: "what", header: t("ops.common.produce"), cell: (b) => `${variety(b.variety)} · ${grade(b.qualityGrade)}` },
+          { id: "qty", header: t("ops.common.quantity"), cell: (b) => <Quantity kg={b.quantity} size="sm" />, align: "right" },
+          { id: "age", header: t("ops.aggregation.stock.ageHeader"), cell: (b) => <AgeChip date={b.stockInDate} /> },
+          { id: "farmer", header: t("ops.common.farmer"), cell: (b) => personName(b.farmer, b.farmerName ?? ""), priority: 2 },
+          { id: "batch", header: t("ops.aggregation.batchCode"), cell: (b) => b.batchId, priority: 2 },
+          {
+            id: "act",
+            header: <span className="sr-only">{t("ops.common.actions")}</span>,
+            cell: (b) => (
+              <Button variant="outline" size="sm" onClick={() => setLoss(b)}>
+                {t("ops.aggregation.stock.recordLoss")}
+              </Button>
+            ),
+          },
+        ]}
+      />
+
+      {loss && center && (
+        <LossDialog
+          batch={loss}
+          centerId={center.id}
+          onClose={() => setLoss(null)}
+          onSaved={() => {
+            setLoss(null);
+            void inv.reload();
           }}
-        >
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Stock</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalStock} kg</div>
-            <p className="text-sm text-muted-foreground mt-1">Across all varieties</p>
-          </CardContent>
-        </Card>
-        <Card
-          className={cn(
-            "cursor-pointer transition-all hover:shadow-md",
-            cardFilter === "fresh" && "ring-2 ring-green-500"
-          )}
-          onClick={() => {
-            setCardFilter("fresh");
-            setStatusFilter("fresh");
-          }}
-        >
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Fresh Stock</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-success">
-              {freshStockKg.toLocaleString()} kg
-            </div>
-            <p className="text-sm text-muted-foreground mt-1">&lt; 5 days old</p>
-          </CardContent>
-        </Card>
-        <Card
-          className={cn(
-            "cursor-pointer transition-all hover:shadow-md",
-            cardFilter === "aging" && "ring-2 ring-yellow-500"
-          )}
-          onClick={() => {
-            setCardFilter("aging");
-            setStatusFilter("aging");
-          }}
-        >
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Aging Stock</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-warning">
-              {agingStockKg.toLocaleString()} kg
-            </div>
-            <p className="text-sm text-muted-foreground mt-1">5-7 days old</p>
-          </CardContent>
-        </Card>
-        <Card
-          className={cn(
-            "cursor-pointer transition-all hover:shadow-md",
-            cardFilter === "critical" && "ring-2 ring-red-500"
-          )}
-          onClick={() => {
-            setCardFilter("critical");
-            setStatusFilter("critical");
-          }}
-        >
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Critical Stock</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-destructive">
-              {criticalStockKg.toLocaleString()} kg
-            </div>
-            <p className="text-sm text-muted-foreground mt-1">&gt; 7 days old</p>
-          </CardContent>
-        </Card>
-      </div>
-
-    
-
-      {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
-              <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search by variety, farmer, batch #, or ID..."
-                className="pl-10"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            <Select value={varietyFilter} onValueChange={(value) => setVarietyFilter(value || "all")}>
-              <SelectTrigger className="w-full md:w-[150px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Varieties</SelectItem>
-                {catalogVarieties.filter(v => v.isActive).map(v => (
-                  <SelectItem key={v.id} value={v.code}>{v.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={gradeFilter} onValueChange={(value) => setGradeFilter(value || "all")}>
-              <SelectTrigger className="w-full md:w-[120px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Grades</SelectItem>
-                {catalogGrades.filter(g => g.isActive).map(g => (
-                  <SelectItem key={g.id} value={g.code}>{g.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value || "all")}>
-              <SelectTrigger className="w-full md:w-[150px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="fresh">Fresh</SelectItem>
-                <SelectItem value="aging">Aging</SelectItem>
-                <SelectItem value="critical">Critical</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Inventory Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Inventory Table</CardTitle>
-          <CardDescription>
-            {filteredInventory.length} item(s) found
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
-              ))}
-            </div>
-          ) : filteredInventory.length > 0 ? (
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Batch #</TableHead>
-                    <TableHead>Variety</TableHead>
-                    <TableHead>Grade</TableHead>
-                    <TableHead>Qty</TableHead>
-                    <TableHead>Age</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Farmer</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredInventory.map((item) => {
-                    const ageDays = getAgeDays(item);
-                    const status = getAgeStatus(ageDays);
-                    const statusEmoji = status === "fresh" ? "🟢" : status === "aging" ? "🟡" : "🔴";
-                    const ageDisplay = `${ageDays}d`;
-
-                    return (
-                      <TableRow
-                        key={item.id}
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => {
-                          setSelectedBatch(item);
-                          setBatchModalOpen(true);
-                        }}
-                      >
-                        <TableCell className="font-medium">{getBatchNumber(item)}</TableCell>
-                        <TableCell>{item.variety}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className={getGradeColor(item.qualityGrade)}>
-                            {item.qualityGrade}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-semibold">{item.quantity.toLocaleString()} kg</TableCell>
-                        <TableCell>{ageDisplay}</TableCell>
-                        <TableCell>
-                          <span className="text-lg">{statusEmoji}</span>
-                        </TableCell>
-                        <TableCell>{item.farmerName}</TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          ) : (
-            <div className="text-center py-12">
-              <IconPackage className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-lg font-medium text-muted-foreground">No inventory found</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Try adjusting your filters
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Batch details modal */}
-      <Dialog open={batchModalOpen} onOpenChange={setBatchModalOpen}>
-        <DialogContent className="sm:max-w-[720px]">
-          <DialogHeader>
-            <DialogTitle>Batch Details</DialogTitle>
-            <DialogDescription>
-              Full details for Batch #{selectedBatch ? getBatchNumber(selectedBatch) : ""}
-            </DialogDescription>
-          </DialogHeader>
-          {selectedBatch && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-2">
-              <div>
-                <p className="text-sm text-muted-foreground">Batch #</p>
-                <p className="font-medium">{getBatchNumber(selectedBatch)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Inventory ID</p>
-                <p className="font-medium">{selectedBatch.id}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Center</p>
-                <p className="font-medium">
-                  {centerNameById.get(selectedBatch.centerId) || selectedBatch.centerId}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Farmer</p>
-                <p className="font-medium">{selectedBatch.farmerName}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Variety</p>
-                <p className="font-medium">{selectedBatch.variety}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Grade</p>
-                <p className="font-medium">Grade {selectedBatch.qualityGrade}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Quantity</p>
-                <p className="font-medium">{selectedBatch.quantity.toLocaleString()} kg</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Age</p>
-                <p className="font-medium">
-                  {getAgeDays(selectedBatch)} days ({getAgeStatus(getAgeDays(selectedBatch))})
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Stock-in date</p>
-                <p className="font-medium">
-                  {getStockInDate(selectedBatch)
-                    ? new Date(getStockInDate(selectedBatch) as string).toLocaleString()
-                    : "N/A"}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Storage duration (backend)</p>
-                <p className="font-medium">{selectedBatch.storageDuration ?? 0} days</p>
-              </div>
-              {selectedBatch.location && (
-                <div>
-                  <p className="text-sm text-muted-foreground">Location</p>
-                  <p className="font-medium">{selectedBatch.location}</p>
-                </div>
-              )}
-              {(selectedBatch.temperature !== undefined || selectedBatch.humidity !== undefined) && (
-                <div>
-                  <p className="text-sm text-muted-foreground">Storage conditions</p>
-                  <p className="font-medium">
-                    {selectedBatch.temperature !== undefined ? `${selectedBatch.temperature}°C` : "—"}
-                    {" • "}
-                    {selectedBatch.humidity !== undefined ? `${selectedBatch.humidity}% RH` : "—"}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+        />
+      )}
     </div>
   );
 }
 
+function LossDialog({ batch, centerId, onClose, onSaved }: { batch: InventoryBatch; centerId: string; onClose: () => void; onSaved: () => void }) {
+  const t = useT();
+  const f = useFormat();
+  const variety = useVarietyLabel();
+  const errorText = useErrorText();
+  const max = num(batch.quantity);
+  const [kg, setKg] = useState("");
+  const [category, setCategory] = useState<string>("SPOILAGE");
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    const qty = Number(kg);
+    if (!Number.isFinite(qty) || qty <= 0) return setError(t("ops.aggregation.stock.lossKgRequired"));
+    if (qty > max) return setError(t("ops.aggregation.stock.lossTooMuch", { kg: f.kg(max) }));
+    setBusy(true);
+    setError(null);
+    try {
+      await aggApi.recordLoss({
+        centerId,
+        inventoryItemId: batch.id,
+        batchId: batch.batchId,
+        variety: batch.variety,
+        quantity: qty,
+        qualityGrade: String(batch.qualityGrade ?? "B").toUpperCase(),
+        category,
+        reason: t(`ops.aggregation.stock.lossCategories.${category as (typeof LOSS_CATEGORIES)[number]}`),
+        notes: notes.trim() || undefined,
+      });
+      const msg = t("ops.aggregation.stock.lossSaved", { kg: f.kg(qty) });
+      showSuccess(msg);
+      announce(msg);
+      onSaved();
+    } catch (e) {
+      setError(errorText(e, "ops.aggregation.stock.lossFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("ops.aggregation.stock.lossTitle")}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
+          </Button>
+          <Button variant="destructive" className="w-full sm:w-auto" disabled={busy} onClick={submit}>
+            {busy ? t("common.states.saving") : t("ops.aggregation.stock.lossConfirm")}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-base">
+        {t("ops.aggregation.stock.lossBody", { variety: variety(batch.variety), code: batch.batchId, kg: f.kg(max) })}
+      </p>
+      <Field>
+        <FieldLabel>{t("ops.aggregation.stock.lossKg")}</FieldLabel>
+        <Input type="number" inputMode="decimal" min={0} max={max} step="0.1" value={kg} onChange={(e) => setKg(e.target.value)} />
+        <FieldDescription>{t("ops.aggregation.stock.lossKgHint", { kg: f.kg(max) })}</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel>{t("ops.aggregation.stock.lossWhy")}</FieldLabel>
+        <OptionSelect
+          value={category}
+          onValueChange={setCategory}
+          options={LOSS_CATEGORIES.map((c) => ({ value: c, label: t(`ops.aggregation.stock.lossCategories.${c}`) }))}
+        />
+      </Field>
+      <Field>
+        <FieldLabel>
+          {t("ops.common.notes")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+        </FieldLabel>
+        <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+      </Field>
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
+  );
+}

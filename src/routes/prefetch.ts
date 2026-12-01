@@ -12,7 +12,7 @@ const CORE_PAGES: Partial<Record<UserRole, PageName[]>> = {
   lead_farmer: ["FarmerHome", "FarmerOrders", "FarmerOrderDetails", "FarmerSell", "PendingApprovalPage"],
   buyer: ["BuyerMarketplace", "BuyerOrders", "BuyerOrderDetails", "BuyerTrack", "SourcingRequests"],
   aggregation_manager: ["AggregationToday", "StockInForm", "OrderProcessing", "InventoryManagement"],
-  transport_provider: ["TransporterJobs", "ActiveDeliveries", "PaymentHistory"],
+  transport_provider: ["TransporterJobs", "ActiveDeliveries", "TransporterEarnings"],
   input_provider: ["InputOrders", "InputManagement", "InputCustomers"],
 };
 

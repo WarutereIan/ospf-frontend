@@ -1,0 +1,240 @@
+/* eslint-disable react-refresh/only-export-components -- shared ops kit: components plus their small hooks/helpers */
+/** Input-provider pieces: quantity with unit, order card, order dialog (stays open, next step pinned). */
+import { useState } from "react";
+import { useFormat, useT } from "@/i18n";
+import { showSuccess } from "@/lib/toast";
+import { announce } from "@/lib/announce";
+import { inputApi, num, personName, type InputOrderRow } from "@/services/opsApi";
+import { StatusChip } from "@/components/ui/status-chip";
+import { Money } from "@/components/ui/money";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Fact, Facts, InlineError, OpsCard, OpsDialog, TelLink, useErrorText } from "@/components/ops/kit";
+
+const KNOWN_UNITS = ["cutting", "bag", "kg", "piece", "litre", "packet", "book", "bundle"] as const;
+type KnownUnit = (typeof KNOWN_UNITS)[number];
+
+/** "200 cuttings", "1 bag", "5 kg" — known units translated and pluralised. */
+export function useUnitQty() {
+  const t = useT();
+  const f = useFormat();
+  return (qty: number | string | null | undefined, unit: string | null | undefined) => {
+    const n = num(qty);
+    const u = String(unit ?? "").trim().toLowerCase().replace(/s$/, "") as KnownUnit;
+    if ((KNOWN_UNITS as readonly string[]).includes(u)) return t(`ops.inputs.units.${u}`, { count: n, n: f.number(n) });
+    return unit ? `${f.number(n)} ${unit}` : f.number(n);
+  };
+}
+
+/** Category code or label → translated label. */
+export const INPUT_CATEGORIES = ["PLANTING_MATERIAL", "FERTILIZER", "SOIL_AMENDMENT", "TOOLS_EQUIPMENT", "TRAINING_MATERIALS"] as const;
+export function categoryCode(value: string | null | undefined): string {
+  const squashed = String(value ?? "")
+    .toUpperCase()
+    .replace(/&/g, "")
+    .replace(/[\s-]+/g, "_")
+    .replace(/_+/g, "_");
+  return (INPUT_CATEGORIES as readonly string[]).includes(squashed) ? squashed : "PLANTING_MATERIAL";
+}
+
+export const OPEN_STATUSES = ["ACCEPTED", "PROCESSING", "READY_FOR_PICKUP", "IN_TRANSIT", "DELIVERED"];
+const CLOSED = ["CANCELLED", "REJECTED"];
+
+type NextStep = { status: string; labelKey: Parameters<ReturnType<typeof useT>>[0]; okKey: Parameters<ReturnType<typeof useT>>[0] };
+
+function nextStep(o: InputOrderRow): NextStep | null {
+  switch (o.status) {
+    case "PENDING":
+      return { status: "ACCEPTED", labelKey: "ops.inputs.orders.accept", okKey: "ops.inputs.orders.accepted" };
+    case "ACCEPTED":
+      return { status: "PROCESSING", labelKey: "ops.inputs.orders.prepare", okKey: "ops.inputs.orders.preparing" };
+    case "PROCESSING":
+      return { status: "READY_FOR_PICKUP", labelKey: "ops.inputs.orders.ready", okKey: "ops.inputs.orders.readyDone" };
+    case "READY_FOR_PICKUP":
+      return o.requiresTransport
+        ? { status: "IN_TRANSIT", labelKey: "ops.inputs.orders.sent", okKey: "ops.inputs.orders.sentDone" }
+        : { status: "DELIVERED", labelKey: "ops.inputs.orders.handedOver", okKey: "ops.inputs.orders.handedOverDone" };
+    case "IN_TRANSIT":
+      return { status: "DELIVERED", labelKey: "ops.inputs.orders.delivered", okKey: "ops.inputs.orders.handedOverDone" };
+    case "DELIVERED":
+      return { status: "COMPLETED", labelKey: "ops.inputs.orders.finish", okKey: "ops.inputs.orders.finished" };
+    default:
+      return null;
+  }
+}
+
+export function PaidChip({ order }: { order: InputOrderRow }) {
+  return <StatusChip kind="inputPayment" status={order.paymentStatus} />;
+}
+
+/** Order card: farmer, item, quantity, KSh, Paid / Not paid big, one action. */
+export function InputOrderCard({ order, onOpen, onAccept, onDecline, busy }: {
+  order: InputOrderRow;
+  onOpen: () => void;
+  onAccept?: () => void;
+  onDecline?: () => void;
+  busy?: boolean;
+}) {
+  const t = useT();
+  const f = useFormat();
+  const qty = useUnitQty();
+  return (
+    <OpsCard as="article">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-lg font-bold">{personName(order.farmer, t("ops.common.unknownFarmer"))}</h3>
+          <p className="text-base">
+            {order.input?.name} · {qty(order.quantity, order.unit ?? order.input?.unit)}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {order.orderNumber} · {f.relativeDateTime(order.createdAt)}
+          </p>
+        </div>
+        <Money amount={order.totalAmount} size="lg" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <PaidChip order={order} />
+        {order.status !== "PENDING" && <StatusChip kind="inputOrder" status={order.status} />}
+      </div>
+      {onAccept ? (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button size="lg" className="w-full sm:flex-1" disabled={busy} onClick={onAccept}>
+            {t("ops.inputs.orders.accept")}
+          </Button>
+          <Button variant="destructive-outline" className="w-full sm:w-auto" disabled={busy} onClick={onDecline}>
+            {t("ops.inputs.orders.decline")}
+          </Button>
+          <Button variant="ghost" className="w-full sm:w-auto" onClick={onOpen}>
+            {t("ops.inputs.orders.details")}
+          </Button>
+        </div>
+      ) : (
+        <Button variant="outline" className="w-full sm:w-auto sm:self-start" onClick={onOpen}>
+          {nextStep(order) ? t(nextStep(order)!.labelKey) : t("ops.inputs.orders.details")}
+        </Button>
+      )}
+    </OpsCard>
+  );
+}
+
+/** Order dialog: details + the next step and "Mark paid" pinned at the bottom; stays open after each step. */
+export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOrderRow; onClose: () => void; onChanged: (o: InputOrderRow) => void }) {
+  const t = useT();
+  const f = useFormat();
+  const qty = useUnitQty();
+  const errorText = useErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [payOpen, setPayOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [declineOpen, setDeclineOpen] = useState(false);
+  const step = nextStep(order);
+  const canPay = order.paymentStatus === "PENDING" && !CLOSED.includes(order.status);
+
+  const run = async (body: { status?: string; paymentStatus?: "PAID"; transactionReference?: string }, okText: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { order: updated, codeSaved } = await inputApi.update(order.id, body);
+      const msg = body.transactionReference && !codeSaved ? `${okText} ${t("ops.inputs.orders.codeNotSaved")}` : okText;
+      showSuccess(msg);
+      announce(msg);
+      setPayOpen(false);
+      setDeclineOpen(false);
+      setCode("");
+      onChanged({ ...order, ...updated, farmer: updated.farmer ?? order.farmer, input: updated.input ?? order.input });
+    } catch (e) {
+      setError(errorText(e, "ops.inputs.orders.updateFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const markPaid = () => {
+    const c = code.trim().toUpperCase();
+    if (c && !/^[A-Z0-9-]{4,40}$/.test(c)) return setError(t("ops.inputs.orders.codeInvalid"));
+    void run({ paymentStatus: "PAID", ...(c ? { transactionReference: c } : {}) }, t("ops.inputs.orders.paidDone", { amount: f.money(order.totalAmount) }));
+  };
+
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={order.orderNumber}
+      footer={
+        payOpen ? (
+          <>
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setPayOpen(false)}>
+              {t("common.actions.back")}
+            </Button>
+            <Button variant="success" className="w-full sm:w-auto" disabled={busy} onClick={markPaid}>
+              {busy ? t("common.states.saving") : t("ops.inputs.orders.markPaidConfirm", { amount: f.money(order.totalAmount) })}
+            </Button>
+          </>
+        ) : declineOpen ? (
+          <>
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setDeclineOpen(false)}>
+              {t("common.actions.back")}
+            </Button>
+            <Button variant="destructive" className="w-full sm:w-auto" disabled={busy} onClick={() => run({ status: order.status === "PENDING" ? "REJECTED" : "CANCELLED" }, t("ops.inputs.orders.declined"))}>
+              {t("ops.inputs.orders.declineConfirm")}
+            </Button>
+          </>
+        ) : step || canPay ? (
+          <>
+            {canPay && (
+              <Button variant="outline" className="w-full sm:w-auto" disabled={busy} onClick={() => setPayOpen(true)}>
+                {t("ops.inputs.orders.markPaid")}
+              </Button>
+            )}
+            {step && (
+              <Button size="lg" className="w-full sm:w-auto" disabled={busy} onClick={() => run({ status: step.status }, t(step.okKey))}>
+                {busy ? t("common.states.saving") : t(step.labelKey)}
+              </Button>
+            )}
+          </>
+        ) : undefined
+      }
+    >
+      <div className="flex flex-wrap gap-2">
+        <PaidChip order={order} />
+        <StatusChip kind="inputOrder" status={order.status} />
+      </div>
+      <Facts>
+        <Fact label={t("ops.common.farmer")}>{personName(order.farmer, t("ops.common.unknownFarmer"))}</Fact>
+        <Fact label={t("ops.inputs.orders.item")}>{order.input?.name}</Fact>
+        <Fact label={t("ops.common.quantity")}>{qty(order.quantity, order.unit ?? order.input?.unit)}</Fact>
+        <Fact label={t("ops.common.total")}>
+          <Money amount={order.totalAmount} size="lg" />
+        </Fact>
+        <Fact label={t("ops.common.placed")}>{f.dateTime(order.createdAt)}</Fact>
+        <Fact label={t("ops.inputs.orders.howGet")}>{order.requiresTransport ? t("ops.inputs.orders.weDeliver") : t("ops.inputs.orders.farmerCollects")}</Fact>
+        {order.paymentStatus === "PAID" && (
+          <Fact label={t("ops.common.payment")}>
+            {order.paidAt ? t("ops.inputs.orders.paidOnDate", { date: f.date(order.paidAt) }) : t("ops.inputs.orders.paid")}
+            {order.paymentReference ? ` · ${order.paymentReference}` : ""}
+          </Fact>
+        )}
+      </Facts>
+      {order.notes && <p className="rounded-lg bg-muted px-3 py-2 text-base">{order.notes}</p>}
+      <TelLink phone={order.farmer?.phone} className="w-full sm:w-auto sm:self-start" />
+      {payOpen && (
+        <Field>
+          <FieldLabel>
+            {t("ops.inputs.orders.mpesaCode")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+          </FieldLabel>
+          <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" placeholder="QK12ABC345" />
+          <FieldDescription>{t("ops.inputs.orders.mpesaHint")}</FieldDescription>
+        </Field>
+      )}
+      {declineOpen && <p className="text-base font-semibold">{t("ops.inputs.orders.declineBody")}</p>}
+      {!payOpen && !declineOpen && ["PENDING", "ACCEPTED"].includes(order.status) && (
+        <Button variant="destructive-outline" className="w-full sm:w-auto sm:self-start" onClick={() => setDeclineOpen(true)}>
+          {order.status === "PENDING" ? t("ops.inputs.orders.decline") : t("ops.inputs.orders.cancel")}
+        </Button>
+      )}
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
+  );
+}
