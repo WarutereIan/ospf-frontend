@@ -8,16 +8,17 @@
  */
 
 const CACHE_NAME = 'ofsp-push-v1';
-const STATIC_CACHE_NAME = 'ofsp-static-v1';
+const STATIC_CACHE_NAME = 'ofsp-static-v2';
 
 // Install event - cache static assets
 self.addEventListener('install', (event) => {
   console.log('[Service Worker] Installing...');
   event.waitUntil(
     caches.open(STATIC_CACHE_NAME).then((cache) => {
-      // Cache essential assets
+      // Cache the notification icons only (they exist in /public). The app shell
+      // is not cached: this worker has no fetch handler and a stale '/' would
+      // outlive deploys.
       return cache.addAll([
-        '/',
         '/icon-192x192.png',
         '/badge-72x72.png',
       ]).catch((err) => {

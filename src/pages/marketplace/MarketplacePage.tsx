@@ -38,7 +38,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { NegotiationDialog } from "@/components/marketplace/NegotiationDialog";
 import { InitiateNegotiationButton } from "@/components/marketplace/InitiateNegotiationButton";
-import { SmartMatching } from "@/components/marketplace/SmartMatching";
 import { BulkOrderCart } from "./BulkOrderCart";
 import { AdvanceOrderForm, type AdvanceOrderData } from "@/components/buyer/AdvanceOrderForm";
 import { useAggregationCenterOptions } from "@/hooks/useAggregationCenterOptions";
@@ -96,7 +95,6 @@ export function MarketplacePage() {
   const [rfqDialogOpen, setRfqDialogOpen] = useState(false);
   const [bulkCartOpen, setBulkCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState<any[]>([]);
-  const [showSmartMatching, setShowSmartMatching] = useState(false);
   const [orderQuantity, setOrderQuantity] = useState("");
   const [deliveryLocation, setDeliveryLocation] = useState("");
   const { options: centerOptions } = useAggregationCenterOptions();
@@ -322,27 +320,6 @@ export function MarketplacePage() {
           </Button>
         )} */}
       </div>
-
-      {/* Smart Matching */}
-      {role === "buyer" && showSmartMatching && (
-        <SmartMatching
-          buyerRequirements={{
-            variety: selectedVariety !== "all" ? selectedVariety : "kenya",
-            quantity: parseFloat(minQuantity) || 100,
-            maxPrice: maxPrice ? parseFloat(maxPrice) : undefined,
-            preferredLocation: selectedLocation !== "all" ? selectedLocation : undefined,
-          }}
-          onSelectFarmer={(farmerId) => {
-            // Find and select the matched farmer's listing
-            const matchedListing = listings.find((l) => l.farmerId === farmerId);
-            if (matchedListing) {
-              setSelectedListing(matchedListing as ProduceListing);
-              setOrderDialogOpen(true);
-            }
-            setShowSmartMatching(false);
-          }}
-        />
-      )}
 
       {/* Filters Toolbar */}
       <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-1">
