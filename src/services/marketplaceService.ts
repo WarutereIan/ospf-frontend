@@ -512,9 +512,12 @@ export async function getListingById(id: string): Promise<ProduceListing | null>
  * Backend CreateListingDto shape (POST /marketplace/listings).
  */
 interface CreateListingDto {
-  variety: 'KENYA' | 'SPK004' | 'KAKAMEGA' | 'KABODE' | 'OTHER';
+  productType?: string;
+  /** Catalog variety code (staff-configurable, e.g. KENYA, SPK004) */
+  variety: string;
   quantity: number;
-  qualityGrade: 'A' | 'B' | 'C';
+  /** Catalog quality grade code (staff-configurable, e.g. A, B, C) */
+  qualityGrade: string;
   pricePerKg: number;
   county: string;
   subcounty?: string;
@@ -534,15 +537,16 @@ interface CreateListingDto {
  * Map frontend listing to backend CreateListingDto.
  */
 function toCreateListingDto(listing: Partial<ProduceListing>): CreateListingDto {
-  const variety = (listing.variety as string) || 'KENYA';
-  const varietyNorm = typeof variety === 'string' ? variety.toUpperCase().replace(/^SPK004$/i, 'SPK004').replace(/^KENYA$/i, 'KENYA').replace(/^KAKAMEGA$/i, 'KAKAMEGA').replace(/^KABODE$/i, 'KABODE') : 'OTHER';
   const L: Record<string, unknown> = listing as Record<string, unknown>;
+  // Varieties, grades and product types are catalog codes managed by staff: send them as
+  // chosen instead of collapsing anything unknown to OTHER / B.
+  const variety = String(listing.variety || 'KENYA').trim().toUpperCase();
+  const grade = String(listing.qualityGrade || 'B').trim().toUpperCase();
   return {
-    variety: (varietyNorm === 'KENYA' || varietyNorm === 'SPK004' || varietyNorm === 'KAKAMEGA' || varietyNorm === 'KABODE' ? varietyNorm : 'OTHER') as CreateListingDto['variety'],
+    productType: (L.productType as string) || undefined,
+    variety,
     quantity: typeof listing.quantity === 'number' ? listing.quantity : 0,
-    qualityGrade: (listing.qualityGrade === 'A' || listing.qualityGrade === 'B' || listing.qualityGrade === 'C') 
-      ? listing.qualityGrade 
-      : 'B',
+    qualityGrade: grade,
     pricePerKg: typeof listing.pricePerKg === 'number' ? listing.pricePerKg : 0,
     county: (L.county as string) || (listing.location || ''),
     subcounty: (L.subcounty as string) ?? listing.subCounty,
