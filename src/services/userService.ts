@@ -344,6 +344,15 @@ export async function updateMyProfile(data: Record<string, any>): Promise<any> {
   return apiPatch("/users/me", data);
 }
 
+/**
+ * Save the user's language (UX_API_CONTRACT §1). Never shows an error toast:
+ * the language is also kept locally, so a backend that does not know the
+ * field yet (400) must not disturb the user.
+ */
+export async function updateMyPreferredLanguage(preferredLanguage: "en" | "sw"): Promise<void> {
+  await apiPatch("/users/me", { preferredLanguage }, { showErrorToast: false });
+}
+
 export async function sendOtp(
   purpose: "PHONE_CHANGE" | "EMAIL_CHANGE",
   newValue: string,
