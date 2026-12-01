@@ -41,7 +41,7 @@ import { InitiateNegotiationButton } from "@/components/marketplace/InitiateNego
 import { SmartMatching } from "@/components/marketplace/SmartMatching";
 import { BulkOrderCart } from "./BulkOrderCart";
 import { AdvanceOrderForm, type AdvanceOrderData } from "@/components/buyer/AdvanceOrderForm";
-import { allAggregationCenters, formatCenterLabel } from "@/data/aggregationCenters";
+import { useAggregationCenterOptions } from "@/hooks/useAggregationCenterOptions";
 import {
   PriceDistributionBar,
   StarRating,
@@ -99,6 +99,7 @@ export function MarketplacePage() {
   const [showSmartMatching, setShowSmartMatching] = useState(false);
   const [orderQuantity, setOrderQuantity] = useState("");
   const [deliveryLocation, setDeliveryLocation] = useState("");
+  const { options: centerOptions } = useAggregationCenterOptions();
   const [deliveryCounty, setDeliveryCounty] = useState("");
   const [deliveryCoordinates, setDeliveryCoordinates] = useState<string | undefined>(undefined);
   const [fulfillmentType, setFulfillmentType] = useState<"self_pickup" | "request_transport">("self_pickup");
@@ -907,9 +908,9 @@ export function MarketplacePage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {allAggregationCenters.map((center) => (
-                      <SelectItem key={center.value} value={center.value}>
-                        {formatCenterLabel(center)}
+                    {centerOptions.map((center) => (
+                      <SelectItem key={center.id} value={center.value}>
+                        {center.label}
                       </SelectItem>
                     ))}
                   </SelectContent>

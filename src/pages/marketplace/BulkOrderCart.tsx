@@ -23,7 +23,7 @@ import {
   IconBuildingCommunity,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { allAggregationCenters, formatCenterLabel } from "@/data/aggregationCenters";
+import { useAggregationCenterOptions } from "@/hooks/useAggregationCenterOptions";
 
 interface CartItem {
   listingId: string;
@@ -54,6 +54,7 @@ export function BulkOrderCart({
   onCheckout,
 }: BulkOrderCartProps) {
   const [deliveryLocation, setDeliveryLocation] = useState("");
+  const { options: centerOptions } = useAggregationCenterOptions();
   const [isProcessing, setIsProcessing] = useState(false);
 
   const totalAmount = cartItems.reduce(
@@ -193,15 +194,15 @@ export function BulkOrderCart({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {allAggregationCenters.map((center) => (
-                        <SelectItem key={center.value} value={center.value}>
+                      {centerOptions.map((center) => (
+                        <SelectItem key={center.id} value={center.value}>
                           <div className="flex items-center gap-2">
                             {center.type === "main" ? (
                               <IconBuilding className="h-4 w-4 text-blue-600 inline" />
                             ) : (
                               <IconBuildingCommunity className="h-4 w-4 text-purple-600 inline" />
                             )}
-                            <span>{formatCenterLabel(center)}</span>
+                            <span>{center.label}</span>
                           </div>
                         </SelectItem>
                       ))}

@@ -485,7 +485,6 @@ export async function getTransportRequestById(id: string): Promise<TransportRequ
 interface CreateTransportRequestDto {
   type: 'PRODUCE_PICKUP' | 'PRODUCE_DELIVERY' | 'INPUT_DELIVERY';
   description?: string;
-  requesterType?: string;
   pickupLocation: string;
   pickupCounty: string;
   pickupCoordinates?: string;
@@ -499,7 +498,6 @@ interface CreateTransportRequestDto {
   quantity?: number;
   specialInstructions?: string;
   orderId?: string;
-  inputOrderId?: string;
   pickupScheduleId?: string;
   pickupSlotId?: string;
 }
@@ -518,7 +516,7 @@ function toCreateTransportRequestDto(request: Partial<TransportRequest>): Create
   return {
     type: type as CreateTransportRequestDto['type'],
     description: request.description,
-    requesterType: request.requesterType,
+    // requesterType / inputOrderId are derived server-side and no longer sent
     pickupLocation: request.pickupLocation || '',
     pickupCounty: request.pickupCounty || '',
     pickupCoordinates: request.pickupCoordinates,
@@ -532,7 +530,6 @@ function toCreateTransportRequestDto(request: Partial<TransportRequest>): Create
     quantity: request.quantity,
     specialInstructions: request.specialInstructions,
     orderId: request.orderId,
-    inputOrderId: request.inputOrderId,
     pickupScheduleId: request.pickupScheduleId,
     pickupSlotId: request.pickupSlotId,
   };

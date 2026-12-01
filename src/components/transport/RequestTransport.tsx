@@ -19,7 +19,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { IconTruck, IconCalendar, IconMapPin, IconWeight } from "@tabler/icons-react";
-import { allAggregationCenters } from "@/data/aggregationCenters";
+import { useAggregationCenterOptions } from "@/hooks/useAggregationCenterOptions";
 import { createTransportRequest } from "@/services/transportService";
 import { LocationPicker } from "@/components/marketplace/LocationPicker";
 import { showSuccess, showError } from "@/lib/toast";
@@ -43,6 +43,11 @@ interface RequestTransportProps {
   open?: boolean; // Controlled open state
   onOpenChange?: (open: boolean) => void; // Callback when dialog open state changes
   onSuccess?: () => void; // Callback when transport request is successfully created
+}
+
+/** Current Nairobi (UTC+3, no DST) local time as "YYYY-MM-DDTHH:mm". */
+function nairobiNowLocal(): string {
+  return new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
 }
 
 export default function RequestTransport({
@@ -129,14 +134,16 @@ export default function RequestTransport({
     { value: "input_delivery", label: "Input Delivery" },
   ];
 
-  // Combine aggregation centers with common market locations
-  const centerLocations = allAggregationCenters.map((center) => ({
+  // Aggregation centres come from the backend (GET /aggregation/centers)
+  const { options: centerOptions } = useAggregationCenterOptions();
+  const centerLocations = centerOptions.map((center) => ({
     value: center.value,
-    label: center.label,
+    label: center.value,
     type: center.type,
-    location: center.type === "main" 
+    county: center.county,
+    location: center.type === "main"
       ? `${center.subCounty} Subcounty`
-      : `${center.ward} Ward, ${center.subCounty}`,
+      : `${center.ward ? `${center.ward} Ward, ` : ""}${center.subCounty}`,
   }));
 
   const marketLocations = [
@@ -168,6 +175,15 @@ export default function RequestTransport({
       }
     }
 
+    // Pickup date/time must not be in the past (Nairobi time; backend rejects it)
+    if (formData.scheduledDate) {
+      const requested = `${formData.scheduledDate}T${formData.scheduledTime || "09:00"}`;
+      if (requested < nairobiNowLocal()) {
+        showError("Validation Error", "Preferred pickup date and time cannot be in the past");
+        return;
+      }
+    }
+
     try {
       // Extract county from location
       let pickupCounty: string;
@@ -188,16 +204,16 @@ export default function RequestTransport({
       } else {
         // For manual requests, use form data
         // Try to find in aggregation centers first
-        const pickupCenter = allAggregationCenters.find(c => c.value === formData.from || c.label === formData.from);
-        const deliveryCenter = allAggregationCenters.find(c => c.value === formData.to || c.label === formData.to);
-        
-        // Default to Machakos for aggregation centers, otherwise try to detect from location string
-        pickupCounty = pickupCenter ? "Machakos" :
+        const pickupCenter = centerLocations.find(c => c.value === formData.from);
+        const deliveryCenter = centerLocations.find(c => c.value === formData.to);
+
+        // Use the centre's county, otherwise try to detect from location string
+        pickupCounty = pickupCenter ? (pickupCenter.county || "Machakos") :
                       (formData.from.includes("Machakos") ? "Machakos" : 
                        formData.from.includes("Nairobi") ? "Nairobi" : 
                        formData.from.includes("Kitui") ? "Kitui" : "Machakos");
         
-        finalDeliveryCounty = deliveryCenter ? "Machakos" :
+        finalDeliveryCounty = deliveryCenter ? (deliveryCenter.county || "Machakos") :
                         (formData.to.includes("Machakos") ? "Machakos" : 
                          formData.to.includes("Nairobi") ? "Nairobi" : 
                          formData.to.includes("Kitui") ? "Kitui" : "Machakos");
@@ -221,7 +237,6 @@ export default function RequestTransport({
         description,
         specialInstructions: isOrderBased ? undefined : formData.specialRequirements,
         orderId,
-        requesterType: "buyer",
       });
 
       if (result.error) {
@@ -426,6 +441,7 @@ export default function RequestTransport({
                   <Input
                     id="date"
                     type="date"
+                    min={nairobiNowLocal().slice(0, 10)}
                     value={formData.scheduledDate}
                     onChange={(e) => setFormData({ ...formData, scheduledDate: e.target.value })}
                   />
