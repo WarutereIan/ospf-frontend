@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -22,54 +22,21 @@ import {
   IconTruck,
   IconTemperature,
   IconShieldCheck,
-  IconX,
   IconLoader2,
   IconPlant,
   IconFileText,
 } from "@tabler/icons-react";
 import { getImageFullUrl } from "@/services/uploadService";
+import { getBatchTraceability, type BatchTraceabilityInfo } from "@/services/traceabilityService";
 
-export interface TraceabilityStep {
-  id: string;
-  stage: string;
-  location: string;
-  timestamp: string;
-  actor: string;
-  actorRole?: string;
-  status: "completed" | "pending" | "current";
-  notes?: string;
-  photos?: string[];
-  metadata?: {
-    temperature?: string;
-    humidity?: string;
-    qualityGrade?: string;
-    quantity?: number;
-    duration?: string;
-  };
-}
-
-export interface BatchTraceabilityInfo {
-  batchId: string;
-  qrCode?: string;
-  variety: string;
-  quantity: number;
-  qualityGrade: "A" | "B" | "C";
-  farmerId: string;
-  farmerName: string;
-  farmerLocation: string;
-  farmerPhone?: string;
-  aggregationCenter: string;
-  aggregationCenterType?: "main" | "satellite";
-  receiptId?: string;
-  steps: TraceabilityStep[];
-  currentStatus: string;
-  currentLocation?: string;
-}
+// Types live with the service so the dialog and the API agree on one shape.
+export type { TraceabilityStep, BatchTraceabilityInfo } from "@/services/traceabilityService";
 
 interface BatchTraceabilityDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   batchId?: string; // Pre-populated batch ID
+  /** Lookup function; defaults to the public traceability API. Resolve null for "not found". */
   onLookup?: (batchId: string) => Promise<BatchTraceabilityInfo | null>;
 }
 
@@ -83,174 +50,55 @@ export function BatchTraceabilityDialog({
   const [traceabilityInfo, setTraceabilityInfo] = useState<BatchTraceabilityInfo | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showQRScanner, setShowQRScanner] = useState(false);
+  const [notFound, setNotFound] = useState(false);
+  const lookup = onLookup ?? getBatchTraceability;
 
-  useEffect(() => {
-    if (initialBatchId && open) {
-      setBatchId(initialBatchId);
-      handleBatchIdLookup(initialBatchId);
-    }
-  }, [initialBatchId, open]);
+  const handleBatchIdLookup = useCallback(
+    async (id?: string) => {
+      const lookupId = (id ?? batchId).trim();
+      if (!lookupId) {
+        setError("Please enter a batch ID");
+        return;
+      }
 
-  const handleBatchIdLookup = async (id?: string) => {
-    const lookupId = id || batchId.trim();
-    if (!lookupId) {
-      setError("Please enter a batch ID");
-      return;
-    }
+      setIsLoading(true);
+      setError(null);
+      setNotFound(false);
+      setTraceabilityInfo(null);
 
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      if (onLookup) {
-        const result = await onLookup(lookupId);
+      try {
+        const result = await lookup(lookupId);
         if (result) {
           setTraceabilityInfo(result);
         } else {
-          setError("Batch ID not found. Please check and try again.");
+          setNotFound(true);
+          setError(`No batch found for "${lookupId}". Check the ID or QR code and try again.`);
         }
-      } else {
-        // Mock lookup for demonstration
-        setTimeout(() => {
-          const mockInfo: BatchTraceabilityInfo = {
-            batchId: lookupId,
-            qrCode: `QR-${lookupId}`,
-            variety: "Kenya",
-            quantity: 500,
-            qualityGrade: "A",
-            farmerId: "F001",
-            farmerName: "James Mutua",
-            farmerLocation: "Kangundo East Ward, Kangundo Subcounty",
-            farmerPhone: "+254712345678",
-            aggregationCenter: "Kangundo Main Aggregation Center",
-            aggregationCenterType: "main",
-            receiptId: "RCP-2023-001",
-            currentStatus: "In Storage",
-            currentLocation: "Kangundo Main Aggregation Center",
-            steps: [
-              {
-                id: "1",
-                stage: "Harvest",
-                location: "James Mutua's Farm",
-                timestamp: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-                actor: "James Mutua",
-                actorRole: "Farmer",
-                status: "completed",
-                notes: "OFSP roots harvested according to recommended practices. Harvested 520 kg, sorted to 500 kg.",
-                metadata: {
-                  quantity: 520,
-                },
-              },
-              {
-                id: "2",
-                stage: "On-Farm Sorting",
-                location: "James Mutua's Farm",
-                timestamp: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-                actor: "James Mutua",
-                actorRole: "Farmer",
-                status: "completed",
-                notes: "Damaged and spoiled produce removed. Quality sorted into Grade A batch.",
-                metadata: {
-                  quantity: 500,
-                  qualityGrade: "A",
-                },
-              },
-              {
-                id: "3",
-                stage: "Transport to Aggregation Center",
-                location: "Kangundo East Ward → Kangundo Main Center",
-                timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-                actor: "Transport Provider",
-                actorRole: "Logistics",
-                status: "completed",
-                notes: "Produce transported via vehicle KCA 123X. Transit time: 45 minutes.",
-                metadata: {
-                  duration: "45 minutes",
-                },
-              },
-              {
-                id: "4",
-                stage: "Stock In - Aggregation Center",
-                location: "Kangundo Main Aggregation Center",
-                timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-                actor: "Peter Kariuki",
-                actorRole: "Aggregation Manager",
-                status: "completed",
-                notes: "Produce received, weighed, and initial quality check performed. Receipt RCP-2023-001 generated.",
-                metadata: {
-                  quantity: 500,
-                  qualityGrade: "A",
-                },
-              },
-              {
-                id: "5",
-                stage: "Quality Inspection",
-                location: "Kangundo Main Aggregation Center",
-                timestamp: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-                actor: "Quality Control Officer",
-                actorRole: "Quality Officer",
-                status: "completed",
-                notes: "Comprehensive quality check performed. Grade A confirmed. Photos captured for documentation.",
-                metadata: {
-                  qualityGrade: "A",
-                },
-              },
-              {
-                id: "6",
-                stage: "Storage Entry",
-                location: "Kangundo Main Aggregation Center - Storage Unit 3",
-                timestamp: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-                actor: "Storage Manager",
-                actorRole: "Storage Staff",
-                status: "completed",
-                notes: "Batch stored in climate-controlled storage unit. Proper ventilation maintained.",
-                metadata: {
-                  temperature: "18-20°C",
-                  humidity: "65-70%",
-                  duration: "4 days",
-                },
-              },
-              {
-                id: "7",
-                stage: "Storage Monitoring",
-                location: "Kangundo Main Aggregation Center - Storage Unit 3",
-                timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-                actor: "Storage Manager",
-                actorRole: "Storage Staff",
-                status: "completed",
-                notes: "Regular quality check performed. Batch remains in excellent condition. No spoilage detected.",
-                metadata: {
-                  temperature: "18-20°C",
-                  humidity: "65-70%",
-                },
-              },
-              {
-                id: "8",
-                stage: "In Storage",
-                location: "Kangundo Main Aggregation Center - Storage Unit 3",
-                timestamp: new Date().toISOString(),
-                actor: "System",
-                actorRole: "Current Status",
-                status: "current",
-                notes: "Batch is currently in storage and available for dispatch. Ready for quality buyer orders.",
-                metadata: {
-                  temperature: "18-20°C",
-                  humidity: "65-70%",
-                  quantity: 500,
-                },
-              },
-            ],
-          };
-          setTraceabilityInfo(mockInfo);
-          setIsLoading(false);
-        }, 1000);
+      } catch (err) {
+        setError(
+          err instanceof Error && err.message
+            ? err.message
+            : "Error looking up batch ID. Please try again.",
+        );
+      } finally {
+        setIsLoading(false);
       }
-    } catch (err) {
-      setError("Error looking up batch ID. Please try again.");
-      setIsLoading(false);
-    }
-  };
+    },
+    [batchId, lookup],
+  );
+
+  // Auto-lookup a pre-populated batch ID when the dialog opens.
+  const autoLookupKey = open && initialBatchId ? initialBatchId : null;
+  const [lastAutoLookup, setLastAutoLookup] = useState<string | null>(null);
+  if (autoLookupKey !== lastAutoLookup) {
+    setLastAutoLookup(autoLookupKey);
+    if (autoLookupKey) setBatchId(autoLookupKey);
+  }
+  useEffect(() => {
+    if (autoLookupKey) void handleBatchIdLookup(autoLookupKey);
+    // Only when the dialog opens with a new pre-populated ID
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoLookupKey]);
 
   const handleQRScan = () => {
     // TODO: Implement QR code scanning with camera access
@@ -361,8 +209,16 @@ export function BatchTraceabilityDialog({
                 </div>
 
                 {error && (
-                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">
-                    {error}
+                  <div
+                    role="alert"
+                    className={
+                      notFound
+                        ? "p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900"
+                        : "p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800"
+                    }
+                  >
+                    <p className="font-medium">{notFound ? "Batch not found" : "Lookup failed"}</p>
+                    <p>{error}</p>
                   </div>
                 )}
 

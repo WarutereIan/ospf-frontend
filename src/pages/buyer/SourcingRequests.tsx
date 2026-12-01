@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { BatchTraceabilityDialog } from "@/components/buyer/BatchTraceabilityDialog";
+import { getBatchTraceability } from "@/services/traceabilityService";
 import {
   IconPlus,
   IconCarrot,
@@ -1415,6 +1416,7 @@ export function SourcingRequests() {
           open={traceabilityDialogOpen}
           onOpenChange={setTraceabilityDialogOpen}
           batchId={selectedBatchId}
+          onLookup={getBatchTraceability}
         />
       </div>
     );
@@ -1963,6 +1965,7 @@ export function SourcingRequests() {
         open={traceabilityDialogOpen}
         onOpenChange={setTraceabilityDialogOpen}
         batchId={selectedBatchId}
+        onLookup={getBatchTraceability}
       />
     </div>
   );

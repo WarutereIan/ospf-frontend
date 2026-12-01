@@ -23,6 +23,7 @@ import { PaymentDialog } from "@/components/payments/PaymentDialog";
 import { RateFarmer } from "./RateFarmer";
 import { useNavigate } from "react-router-dom";
 import { BatchTraceabilityDialog } from "@/components/buyer/BatchTraceabilityDialog";
+import { getBatchTraceability } from "@/services/traceabilityService";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useAuth } from "@/contexts/AuthContext";
 import type { MarketplaceOrder } from "@/types/marketplace";
@@ -421,6 +422,7 @@ export function BuyerOrders() {
         open={traceabilityDialogOpen}
         onOpenChange={setTraceabilityDialogOpen}
         batchId={selectedBatchId}
+        onLookup={getBatchTraceability}
       />
     </div>
   );

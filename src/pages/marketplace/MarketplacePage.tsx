@@ -47,6 +47,7 @@ import {
   StarRating,
 } from "@/components/visualizations";
 import { BatchTraceabilityDialog } from "@/components/buyer/BatchTraceabilityDialog";
+import { getBatchTraceability } from "@/services/traceabilityService";
 import { LocationPicker } from "@/components/marketplace/LocationPicker";
 import type { ProduceListing, OFSPVariety } from "@/types/marketplace";
 import { useCatalog } from "@/contexts/CatalogContext";
@@ -745,6 +746,7 @@ export function MarketplacePage() {
         open={traceabilityDialogOpen}
         onOpenChange={setTraceabilityDialogOpen}
         batchId={selectedBatchId}
+        onLookup={getBatchTraceability}
       />
 
       {/* Order Dialog */}
