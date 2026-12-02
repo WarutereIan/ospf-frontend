@@ -88,7 +88,11 @@ export function PickupScheduleDetails() {
       <div className="flex flex-wrap items-center gap-2">
         <StatusChip kind="pickupBooking" status={b.status} size="sm" />
       </div>
-      <TelLink phone={b.farmer?.phone ?? (b as { contactPhone?: string }).contactPhone} variant="inline" />
+      <TelLink
+        phone={b.farmer?.phone ?? (b as { contactPhone?: string }).contactPhone}
+        variant="inline"
+        label={personName(b.farmer, "") ? t("ops.common.callName", { name: personName(b.farmer, "").split(/\s+/)[0] }) : undefined}
+      />
       {canConfirm && (
         <Button size="lg" className="w-full" onClick={() => setConfirming(b)}>
           {t("ops.transport.schedules.confirmPickup")}

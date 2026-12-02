@@ -68,7 +68,8 @@ export function StepProgress({ stage, delivery }: { stage: BuyerStage; delivery:
               aria-hidden="true"
               className={cn(
                 "flex h-2 w-full rounded-full",
-                isDone ? "bg-success" : isNow ? "bg-primary" : "bg-border",
+                // The current step is outlined, not filled: it has not happened yet.
+                isDone ? "bg-success" : isNow ? "border-2 border-primary bg-card" : "bg-border",
               )}
             />
             <span

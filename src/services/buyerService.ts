@@ -118,6 +118,9 @@ export interface Order {
   payTo?: { name: string; mpesaNumber: string | null } | null;
   /** The collection centre bound to the order (null = none yet; undefined = older API). */
   aggregationCenter?: Centre | null;
+  /** The order's payment record id ("Something is wrong" raises a dispute on it). */
+  escrowId?: string | null;
+  escrow?: { id: string; status?: string } | null;
 }
 
 export interface Payment {
@@ -293,6 +296,13 @@ export async function getOrder(id: string): Promise<Order> {
 
 export async function cancelOrder(id: string, reason: string): Promise<Order> {
   return apiPut<Order>(`/marketplace/orders/${encodeURIComponent(id)}/cancel`, { reason }, quiet);
+}
+
+/** "Something is wrong" after collection/delivery: raises a dispute; the team calls both sides. */
+export async function reportOrderProblem(order: Pick<Order, "escrowId" | "escrow">, reason: string): Promise<void> {
+  const escrowId = order.escrowId ?? order.escrow?.id;
+  if (!escrowId) throw new Error("No payment record for this order");
+  await apiPut(`/payments/escrow/${encodeURIComponent(escrowId)}/dispute`, { reason }, quiet);
 }
 
 export interface DeclarePaymentInput {

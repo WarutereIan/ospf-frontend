@@ -15,6 +15,7 @@ import {
   IconTag,
   IconTruck,
   IconArrowBackUp,
+  IconCash,
   type Icon,
 } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
@@ -142,6 +143,22 @@ function NeedsActionCard({ item, onChanged, onMpesa }: { item: NeedsAction; onCh
         >
           <Button size="lg" variant="outline" className="w-full" nativeButton={false} render={<Link to={`${PATHS.farmerSell}#my-produce`} />}>
             {t("farmer.home.returnedAction")}
+          </Button>
+        </ActionCard>
+      );
+    case "CHECK_PRICE":
+      return (
+        <ActionCard
+          icon={IconCash}
+          title={item.variety ? t("farmer.home.checkPriceTitleVariety", { variety: variety(item.variety) }) : t("farmer.home.checkPriceTitle")}
+          body={
+            item.pricePerKg != null && item.averagePricePerKg != null
+              ? t("farmer.home.checkPriceBody", { yours: f.pricePerKg(item.pricePerKg), average: f.pricePerKg(item.averagePricePerKg) })
+              : t("farmer.home.checkPriceBodyPlain")
+          }
+        >
+          <Button size="lg" variant="outline" className="w-full" nativeButton={false} render={<Link to={`${PATHS.farmerSell}#my-produce`} />}>
+            {t("farmer.home.checkPriceAction")}
           </Button>
         </ActionCard>
       );

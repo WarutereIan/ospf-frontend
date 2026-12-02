@@ -56,7 +56,16 @@ function nextStep(o: InputOrderRow): NextStep | null {
   }
 }
 
+/**
+ * Payment chip in the provider's words ("Bado hajalipa" — the farmer has not paid yet). Unpaid is
+ * only a warning once the farmer has the goods; on new orders it is normal (paid on collection).
+ */
 export function PaidChip({ order }: { order: InputOrderRow }) {
+  const t = useT();
+  if (String(order.paymentStatus ?? "").toUpperCase() === "PENDING") {
+    const due = ["DELIVERED", "COMPLETED"].includes(String(order.status).toUpperCase());
+    return <StatusChip tone={due ? ("warning" as const) : ("neutral" as const)} label={t("ops.common.paymentStatus.PENDING")} />;
+  }
   return <StatusChip kind="inputPayment" status={order.paymentStatus} />;
 }
 

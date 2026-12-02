@@ -58,7 +58,7 @@ const common: PartialMessages<typeof en> = {
     today: "Leo",
     orders: "Maagizo",
     sell: "Uza",
-    pickups: "Kuchukua",
+    pickups: "Uchukuzi",
     approvals: "Idhini",
     buy: "Nunua",
     track: "Fuatilia",

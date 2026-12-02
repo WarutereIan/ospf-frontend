@@ -293,11 +293,11 @@ function ListingCard({
       </dl>
 
       <div className="mt-auto flex flex-col gap-2 border-t border-border p-3 sm:flex-row">
-        <Button onClick={onOrder} className="w-full sm:flex-1" aria-label={t("buyer.buy.orderFrom", { farmer: farmer || variety })}>
+        <Button onClick={onOrder} className="w-full sm:flex-1 md:min-h-11" aria-label={t("buyer.buy.orderFrom", { farmer: farmer || variety })}>
           {t("buyer.buy.order")}
         </Button>
         {onOrigin && (
-          <Button variant="outline" onClick={onOrigin} className="w-full sm:flex-1">
+          <Button variant="outline" onClick={onOrigin} className="w-full sm:flex-1 md:min-h-11">
             {t("buyer.buy.whereFrom")}
           </Button>
         )}

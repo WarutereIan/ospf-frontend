@@ -52,7 +52,16 @@ export type NeedsAction =
       declaredAt: string;
     }
   | { type: "SET_MPESA_NUMBER" }
-  | { type: "LISTING_RETURNED"; listingId: string; variety: string; comment: string | null; reasons?: string[] };
+  | { type: "LISTING_RETURNED"; listingId: string; variety: string; comment: string | null; reasons?: string[] }
+  /** Backend fix round: the listing's price is far from today's average (shape may grow; fields optional). */
+  | {
+      type: "CHECK_PRICE";
+      listingId?: string;
+      variety?: string | null;
+      qualityGrade?: string | null;
+      pricePerKg?: number | null;
+      averagePricePerKg?: number | null;
+    };
 
 export interface FarmerHomeData {
   needsAction: NeedsAction[];
@@ -108,6 +117,8 @@ export interface FarmerOrder {
   paymentStatus?: string | null;
   fulfillmentType?: string | null;
   deliveryAddress?: string | null;
+  /** The buyer's note when ordering. */
+  notes?: string | null;
   deliveryCounty?: string | null;
   cancellationReason?: string | null;
   placedAt?: string | null;

@@ -62,7 +62,8 @@ export function OrderProgress({ status, history, paidAt, className }: Props) {
                   className={cn(
                     "flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold",
                     done && "border-success bg-success text-success-foreground",
-                    current && "border-warning bg-warning-tint text-warning-ink",
+                    // Current step: outlined only, so a step that has not happened never looks done.
+                    current && "border-warning bg-card text-warning-ink",
                     !done && !current && "border-border bg-card text-muted-foreground",
                   )}
                 >

@@ -28,7 +28,7 @@ import {
 import { buyerStage, displayPhone, firstName, isDelivery, unbreakable, type BuyerStage } from "./shared/stage";
 import { Fact, StageChip, StepProgress, errorText, useBuyerLabels } from "./shared/ui";
 import { PaySheet } from "./shared/PaySheet";
-import { CancelSheet, RateSheet } from "./shared/OrderSheets";
+import { CancelSheet, ConfirmReceivedSheet, RateSheet } from "./shared/OrderSheets";
 import "@/i18n/ns/buyer";
 
 /** Statuses from which the buyer may say "I received it" (lifecycle: buyer → DELIVERED / COMPLETED). */
@@ -53,7 +53,7 @@ export function BuyerOrderDetails() {
   const [error, setError] = useState<unknown>(undefined);
   const [legacyCentre, setLegacyCentre] = useState<Centre | null>(null);
   const [myRating, setMyRating] = useState<number | null | undefined>(undefined);
-  const [sheet, setSheet] = useState<"pay" | "cancel" | "rate" | null>(null);
+  const [sheet, setSheet] = useState<"pay" | "cancel" | "rate" | "collect" | "receive" | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -197,6 +197,9 @@ export function BuyerOrderDetails() {
         </>
       );
       break;
+    case "releasing":
+      message = t("buyer.detail.releasing");
+      break;
     case "readyToCollect":
     case "collected":
       message = (
@@ -217,7 +220,7 @@ export function BuyerOrderDetails() {
         </>
       );
       primary = (
-        <Button size="lg" variant="success" className="w-full md:w-auto" disabled={busy} onClick={() => complete("collect")}>
+        <Button size="lg" variant="success" className="w-full md:w-auto" disabled={busy} onClick={() => setSheet("collect")}>
           {busy ? t("buyer.detail.working") : t("buyer.detail.iCollected")}
         </Button>
       );
@@ -227,7 +230,7 @@ export function BuyerOrderDetails() {
       message = stage === "delivered" ? t("buyer.detail.deliveredPrompt", { ref }) : t("buyer.detail.onTheWay");
       if (canReceive(order)) {
         primary = (
-          <Button size="lg" variant="success" className="w-full md:w-auto" disabled={busy} onClick={() => complete("receive")}>
+          <Button size="lg" variant="success" className="w-full md:w-auto" disabled={busy} onClick={() => setSheet("receive")}>
             {busy ? t("buyer.detail.working") : t("buyer.detail.iReceived")}
           </Button>
         );
@@ -331,7 +334,9 @@ export function BuyerOrderDetails() {
             <Fact label={t("buyer.detail.transport")}>
               <span className="block">
                 {personName(transport.provider) || transport.driverName
-                  ? t("buyer.track.driverAccepted", { name: personName(transport.provider) || transport.driverName || "" })
+                  ? t(stage === "delivered" || stage === "done" ? "buyer.track.deliveredBy" : "buyer.track.driverAccepted", {
+                      name: personName(transport.provider) || transport.driverName || "",
+                    })
                   : t("buyer.track.noDriverYet")}
               </span>
               <span className="block font-normal">
@@ -383,6 +388,16 @@ export function BuyerOrderDetails() {
       )}
       {(stage === "waitingAccept" || stage === "payNow") && (
         <CancelSheet order={order} open={sheet === "cancel"} onOpenChange={(o) => setSheet(o ? "cancel" : null)} onDone={load} />
+      )}
+      {(stage === "readyToCollect" || stage === "collected" || stage === "onTheWay" || stage === "delivered") && (
+        <ConfirmReceivedSheet
+          order={order}
+          kind={sheet === "receive" ? "receive" : "collect"}
+          open={sheet === "collect" || sheet === "receive"}
+          onOpenChange={(o) => !o && setSheet(null)}
+          onConfirm={() => complete(sheet === "receive" ? "receive" : "collect")}
+          onReported={load}
+        />
       )}
       <RateSheet
         order={order}

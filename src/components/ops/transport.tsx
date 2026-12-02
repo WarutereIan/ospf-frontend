@@ -213,7 +213,10 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
         </div>
       )}
 
-      {mine && job.requester?.phone && <TelLink phone={job.requester.phone} variant="inline" label={t("ops.transport.jobs.callRequester", { name: requester })} />}
+      {/* Shown on new jobs too when the server sends the phone, so the transporter can ask before accepting. */}
+      {job.requester?.phone && (
+        <TelLink phone={job.requester.phone} variant="inline" label={t("ops.transport.jobs.callRequester", { name: requester.split(/\s+/)[0] })} />
+      )}
 
       <InlineError>{error}</InlineError>
 

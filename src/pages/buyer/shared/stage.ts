@@ -15,6 +15,7 @@ export type BuyerStage =
   | "payNow"
   | "paidWaiting"
   | "preparing"
+  | "releasing"
   | "readyToCollect"
   | "collected"
   | "onTheWay"
@@ -61,8 +62,12 @@ export function buyerStage(order: Pick<Order, "status" | "fulfillmentType" | "st
     case "DISPUTED":
     case "QUALITY_REJECTED":
       return "problem";
+    case "READY_FOR_COLLECTION":
+    case "QUALITY_APPROVED":
+      // Ready at the centre but not released from its stock yet (self pickup).
+      return delivery || order.stockOutRecorded ? "preparing" : "releasing";
     default:
-      // READY_TO_PROCESS … QUALITY_APPROVED and anything new: being prepared.
+      // READY_TO_PROCESS … QUALITY_CHECK and anything new: being prepared.
       return "preparing";
   }
 }
@@ -72,6 +77,7 @@ export const STAGE_TONE: Record<BuyerStage, StatusTone> = {
   payNow: "warning",
   paidWaiting: "info",
   preparing: "info",
+  releasing: "info",
   readyToCollect: "warning",
   collected: "warning",
   onTheWay: "info",
@@ -100,7 +106,7 @@ export function buyerGroup(stage: BuyerStage): BuyerGroup {
 
 /** Orders that belong on the Track screen: paid and on their way to the buyer. */
 export function isTrackable(stage: BuyerStage): boolean {
-  return stage === "preparing" || stage === "readyToCollect" || stage === "collected" || stage === "onTheWay" || stage === "delivered";
+  return stage === "preparing" || stage === "releasing" || stage === "readyToCollect" || stage === "collected" || stage === "onTheWay" || stage === "delivered";
 }
 
 export type StepKey = "accepted" | "paid" | "third" | "received";
@@ -114,6 +120,7 @@ export function completedSteps(stage: BuyerStage): number | null {
     case "paidWaiting":
       return 1;
     case "preparing":
+    case "releasing":
       return 2;
     case "readyToCollect":
     case "collected":
