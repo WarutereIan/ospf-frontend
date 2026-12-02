@@ -279,7 +279,9 @@ export function BuyersLooking({ myId }: { myId?: string }) {
   const [params, setParams] = useSearchParams();
   const linked = params.get("request");
   const tab: Tab = params.get("requests") === "answered" ? "answered" : "open";
-  const { data, error, reload } = useBuyersLooking(myId);
+  // The list is matched to the farmer's county and varieties; "other areas" shows every open request.
+  const [all, setAll] = useState(false);
+  const { data, error, reload } = useBuyersLooking(myId, all);
   const [offerFor, setOfferFor] = useState<BuyerRequest | null>(null);
   const lists = useMemo(() => (data ? mergeLooking(data.requests, data.rfqs, myId) : null), [data, myId]);
   // A linked request the farmer already answered lives in the second tab.
@@ -341,6 +343,16 @@ export function BuyersLooking({ myId }: { myId?: string }) {
             </li>
           ))}
         </ul>
+      )}
+      {data?.matched && (
+        <button
+          type="button"
+          aria-pressed={all}
+          onClick={() => setAll((v) => !v)}
+          className="inline-flex min-h-12 items-center self-start text-base font-semibold text-primary underline underline-offset-4"
+        >
+          {all ? t("farmer.a3.looking.nearMe") : t("farmer.a3.looking.allAreas")}
+        </button>
       )}
       <OfferSheet request={offerFor} onClose={() => setOfferFor(null)} onSent={reload} />
     </>

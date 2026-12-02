@@ -504,9 +504,13 @@ export interface OpenBuyerRequestItem {
 }
 
 /** Both kinds in one call; resolves null when this backend does not have the endpoint yet. */
-export async function getOpenBuyerRequestsAll(signal?: AbortSignal): Promise<OpenBuyerRequestItem[] | null> {
+export async function getOpenBuyerRequestsAll(signal?: AbortSignal, all = false): Promise<OpenBuyerRequestItem[] | null> {
   try {
-    const res = await apiGet<{ items?: OpenBuyerRequestItem[] }>("/marketplace/buyer-requests/open", { limit: 100 }, { signal, showErrorToast: false });
+    const res = await apiGet<{ items?: OpenBuyerRequestItem[] }>(
+      "/marketplace/buyer-requests/open",
+      { limit: 100, ...(all ? { all: true } : {}) },
+      { signal, showErrorToast: false },
+    );
     return asArray<OpenBuyerRequestItem>(res?.items ?? res);
   } catch (error) {
     if (error instanceof ApiError && (error.status === 404 || error.status === 405)) return null;

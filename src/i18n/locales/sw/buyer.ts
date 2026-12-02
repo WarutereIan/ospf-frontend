@@ -552,7 +552,7 @@ const buyer: PartialMessages<typeof en> = {
       collect: "Nitachukua kituoni",
       transport: "Niletewe (usafiri utapangwa)",
       address: "Anwani ya kuletewa",
-      note: "Agizo linatengenezwa kwa kila mkulima kwa bei aliyoweka. Wakulima wengine wanaambiwa hawakuchaguliwa.",
+      note: "Agizo linatengenezwa kwa kila mkulima kwa bei aliyoweka. Ukiwa bado unahitaji kilo, ombi linabaki wazi na unaweza kuchagua wakulima wengine baadaye.",
       confirm: { one: "Toa na utengeneze agizo", other: "Toa na utengeneze maagizo {count}" },
       failed: "Hatukuweza kutoa. Angalia data yako kisha ujaribu tena.",
       doneTitle: { one: "Agizo 1 limetengenezwa", other: "Maagizo {count} yametengenezwa" },
@@ -760,6 +760,14 @@ const buyer: PartialMessages<typeof en> = {
       cashNoteRequired: "Andika nani alipokea pesa na wapi.",
       cashUnavailable: "Pesa taslimu haziwezi kurekodiwa bado. Chagua M-Pesa au benki.",
       buttonMeans: "Kubonyeza kitufe hapa chini kunamwambia mkulima kwamba umetuma pesa.",
+    },
+    finish: {
+      button: "Nimepata za kutosha",
+      title: "Umalize na {kg} kati ya {total}?",
+      body: "Ulichagua {kg} kati ya {total} ulizoomba. Ombi linafungwa na wakulima wengine wanaambiwa hawakuchaguliwa wakati huu.",
+      confirm: "Ndiyo, nimepata za kutosha",
+      done: "Ombi limemalizika. Wakulima wengine wameambiwa.",
+      failed: "Hatukuweza kumaliza ombi. Jaribu tena.",
     },
   },
 };

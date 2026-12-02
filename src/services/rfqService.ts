@@ -209,6 +209,11 @@ export async function publishRfq(id: string): Promise<void> {
   await apiPut(`/marketplace/rfqs/${encodeURIComponent(id)}/publish`, undefined, quiet);
 }
 
+/** "I have enough": finish a partly awarded request; the other quotes are told (AUDIT3 §4). */
+export async function finishAward(id: string): Promise<void> {
+  await apiPost(`/marketplace/rfqs/${encodeURIComponent(id)}/finish-award`, {}, quiet);
+}
+
 export async function closeRfq(id: string): Promise<void> {
   await apiPut(`/marketplace/rfqs/${encodeURIComponent(id)}/close`, undefined, quiet);
 }

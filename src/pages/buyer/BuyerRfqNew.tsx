@@ -137,8 +137,11 @@ export function BuyerRfqNew() {
           : null,
     docs: null,
   };
-  const recurring =
-    repeat !== "NONE" ? { isRecurring: true, recurringFrequency: repeat, recurringEndDate: new Date(`${until}T12:00:00+03:00`).toISOString() } : {};
+  // Built only when sending (the end date is checked first): an empty date must never reach toISOString().
+  const recurringFields = () =>
+    repeat !== "NONE" && /^\d{4}-\d{2}-\d{2}$/.test(until)
+      ? { isRecurring: true, recurringFrequency: repeat, recurringEndDate: new Date(`${until}T12:00:00+03:00`).toISOString() }
+      : {};
   const show = (s: Step) => (tried[s] ? errors[s] : null);
 
   const formRef = useRef<HTMLDivElement>(null);
@@ -182,7 +185,7 @@ export function BuyerRfqNew() {
         deliveryLocation: place.trim(),
         pricePerUnit: price ? priceNum : undefined,
         description: description.trim() || undefined,
-        ...recurring,
+        ...recurringFields(),
       });
       const msg = repeat !== "NONE" ? t("buyer.recurring.posted") : t("buyer.requests.form.posted");
       showSuccess(msg);
@@ -221,7 +224,7 @@ export function BuyerRfqNew() {
           title: `${f.kg(kgNum)} ${labels.variety(variety)}`,
           productType,
           publish: false,
-          ...recurring,
+          ...recurringFields(),
         }));
       setDraft(rfq);
       const ok = await sendFiles(rfq, files);

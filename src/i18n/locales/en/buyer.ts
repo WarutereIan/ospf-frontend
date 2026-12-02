@@ -556,7 +556,7 @@ const buyer = {
       collect: "I will collect at the centre",
       transport: "Deliver to me (transport is arranged)",
       address: "Delivery address",
-      note: "An order is made for each farmer at their quoted price. The other farmers are told they were not chosen.",
+      note: "An order is made for each farmer at their quoted price. While you still need kg, the request stays open and you can choose more farmers later.",
       confirm: { one: "Award and make the order", other: "Award and make {count} orders" },
       failed: "We could not award. Check your data and try again.",
       doneTitle: { one: "1 order made", other: "{count} orders made" },
@@ -768,6 +768,14 @@ const buyer = {
       cashNoteRequired: "Write who received the cash and where.",
       cashUnavailable: "Cash cannot be recorded yet. Choose M-Pesa or bank transfer.",
       buttonMeans: "Pressing the button below tells the farmer you have sent the money.",
+    },
+    finish: {
+      button: "I have enough",
+      title: "Finish with {kg} of {total}?",
+      body: "You chose {kg} of the {total} you asked for. The request closes and the other farmers are told they were not chosen this time.",
+      confirm: "Yes, I have enough",
+      done: "Request finished. The other farmers were told.",
+      failed: "We could not finish the request. Try again.",
     },
   },
 };

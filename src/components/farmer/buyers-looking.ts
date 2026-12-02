@@ -91,16 +91,16 @@ function fromUnified(items: OpenBuyerRequestItem[], myId?: string): { requests: 
  * Both lists for the screen: one matched call on the audit-3 backend, else the
  * two older lists in parallel.
  */
-export function useBuyersLooking(myId?: string) {
+export function useBuyersLooking(myId?: string, all = false) {
   return useLoad(async (signal) => {
-    const unified = await getOpenBuyerRequestsAll(signal);
-    if (unified) return fromUnified(unified, myId);
+    const unified = await getOpenBuyerRequestsAll(signal, all);
+    if (unified) return { ...fromUnified(unified, myId), matched: true };
     const [requests, rfqs] = await Promise.all([
       getOpenBuyerRequests(signal),
       // RFQs are optional: an older backend or a failure must not hide the bulk requests.
       getFarmerRfqs(signal).catch(() => [] as Rfq[]),
     ]);
-    return { requests, rfqs };
-  }, [myId]);
+    return { requests, rfqs, matched: false };
+  }, [myId, all]);
 }
 

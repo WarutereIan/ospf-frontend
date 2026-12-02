@@ -793,6 +793,8 @@ const farmer: PartialMessages<typeof en> = {
       emptyOpen: "Hakuna wanunuzi wanaotafuta mazao kwa sasa",
       emptyAnswered: "Bado hujatuma bei",
       closedEarly: "Mnunuzi alilifunga mapema",
+      allAreas: "Onyesha pia wanunuzi wa maeneo mengine",
+      nearMe: "Onyesha wanunuzi wa karibu tu",
     },
     prices: {
       basisSales: { one: "Kutokana na mauzo 1", other: "Kutokana na mauzo {count}" },

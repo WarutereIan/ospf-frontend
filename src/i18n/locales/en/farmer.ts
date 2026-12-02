@@ -801,6 +801,8 @@ const farmer = {
       emptyOpen: "No buyers are looking for produce right now",
       emptyAnswered: "You have not sent a price yet",
       closedEarly: "The buyer closed it early",
+      allAreas: "Also show buyers in other areas",
+      nearMe: "Show only buyers near me",
     },
     prices: {
       basisSales: { one: "Based on 1 sale", other: "Based on {count} sales" },

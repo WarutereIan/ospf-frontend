@@ -26,6 +26,7 @@ import {
   awardRfq,
   cancelRfq,
   closeRfq,
+  finishAward,
   deleteDocument,
   getQuotes,
   getRfq,
@@ -46,6 +47,7 @@ import { ChoiceGroup } from "./shared/ChoiceGroup";
 import { errorText, useBuyerLabels } from "./shared/ui";
 import { orderPath } from "./shared/stage";
 import { BUYER_RFQS } from "./shared/rfq";
+import { serverErrorText } from "@/lib/server-errors";
 import "@/i18n/ns/buyer";
 
 const SHEET_CLASS = "md:mx-auto md:max-w-xl md:rounded-xl md:bottom-4";
@@ -79,7 +81,7 @@ export function BuyerRfqDetail() {
   }, [id, sort]);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [confirming, setConfirming] = useState(false);
-  const [sheet, setSheet] = useState<"close" | "cancel" | "publish" | null>(null);
+  const [sheet, setSheet] = useState<"close" | "cancel" | "publish" | "finish" | null>(null);
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const [madeOrders, setMadeOrders] = useState<Array<{ id: string; orderNumber: string }>>([]);
@@ -303,6 +305,11 @@ export function BuyerRfqDetail() {
               {t("buyer.rfq.detail.manage")}
             </h2>
             <div className="flex flex-col gap-2 sm:flex-row">
+              {(r.awardedKg ?? 0) > 0 && (r.awardedKg ?? 0) < r.quantityKg && rfqCanAward(r) && (
+                <Button className="w-full sm:w-auto" onClick={() => setSheet("finish")}>
+                  {t("buyer.a3.finish.button")}
+                </Button>
+              )}
               {r.status === "PUBLISHED" && (
                 <Button variant="outline" className="w-full sm:w-auto" onClick={() => setSheet("close")}>
                   {t("buyer.rfq.detail.close")}
@@ -564,35 +571,42 @@ function AwardSheet({
   );
 }
 
-function ManageSheet({ rfq, kind, onClose, onDone }: { rfq: Rfq; kind: "close" | "cancel" | "publish" | null; onClose: () => void; onDone: () => void }) {
+function ManageSheet({ rfq, kind, onClose, onDone }: { rfq: Rfq; kind: "close" | "cancel" | "publish" | "finish" | null; onClose: () => void; onDone: () => void }) {
   const t = useT();
+  const f = useFormat();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!kind) return null;
+  // "I have enough" (AUDIT3 §4): its words live in buyer.a3.finish.
+  const words = (k: "title" | "body" | "confirm" | "done" | "failed") =>
+    kind === "finish"
+      ? t(`buyer.a3.finish.${k}`, { kg: f.kg(rfq.awardedKg ?? 0), total: f.kg(rfq.quantityKg) })
+      : t(`buyer.rfq.manage.${kind}.${k}`);
 
   const run = async () => {
     setBusy(true);
     setError(null);
     try {
-      if (kind === "close") await closeRfq(rfq.id);
+      if (kind === "finish") await finishAward(rfq.id);
+      else if (kind === "close") await closeRfq(rfq.id);
       else if (kind === "cancel") await cancelRfq(rfq.id, reason.trim());
       else await publishRfq(rfq.id);
-      showSuccess(t(`buyer.rfq.manage.${kind}.done`));
-      announce(t(`buyer.rfq.manage.${kind}.done`));
+      showSuccess(words("done"));
+      announce(words("done"));
       onClose();
       onDone();
     } catch (e) {
-      setError(errorText(t, e, `buyer.rfq.manage.${kind}.failed`));
+      setError(kind === "finish" ? (serverErrorText(t, e) ?? words("failed")) : errorText(t, e, `buyer.rfq.manage.${kind}.failed`));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Sheet open onOpenChange={(o) => !o && !busy && onClose()} title={t(`buyer.rfq.manage.${kind}.title`)} className={SHEET_CLASS}>
+    <Sheet open onOpenChange={(o) => !o && !busy && onClose()} title={words("title")} className={SHEET_CLASS}>
       <div className="flex flex-col gap-4 p-4">
-        <p className="text-base">{t(`buyer.rfq.manage.${kind}.body`)}</p>
+        <p className="text-base">{words("body")}</p>
         {kind === "cancel" && (
           <Field>
             <FieldLabel>{t("buyer.rfq.manage.cancel.reason")}</FieldLabel>
@@ -603,7 +617,7 @@ function ManageSheet({ rfq, kind, onClose, onDone }: { rfq: Rfq; kind: "close" |
           {error && <p className="rounded-lg bg-destructive-tint p-3 text-base font-semibold text-destructive-ink">{error}</p>}
         </div>
         <Button variant={kind === "cancel" ? "destructive" : "default"} className="w-full" onClick={run} disabled={busy}>
-          {busy ? t("common.states.saving") : t(`buyer.rfq.manage.${kind}.confirm`)}
+          {busy ? t("common.states.saving") : words("confirm")}
         </Button>
         <Button variant="outline" className="w-full" onClick={onClose} disabled={busy}>
           {t("buyer.rfq.manage.keep")}
