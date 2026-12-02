@@ -98,7 +98,7 @@ const common = {
     qualityStandards: "Quality standards",
     locationSummary: "Location summary",
     centers: "Collection centres",
-    advisory: "Advisory",
+    advisory: "Send advice",
     users: "Users",
     commodityApproval: "Listing approvals",
     farmerGroups: "Farmer groups",

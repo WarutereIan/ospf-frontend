@@ -12,10 +12,10 @@ import { announce } from "@/lib/announce";
 import { staffParityApi, type ProgrammeTargets as Targets } from "@/services/parityOpsApi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/error-state";
 import { SkeletonList } from "@/components/ui/skeleton";
-import { InlineError, OpsCard, OpsDialog, Section, useErrorText, useLoad } from "@/components/ops/kit";
+import { InlineError, OpsCard, OpsDialog, Section, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
 import "@/i18n/ns/ops";
 
 type Key = "beneficiaries" | "volumeKg" | "gradeAPercent" | "revenueKes";
@@ -41,7 +41,7 @@ export function ProgrammeTargetsSection({ isAdmin }: { isAdmin: boolean }) {
       title={t("ops.staff.targets.title")}
       action={
         isAdmin && p ? (
-          <Button variant="outline" onClick={() => setEditOpen(true)}>
+          <Button variant="outline" className="max-w-full whitespace-normal" onClick={() => setEditOpen(true)}>
             {anyTarget ? t("ops.staff.targets.edit") : t("ops.staff.targets.set")}
           </Button>
         ) : undefined
@@ -65,6 +65,7 @@ export function ProgrammeTargetsSection({ isAdmin }: { isAdmin: boolean }) {
             {KEYS.map((k) => {
               const target = p.targets[k];
               const actual = Number(p.actual?.[k] ?? 0);
+              if (k === "gradeAPercent" && target) return <GradeAMeter key={k} actual={actual} target={target} pointsVsTarget={p.gradeAPointsVsTarget} />;
               const pct = target ? Math.max(0, Math.round(p.percent?.[k] ?? (actual / target) * 100)) : null;
               return (
                 <li key={k} className="flex min-w-0 flex-col gap-2">
@@ -113,6 +114,43 @@ export function ProgrammeTargetsSection({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
+/**
+ * Grade A share is already a percentage: show it in percentage points against the target
+ * ("Now 100 %, target 70 % — 30 points above"), never as "143 % of target". The bar is the
+ * share itself (0–100 %) with a mark at the target.
+ */
+function GradeAMeter({ actual, target, pointsVsTarget }: { actual: number; target: number; pointsVsTarget?: number | null }) {
+  const t = useT();
+  const f = useFormat();
+  const share = Math.max(0, Math.min(100, actual));
+  const diff = Math.round((pointsVsTarget ?? actual - target) * 10) / 10;
+  const pctText = (v: number) => t("ops.staff.targets.percent", { pct: f.number(Math.round(v * 10) / 10) });
+  const label = t("ops.staff.targets.labels.gradeAPercent");
+  return (
+    <li className="flex min-w-0 flex-col gap-2">
+      <span className="text-base font-semibold">{label}</span>
+      <span className="text-base">
+        {t("ops.desk3.targets.gradeNow", { actual: pctText(actual), target: pctText(target) })}
+        <span className="ml-2 font-semibold">
+          {diff >= 0 ? t("ops.desk3.targets.pointsAbove", { count: f.number(Math.abs(diff)) }) : t("ops.desk3.targets.pointsBelow", { count: f.number(Math.abs(diff)) })}
+        </span>
+      </span>
+      <span
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={share}
+        aria-valuetext={t("ops.desk3.targets.gradeNow", { actual: pctText(actual), target: pctText(target) })}
+        className="relative block h-3 w-full overflow-hidden rounded-full bg-brand-orange-tint ring-1 ring-inset ring-border"
+      >
+        <span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+        <span aria-hidden="true" className="absolute top-0 h-full w-0.5 bg-foreground" style={{ left: `calc(${Math.min(100, Math.max(0, target))}% - 1px)` }} />
+      </span>
+    </li>
+  );
+}
+
 function TargetsDialog({ current, onClose, onSaved }: { current: Targets; onClose: () => void; onSaved: () => void }) {
   const t = useT();
   const errorText = useErrorText();
@@ -127,16 +165,24 @@ function TargetsDialog({ current, onClose, onSaved }: { current: Targets; onClos
   const [to, setTo] = useState(current.periodEnd ? String(current.periodEnd).slice(0, 10) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Problems are shown next to the box they belong to (and the first one gets focus).
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<Key | "from" | "to", string>>>({});
   const save = async () => {
     const body: Partial<Targets> = {};
+    const e: Partial<Record<Key | "from" | "to", string>> = {};
     for (const k of KEYS) {
       const raw = vals[k].trim();
       if (!raw) continue;
       const n = Number(raw);
-      if (!Number.isFinite(n) || n <= 0 || (k === "gradeAPercent" && n > 100)) return setError(t("ops.staff.targets.invalid"));
-      body[k] = n;
+      if (!Number.isFinite(n) || n <= 0) e[k] = t("ops.desk3.targets.aboveZero");
+      else if (k === "gradeAPercent" && n > 100) e[k] = t("ops.desk3.targets.atMost100");
+      else body[k] = n;
     }
-    if ((from && !to) || (!from && to) || (from && to && from > to)) return setError(t("ops.staff.targets.periodInvalid"));
+    if (from && !to) e.to = t("ops.desk3.targets.chooseEnd");
+    else if (!from && to) e.from = t("ops.desk3.targets.chooseStart");
+    else if (from && to && from > to) e.to = t("ops.desk3.targets.endAfterStart");
+    setFieldErrors(e);
+    if (Object.keys(e).length) return focusFirstInvalid();
     if (from && to) {
       body.periodStart = from;
       body.periodEnd = to;
@@ -172,7 +218,7 @@ function TargetsDialog({ current, onClose, onSaved }: { current: Targets; onClos
     >
       <p className="text-base">{t("ops.staff.targets.dialogBody")}</p>
       {KEYS.map((k) => (
-        <Field key={k}>
+        <Field key={k} data-invalid={!!fieldErrors[k] || undefined}>
           <FieldLabel>{t(`ops.staff.targets.inputs.${k}`)}</FieldLabel>
           <Input
             type="number"
@@ -180,19 +226,23 @@ function TargetsDialog({ current, onClose, onSaved }: { current: Targets; onClos
             min={0}
             max={k === "gradeAPercent" ? 100 : undefined}
             value={vals[k]}
+            aria-invalid={!!fieldErrors[k]}
             onChange={(e) => setVals((v) => ({ ...v, [k]: e.target.value }))}
           />
+          {fieldErrors[k] && <FieldError>{fieldErrors[k]}</FieldError>}
         </Field>
       ))}
       <div className="grid min-w-0 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-        <Field>
+        <Field data-invalid={!!fieldErrors.from || undefined}>
           <FieldLabel>{t("ops.staff.targets.from")}</FieldLabel>
-          <Input type="date" className="min-w-0" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <Input type="date" className="min-w-0" value={from} aria-invalid={!!fieldErrors.from} onChange={(e) => setFrom(e.target.value)} />
+          {fieldErrors.from && <FieldError>{fieldErrors.from}</FieldError>}
         </Field>
-        <Field>
+        <Field data-invalid={!!fieldErrors.to || undefined}>
           <FieldLabel>{t("ops.staff.targets.to")}</FieldLabel>
-          <Input type="date" className="min-w-0" value={to} onChange={(e) => setTo(e.target.value)} />
+          <Input type="date" className="min-w-0" value={to} min={from || undefined} aria-invalid={!!fieldErrors.to} onChange={(e) => setTo(e.target.value)} />
           <FieldDescription>{t("ops.staff.targets.periodHint")}</FieldDescription>
+          {fieldErrors.to && <FieldError>{fieldErrors.to}</FieldError>}
         </Field>
       </div>
       <InlineError>{error}</InlineError>

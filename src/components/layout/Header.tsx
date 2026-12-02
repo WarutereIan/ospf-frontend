@@ -49,7 +49,8 @@ export function Header({ navItems, homePath, title }: { navItems: NavItem[]; hom
             </Button>
             <Link to={homePath} className="flex min-h-12 min-w-[7rem] flex-1 items-center gap-2 text-base font-bold text-foreground">
               <BrandMark />
-              <span className="truncate">{title}</span>
+              {/* Two lines rather than "Admin h…": long and Kiswahili titles stay readable. */}
+              <span className="line-clamp-2 min-w-0 break-words leading-tight">{title}</span>
             </Link>
           </>
         )}
@@ -58,7 +59,7 @@ export function Header({ navItems, homePath, title }: { navItems: NavItem[]; hom
         <NotificationBell />
         {!isCompact && user && (
           <>
-            <span className="hidden max-w-56 truncate text-sm text-muted-foreground xl:inline">
+            <span className="hidden max-w-64 text-sm leading-tight text-muted-foreground xl:line-clamp-2">
               {user.name} · {t(roleLabelKey(user.role))}
             </span>
             <Link

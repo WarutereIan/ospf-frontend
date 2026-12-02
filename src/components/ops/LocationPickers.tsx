@@ -31,6 +31,7 @@ export function LocationPickers({
   required = false,
   showWard = true,
   showVillage = false,
+  wardRequired = false,
   emptyLabel,
   errors,
 }: {
@@ -42,6 +43,8 @@ export function LocationPickers({
   showWard?: boolean;
   /** Adds the village level under the ward (optional, like the ward). */
   showVillage?: boolean;
+  /** The ward is needed (e.g. to list its villages): no "(Optional)" on its label, "Choose" until picked. */
+  wardRequired?: boolean;
   /** Label of the "nothing chosen" option of optional levels (e.g. "Not set", "Whole sub-county"). */
   emptyLabel?: { county?: string; subCounty?: string; ward?: string; village?: string };
   errors?: { county?: string; subCounty?: string };
@@ -80,14 +83,16 @@ export function LocationPickers({
       {showWard && (
         <Field>
           <FieldLabel>
-            {labels?.ward ?? t("ops.common.ward")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+            {labels?.ward ?? t("ops.common.ward")}
+            {!wardRequired && <span className="font-normal text-muted-foreground"> ({t("common.form.optional")})</span>}
           </FieldLabel>
           <OptionSelect
-            value={value.ward || NONE}
+            value={value.ward || (wardRequired ? null : NONE)}
+            placeholder={t("common.form.choose")}
             disabled={!value.subCounty}
             onValueChange={(v) => onChange({ ...value, ward: pick(v), ...village })}
             options={[
-              { value: NONE, label: emptyLabel?.ward ?? t("ops.staff.users.notSet") },
+              ...(wardRequired ? [] : [{ value: NONE, label: emptyLabel?.ward ?? t("ops.staff.users.notSet") }]),
               ...optionsWith(loc.wards, value.ward),
             ]}
           />

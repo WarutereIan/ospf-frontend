@@ -3,7 +3,7 @@ import { IconHome } from "@tabler/icons-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { Layout } from "@/components/layout/Layout";
+import { SignedInShell } from "@/components/layout/lazy-shell";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { AuthShell } from "@/pages/auth/AuthShell";
 import { useAuth } from "@/contexts/AuthContext";
@@ -48,9 +48,9 @@ export function NotFoundRoute() {
   if (isLoading) return <PageSkeleton className="min-h-dvh p-4" />;
   if (isAuthenticated) {
     return (
-      <Layout>
+      <SignedInShell>
         <SignedInNotFound />
-      </Layout>
+      </SignedInShell>
     );
   }
   return (

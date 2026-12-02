@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/sweet-potato_1.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- "/" is the static landing page: leave before the app downloads (hash allowed in vercel.json CSP). -->
+    <script>if(location.pathname==="/")location.replace("/landing-page.html")</script>
     <title>OFSP Marketplace</title>
   </head>
   <body>

@@ -81,6 +81,11 @@ function cachedUser(): User | null {
  * /login by a bad connection); the session is re-checked when back online.
  */
 async function verifySession(): Promise<RestoreResult> {
+  // Nobody signed in on this device (no cached user, storage works): skip the
+  // /auth/me + /auth/refresh probe — on 2G that is four round trips before the
+  // login page settles. Every sign-in stores the user, so a live session
+  // always has one; if the cache was wiped, signing in again restores it.
+  if (!cachedUser() && storageWorks()) return { user: null, unverified: false };
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), SESSION_VERIFY_TIMEOUT_MS);
   try {
@@ -99,6 +104,17 @@ async function verifySession(): Promise<RestoreResult> {
     return { user: cached, unverified: !!cached };
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+function storageWorks(): boolean {
+  try {
+    const key = "ofsp.storage-check";
+    localStorage.setItem(key, "1");
+    localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
   }
 }
 

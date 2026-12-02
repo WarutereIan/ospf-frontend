@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createT, isLanguage, setCurrentLanguage, LANGUAGE_STORAGE_KEY, type Language } from "./core";
+import { createT, isLanguage, onCatalogLoaded, setCurrentLanguage, LANGUAGE_STORAGE_KEY, type Language } from "./core";
 import { I18nContext, type I18nContextValue, type LanguageOrigin } from "./context";
 
 function readStoredLanguage(): Language | null {
@@ -37,6 +37,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return lang;
   });
   const remoteSaver = useRef<((lang: Language) => Promise<void>) | null>(null);
+  // Bumped when downloaded strings arrive (Kiswahili namespaces load on demand), so `t` re-renders them.
+  const [catalogVersion, setCatalogVersion] = useState(0);
+  useEffect(() => onCatalogLoaded(() => setCatalogVersion((v) => v + 1)), []);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -62,7 +65,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<I18nContextValue>(
     () => ({ language, explicitLanguage, setLanguage, t: createT(language), registerRemoteSaver }),
-    [language, explicitLanguage, setLanguage, registerRemoteSaver],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- catalogVersion: a new `t` when strings arrive
+    [language, explicitLanguage, setLanguage, registerRemoteSaver, catalogVersion],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

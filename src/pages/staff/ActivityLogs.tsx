@@ -3,7 +3,7 @@
  * data itself (GET /staff/activity-logs/filters), so a filter always matches.
  */
 import { useEffect, useMemo, useState } from "react";
-import { useFormat, useT } from "@/i18n";
+import { useFormat, useLanguage, useT } from "@/i18n";
 import { staffApi, type ActivityLog } from "@/services/opsApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
@@ -88,8 +88,12 @@ export function ActivityLogs() {
   const total = list.data?.total;
   const roleLabel = (r?: string | null) => (r ? t.dynamic(`common.roles.${r.toLowerCase()}`, undefined, "") : "");
   const who = (l: ActivityLog) => l.userName ?? [l.user?.profile?.firstName, l.user?.profile?.lastName].filter(Boolean).join(" ") ?? "";
-  const what = (l: ActivityLog) => actionLabel(l.action, (l as ActivityLog & { actionLabel?: string }).actionLabel, l.metadata);
+  const what = (l: ActivityLog) => {
+    const x = l as ActivityLog & { actionLabel?: string; actionLabelSw?: string };
+    return actionLabel(l.action, x.actionLabel, l.metadata, x.actionLabelSw);
+  };
   const errorText = useErrorText();
+  const { language } = useLanguage();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   /** Server CSV with the same filters (up to 10 000 rows); an older server: the rows on screen. */
@@ -105,6 +109,7 @@ export function ActivityLogs() {
           startDate: from || undefined,
           endDate: to ? `${to}T23:59:59` : undefined,
           searchQuery: q || undefined,
+          lang: language,
         },
         filename,
       );
@@ -126,7 +131,7 @@ export function ActivityLogs() {
   };
 
   const actionOptions = useMemo(
-    () => [{ value: "all", label: t("ops.staff.logs.allActions") }, ...(filters.data?.actions ?? []).map((o) => ({ value: optValue(o), label: actionLabel(optValue(o), typeof o === "string" ? null : o.label) }))],
+    () => [{ value: "all", label: t("ops.staff.logs.allActions") }, ...(filters.data?.actions ?? []).map((o) => ({ value: optValue(o), label: actionLabel(optValue(o), typeof o === "string" ? null : o.label, undefined, typeof o === "string" ? null : (o as { labelSw?: string }).labelSw) }))],
     [filters.data, t, actionLabel],
   );
   const roleOptions = useMemo(

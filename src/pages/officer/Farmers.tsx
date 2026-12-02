@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { IconSend } from "@tabler/icons-react";
-import { useFormat, useT } from "@/i18n";
+import { useFormat, useLanguage, useT } from "@/i18n";
 import { num, officerApi, personName, type FarmerProfileRow, type MarketOrder } from "@/services/opsApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
@@ -52,19 +52,29 @@ function FarmerList() {
   // officer's own area: their county always, and their sub-county / ward when they are assigned one.
   const scope = area.data && !area.data.unrestricted && !area.data.assignment.hasAllAccess ? area.data.assignment : null;
   const areaReady = !area.loading || area.data !== undefined || !!area.error;
+  // Ward options carry the ward id ("id:<uuid>") when the place list has it, else the stored name:
+  // the server matches a ward id or a name (AUDIT3_CONTRACT §9), so old "Kangundo" profiles match too.
+  const wardPick = ward !== "all" ? ward : null;
+  const wardId = wardPick?.startsWith("id:") ? wardPick.slice(3) : undefined;
+  const wardName = wardPick
+    ? wardId
+      ? (area.data?.wards ?? []).find((w) => w.id === wardId)?.name
+      : wardPick
+    : (scope?.ward ?? undefined);
   const filters = {
     search: q || undefined,
     county: scope?.county ?? undefined,
     subCounty: subCounty !== "all" ? subCounty : (scope?.subCounty ?? undefined),
-    ward: ward !== "all" ? ward : (scope?.ward ?? undefined),
+    ward: wardId ? undefined : wardName,
+    wardId,
     farmerGroupId: group === "all" ? undefined : group,
   };
   const list = useLoad(
     () =>
-      filters.county || filters.subCounty || filters.ward || filters.farmerGroupId
+      filters.county || filters.subCounty || filters.ward || filters.wardId || filters.farmerGroupId
         ? officerParityApi.farmers(filters).then((r) => (Array.isArray(r) ? r : ((r as { data?: unknown[]; profiles?: unknown[] })?.data ?? (r as { profiles?: unknown[] })?.profiles ?? [])) as FarmerProfileRow[])
         : officerApi.farmers(q || undefined),
-    [q, subCounty, ward, group, filters.county, filters.subCounty, filters.ward],
+    [q, subCounty, ward, group, filters.county, filters.subCounty, filters.ward, filters.wardId],
     areaReady,
   );
   const same = (a?: string | null, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -73,24 +83,38 @@ function FarmerList() {
     (p) =>
       (!filters.county || same(p.county, filters.county)) &&
       (!filters.subCounty || same(p.subCounty, filters.subCounty)) &&
-      (!filters.ward || same(p.ward, filters.ward)) &&
+      (!(filters.ward || filters.wardId) || (!!filters.wardId && p.wardId === filters.wardId) || same(p.ward, wardName)) &&
       (!filters.farmerGroupId || p.farmerGroupId === filters.farmerGroupId),
   );
   const scopeName = scope ? [scope.ward, scope.subCounty, scope.county].filter(Boolean).join(", ") : "";
   const where = (p: FarmerProfileRow) => [p.village, p.ward, p.subCounty].filter(Boolean).join(", ");
   const a = area.data;
   const subOptions = a?.subCounties ?? [];
-  const wardOptions = (a?.wards ?? []).filter((w) => !filters.subCounty || !w.subCounty || same(w.subCounty, filters.subCounty));
+  const wardOptions = (a?.wards ?? [])
+    .filter((w) => !filters.subCounty || !w.subCounty || same(w.subCounty, filters.subCounty))
+    .map((w) => ({
+      value: w.id ? `id:${w.id}` : w.name,
+      label: w.farmerCount != null ? t("ops.desk3.farmers.wardWithCount", { name: w.name, count: w.farmerCount }) : w.name,
+    }));
   const groupOptions = a?.farmerGroups ?? [];
   const active = [subCounty, ward, group].filter((v) => v !== "all").length;
   const errorText = useErrorText();
+  const { language } = useLanguage();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const exportCsv = async () => {
     setExporting(true);
     setExportError(null);
     try {
-      const ok = await officerParityApi.exportCsv("farmers", `farmers-${nairobiToday()}.csv`);
+      // Same filters as the list on screen, labels in the screen's language.
+      const ok = await officerParityApi.exportCsv("farmers", `farmers-${nairobiToday()}.csv`, {
+        search: filters.search,
+        subCounty: filters.subCounty,
+        ward: filters.ward,
+        wardId: filters.wardId,
+        farmerGroupId: filters.farmerGroupId,
+        lang: language,
+      });
       if (ok) showSuccess(t("ops.officer.reports.downloaded"));
       else setExportError(t("ops.common.notAvailableYet"));
     } catch (e) {
@@ -103,7 +127,7 @@ function FarmerList() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t("ops.officer.farmers.title")} description={t("ops.officer.farmers.description")} />
-      <div className="flex flex-col gap-3 md:flex-row md:items-end">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
         <Field className="max-w-xl">
           <FieldLabel>{t("ops.officer.farmers.search")}</FieldLabel>
           <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.aggregation.farmers.searchPlaceholder")} />
@@ -137,7 +161,7 @@ function FarmerList() {
           </Field>
           <Field>
             <FieldLabel>{t("ops.officer.farmers.ward")}</FieldLabel>
-            <OptionSelect value={ward !== "all" ? ward : (scope?.ward ?? "all")} disabled={!!scope?.ward} onValueChange={setWard} options={[{ value: "all", label: t("ops.officer.farmers.allWards") }, ...wardOptions.map((x) => ({ value: x.name, label: x.name }))]} />
+            <OptionSelect value={ward !== "all" ? ward : (scope?.ward ?? "all")} disabled={!!scope?.ward} onValueChange={setWard} options={[{ value: "all", label: t("ops.officer.farmers.allWards") }, ...wardOptions]} />
           </Field>
           <Field>
             <FieldLabel>{t("ops.officer.farmers.group")}</FieldLabel>
@@ -158,6 +182,11 @@ function FarmerList() {
           )}
         </div>
       )}
+      {!list.loading && !list.error && rows.length > 0 && (
+        <p className="text-base font-semibold" aria-live="polite">
+          {t("ops.desk3.farmers.count", { count: rows.length })}
+        </p>
+      )}
       <DataList<FarmerProfileRow>
         label={t("ops.officer.farmers.title")}
         items={rows}
@@ -165,7 +194,30 @@ function FarmerList() {
         loading={list.loading}
         error={list.error || undefined}
         onRetry={list.reload}
-        empty={<EmptyState title={q || active ? t("common.states.noResults") : t("ops.officer.farmers.empty")} />}
+        empty={
+          // Only blame the search when one was typed; otherwise say which filter found nobody.
+          q ? (
+            <EmptyState title={t("common.states.noResults")} />
+          ) : active ? (
+            <EmptyState
+              title={t("ops.desk3.farmers.noneFiltered")}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSubCounty("all");
+                    setWard("all");
+                    setGroup("all");
+                  }}
+                >
+                  {t("ops.officer.farmers.clearFilters")}
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState title={t("ops.officer.farmers.empty")} />
+          )
+        }
         renderCard={(p) => (
           <OpsCard as="article">
             <h3 className="text-lg font-bold">
@@ -256,7 +308,10 @@ function FarmerPage({ userId }: { userId: string }) {
         <Facts className="sm:grid-cols-4">
           <Fact label={t("ops.common.phone")}>{p.user?.phone ? <TelLink phone={p.user.phone} variant="inline" label={displayPhone(p.user.phone)} /> : t("ops.officer.farmers.noPhone")}</Fact>
           <Fact label={t("ops.officer.farmers.joined")}>{p.createdAt ? f.date(p.createdAt) : ""}</Fact>
-          <Fact label={t("ops.officer.farmers.lastActive")}>{p.user?.lastLogin ? f.date(p.user.lastLogin) : t("ops.officer.farmers.notKnown")}</Fact>
+          {/* Same rule as the CSV's "Last active": a date, or never signed in; hidden when the server does not send it. */}
+          {p.user && "lastLogin" in p.user && (
+            <Fact label={t("ops.officer.farmers.lastActive")}>{p.user.lastLogin ? f.date(p.user.lastLogin) : t("ops.desk3.farmers.neverUsed")}</Fact>
+          )}
           <Fact label={t("ops.officer.farmers.farmSize")}>{num(p.farmSize) > 0 ? t("ops.officer.farmers.acres", { n: f.number(p.farmSize) }) : t("ops.officer.farmers.notKnown")}</Fact>
           <Fact label={t("ops.officer.farmers.group")}>{data.data.groupName ?? (p.farmerGroupId ? t("ops.officer.farmers.notKnown") : t("ops.officer.farmers.noGroup"))}</Fact>
         </Facts>

@@ -1,10 +1,8 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  getActiveVarieties,
-  getActiveProductTypes,
-  getActiveQualityGrades,
-  getAllQuantityTypes,
+  loadCatalog,
+  type CatalogBundle,
   type VarietyConfig,
   type ProductTypeConfig,
   type QualityGradeConfig,
@@ -97,28 +95,29 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [requested, setRequested] = useState(false);
   const request = useCallback(() => setRequested(true), []);
 
-  const load = useCallback(async () => {
+  const apply = useCallback((data: CatalogBundle) => {
+    const { varieties: v, productTypes: p, qualityGrades: g, quantityTypes: qAll } = data;
+    setVarieties(v.length > 0 ? v : FALLBACK_VARIETIES);
+    setProductTypes(p.length > 0 ? p : FALLBACK_PRODUCT_TYPES);
+    setQualityGrades(g.length > 0 ? g : FALLBACK_QUALITY_GRADES);
+    const byProductType: Record<string, QuantityTypeConfig[]> = {};
+    for (const qt of qAll) {
+      if (!byProductType[qt.productTypeCode]) byProductType[qt.productTypeCode] = [];
+      byProductType[qt.productTypeCode].push(qt);
+    }
+    for (const arr of Object.values(byProductType)) {
+      arr.sort((a, b) => a.sortOrder - b.sortOrder);
+    }
+    setQuantityTypesByProductType(Object.keys(byProductType).length > 0 ? byProductType : FALLBACK_QUANTITY_TYPES);
+  }, []);
+
+  // One shared, cached load of the four lists (catalogService.loadCatalog):
+  // no requests while the device's copy is under an hour old.
+  const load = useCallback(async (force = false) => {
     setError(null);
     setIsLoading(true);
     try {
-      const [v, p, g, qAll] = await Promise.all([
-        getActiveVarieties(),
-        getActiveProductTypes(),
-        getActiveQualityGrades(),
-        getAllQuantityTypes(),
-      ]);
-      setVarieties(v.length > 0 ? v : FALLBACK_VARIETIES);
-      setProductTypes(p.length > 0 ? p : FALLBACK_PRODUCT_TYPES);
-      setQualityGrades(g.length > 0 ? g : FALLBACK_QUALITY_GRADES);
-      const byProductType: Record<string, QuantityTypeConfig[]> = {};
-      for (const qt of qAll) {
-        if (!byProductType[qt.productTypeCode]) byProductType[qt.productTypeCode] = [];
-        byProductType[qt.productTypeCode].push(qt);
-      }
-      for (const arr of Object.values(byProductType)) {
-        arr.sort((a, b) => a.sortOrder - b.sortOrder);
-      }
-      setQuantityTypesByProductType(Object.keys(byProductType).length > 0 ? byProductType : FALLBACK_QUANTITY_TYPES);
+      apply(await loadCatalog({ force, onUpdate: apply }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load catalog");
       setVarieties(FALLBACK_VARIETIES);
@@ -128,7 +127,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [apply]);
+  const refetch = useCallback(() => load(true), [load]);
 
   useEffect(() => {
     if (user?.id && requested) {
@@ -159,7 +159,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     getQuantityTypes,
     isLoading,
     error,
-    refetch: load,
+    refetch,
     getGradeColor,
     request,
   };

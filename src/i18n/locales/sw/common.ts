@@ -101,7 +101,7 @@ const common: PartialMessages<typeof en> = {
     qualityStandards: "Viwango vya ubora",
     locationSummary: "Muhtasari wa eneo",
     centers: "Vituo vya kukusanya",
-    advisory: "Ushauri wa kilimo",
+    advisory: "Tuma ushauri",
     users: "Watumiaji",
     commodityApproval: "Idhini za matangazo",
     farmerGroups: "Vikundi vya wakulima",

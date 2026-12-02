@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { IconDownload } from "@tabler/icons-react";
-import { useFormat, useT } from "@/i18n";
+import { useFormat, useLanguage, useT } from "@/i18n";
 import { showSuccess } from "@/lib/toast";
 import { nairobiToday } from "@/lib/format";
 import { officerParityApi, type OfficerTrends as Trends } from "@/services/parityOpsApi";
@@ -102,6 +102,7 @@ const EXPORTS = ["farmers", "deliveries", "orders"] as const;
 
 export function OfficerReports() {
   const t = useT();
+  const { language } = useLanguage();
   const errorText = useErrorText();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -109,7 +110,7 @@ export function OfficerReports() {
     setBusy(type);
     setError(null);
     try {
-      const ok = await officerParityApi.exportCsv(type, `${type}-${nairobiToday()}.csv`);
+      const ok = await officerParityApi.exportCsv(type, `${type}-${nairobiToday()}.csv`, { lang: language });
       if (ok) showSuccess(t("ops.officer.reports.downloaded"));
       else setError(t("ops.common.notAvailableYet"));
     } catch (e) {

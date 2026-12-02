@@ -1,14 +1,16 @@
 /**
- * Send farming advice: pick who gets it from your own area (no free text),
- * see live how many farmers it will reach (SMS / app), sending is blocked
- * when it would reach nobody. Below: advice already sent.
+ * Send farming advice: pick who gets it from your own area (no free text,
+ * nothing chosen at the start), see live how many farmers it will reach
+ * (SMS / app), sending is blocked when it would reach nobody; above 20 farmers
+ * a check shows both language versions; "Send a test to my phone". Below:
+ * advice already sent.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useFormat, useT } from "@/i18n";
 import { showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
-import { num, officerApi, type Advisory as AdvisoryRow, type AdvisoryReach } from "@/services/opsApi";
+import { num, officerApi, type Advisory as AdvisoryRow } from "@/services/opsApi";
 import type { AdvisoryStats } from "@/services/parityOpsApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
@@ -20,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, Section, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
-import { ConfirmSendDialog, ReachBox, SmsCounter } from "@/components/ops/outreach";
+import { ConfirmMessageBody, ConfirmSendDialog, DeliveryCounts, ReachBox, SmsCounter, TestSend, isConfirmLargeAudience, isLargeAudience, type ReachPreview } from "@/components/ops/outreach";
 import "@/i18n/ns/ops";
 
 type Audience = "all" | "sub_county" | "ward" | "farmer_group" | "individual";
@@ -43,26 +45,35 @@ export function Advisory() {
       if (fa.subCounty) subCounties.add(fa.subCounty);
       if (fa.ward) wards.add(fa.ward);
     }
-    return { myArea, subCounties: [...subCounties].sort(), wards: [...wards].sort(), groups: myArea?.farmerGroups ?? [] };
+    // Farmers per ward (round 3 `farmerCount`), so the officer sees where people actually are.
+    const wardCounts = new Map<string, number>();
+    for (const w of myArea?.wards ?? []) if (typeof w.farmerCount === "number") wardCounts.set(w.name, w.farmerCount);
+    return { myArea, subCounties: [...subCounties].sort(), wards: [...wards].sort(), wardCounts, groups: myArea?.farmerGroups ?? [] };
   }, []);
 
-  const [audience, setAudience] = useState<Audience>(farmerId ? "individual" : "all");
+  // Nothing chosen at the start (unless sent from a farmer's page): a whole area is never one tap away.
+  const [audience, setAudience] = useState<Audience | "">(farmerId ? "individual" : "");
   const [target, setTarget] = useState<string>("");
   const [type, setType] = useState<string>("GENERAL");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
-  const [reach, setReach] = useState<AdvisoryReach | null | undefined>(undefined);
+  const [titleSw, setTitleSw] = useState("");
+  const [messageSw, setMessageSw] = useState("");
+  const [reach, setReach] = useState<ReachPreview | null | undefined>(undefined);
+  // A server that previews with the round-3 fields also takes a Kiswahili version.
+  const [swSupported, setSwSupported] = useState(false);
   const [reachLoading, setReachLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [errors, setErrors] = useState<{ title?: string; message?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; message?: string; titleSw?: string }>({});
   const [confirming, setConfirming] = useState(false);
-  // More than one ward (the whole area or a sub-county) asks "Send to N farmers by SMS?" first.
-  const large = audience === "all" || audience === "sub_county";
+  // Above 20 farmers: "Send to N farmers by SMS?" with both versions first (a server that
+  // cannot count: the whole area or a sub-county).
+  const large = reach === null ? audience === "all" || audience === "sub_county" : isLargeAudience(reach);
 
   const targetValue = audience === "individual" ? farmerId ?? "" : audience === "all" ? "" : target;
   const needsTarget = audience !== "all";
-  const targetReady = !needsTarget || !!targetValue;
+  const targetReady = audience !== "" && (!needsTarget || !!targetValue);
 
   useEffect(() => {
     if (!targetReady) {
@@ -73,8 +84,11 @@ export function Advisory() {
     setReachLoading(true);
     const h = setTimeout(async () => {
       try {
-        const r = await officerApi.preview({ targetAudience: audience, targetValue: targetValue || undefined });
-        if (!cancelled) setReach(r);
+        const r = (await officerApi.preview({ targetAudience: audience, targetValue: targetValue || undefined })) as ReachPreview | null;
+        if (!cancelled) {
+          setReach(r);
+          if (r && (r.largeAudienceThreshold !== undefined || Array.isArray(r.targetRoles))) setSwSupported(true);
+        }
       } catch {
         if (!cancelled) setReach({ total: 0, sms: 0, app: 0 });
       } finally {
@@ -94,6 +108,7 @@ export function Advisory() {
     const e: typeof errors = {};
     if (title.trim().length < 3) e.title = t("ops.officer.advisory.titleRequired");
     if (message.trim().length < 10) e.message = t("ops.officer.advisory.messageRequired");
+    if (messageSw.trim() && !titleSw.trim()) e.titleSw = t("ops.staff.messages.titleSwRequired");
     setErrors(e);
     if (Object.keys(e).length) return focusFirstInvalid();
     if (blocked) return;
@@ -107,7 +122,8 @@ export function Advisory() {
         type,
         targetAudience: audience,
         targetValue: targetValue || undefined,
-        ...(large ? { confirmLargeAudience: true } : {}),
+        ...(swInUse ? { titleSw: titleSw.trim(), contentSw: messageSw.trim() } : {}),
+        ...(large || confirmed ? { confirmLargeAudience: true } : {}),
       });
       const delivered = typeof r.delivered === "object" && r.delivered ? r.delivered.total : num(r.deliveryCount ?? r.delivered);
       const msg = t("ops.officer.advisory.sent", { count: delivered });
@@ -115,9 +131,16 @@ export function Advisory() {
       announce(msg);
       setTitle("");
       setMessage("");
+      setTitleSw("");
+      setMessageSw("");
       setConfirming(false);
       void sent.reload();
     } catch (err) {
+      // The server counted more than 20 farmers: show the check instead of an error.
+      if (!confirmed && isConfirmLargeAudience(err)) {
+        setConfirming(true);
+        return;
+      }
       setConfirming(false);
       setError(errorText(err, "ops.officer.advisory.sendFailed"));
     } finally {
@@ -125,6 +148,7 @@ export function Advisory() {
     }
   };
 
+  const swInUse = swSupported && !!titleSw.trim() && !!messageSw.trim();
   const assignment = area.data?.myArea?.assignment;
   const areaName = assignment ? [assignment.ward, assignment.subCounty, assignment.county].filter(Boolean).join(", ") : "";
   const audienceOptions = useMemo(() => {
@@ -142,7 +166,10 @@ export function Advisory() {
     audience === "sub_county"
       ? (area.data?.subCounties ?? []).map((s) => ({ value: s, label: s }))
       : audience === "ward"
-        ? (area.data?.wards ?? []).map((w) => ({ value: w, label: w }))
+        ? (area.data?.wards ?? []).map((w) => {
+            const n = area.data?.wardCounts.get(w);
+            return { value: w, label: n != null ? t("ops.desk3.farmers.wardWithCount", { name: w, count: n }) : w };
+          })
         : audience === "farmer_group"
           ? (area.data?.groups ?? []).map((g) => ({ value: g.id, label: g.memberCount != null ? `${g.name} (${g.memberCount})` : g.name }))
           : [];
@@ -158,7 +185,8 @@ export function Advisory() {
           <Field>
             <FieldLabel>{t("ops.officer.advisory.who")}</FieldLabel>
             <OptionSelect
-              value={audience}
+              value={audience || null}
+              placeholder={t("common.form.choose")}
               onValueChange={(v) => {
                 setAudience(v);
                 setTarget("");
@@ -185,13 +213,33 @@ export function Advisory() {
             {errors.title && <FieldError>{errors.title}</FieldError>}
           </Field>
           <Field data-invalid={!!errors.message || undefined}>
-            <FieldLabel>{t("ops.officer.advisory.message")}</FieldLabel>
+            <FieldLabel>{swSupported ? t("ops.staff.messages.messageEn") : t("ops.officer.advisory.message")}</FieldLabel>
             <Textarea rows={5} value={message} onChange={(e) => setMessage(e.target.value)} aria-invalid={!!errors.message} />
             <FieldDescription>
-              {t("ops.officer.advisory.languageNote")} <SmsCounter text={message} />
+              {swSupported ? null : <>{t("ops.officer.advisory.languageNote")} </>}
+              <SmsCounter text={message} />
             </FieldDescription>
             {errors.message && <FieldError>{errors.message}</FieldError>}
           </Field>
+          {swSupported && (
+            <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3">
+              <legend className="px-1 text-base font-semibold">{t("ops.staff.messages.swTitle")}</legend>
+              <p className="text-sm text-muted-foreground">{t("ops.staff.messages.swHelp")}</p>
+              <Field data-invalid={!!errors.titleSw || undefined}>
+                <FieldLabel>{t("ops.staff.messages.titleSw")}</FieldLabel>
+                <Input lang="sw" value={titleSw} maxLength={80} onChange={(e) => setTitleSw(e.target.value)} aria-invalid={!!errors.titleSw} />
+                {errors.titleSw && <FieldError>{errors.titleSw}</FieldError>}
+              </Field>
+              <Field>
+                <FieldLabel>{t("ops.staff.messages.messageSw")}</FieldLabel>
+                <Textarea lang="sw" rows={4} value={messageSw} onChange={(e) => setMessageSw(e.target.value)} />
+                <FieldDescription>
+                  <SmsCounter text={messageSw} />
+                </FieldDescription>
+              </Field>
+            </fieldset>
+          )}
+          <TestSend en={{ title, content: message }} sw={swInUse ? { title: titleSw, content: messageSw } : null} />
           <InlineError>{error}</InlineError>
           <Button size="lg" className="w-full md:w-auto md:self-start" disabled={busy || blocked} onClick={() => void send()}>
             {busy ? t("common.states.sending") : reach && reach.total > 0 ? t("ops.officer.advisory.sendTo", { count: reach.total }) : t("ops.officer.advisory.send")}
@@ -202,19 +250,15 @@ export function Advisory() {
           busy={busy}
           title={t("ops.officer.advisory.confirmTitle", { count: reach?.total ?? 0 })}
           body={
-            <>
-              <p className="text-base">
-                {t("ops.officer.advisory.confirmBody", {
-                  who: audienceOptions.find((o) => o.value === audience)?.label ?? "",
-                  place: audience === "sub_county" ? target : areaName,
-                })}
-              </p>
-              {reach && <p className="text-base font-semibold">{t("ops.officer.advisory.reach", { count: reach.total, sms: reach.sms, app: reach.app })}</p>}
-              <p className="rounded-lg bg-muted p-3 text-base">
-                <strong className="block">{title.trim()}</strong>
-                {message.trim()}
-              </p>
-            </>
+            <ConfirmMessageBody
+              who={t("ops.desk3.outreach.whoPlace", {
+                who: audienceOptions.find((o) => o.value === audience)?.label ?? "",
+                place: audience === "all" ? areaName || t("ops.officer.advisory.toEveryone") : targetOptions.find((o) => o.value === target)?.label ?? target,
+              })}
+              reachText={reach ? t("ops.officer.advisory.reach", { count: reach.total, sms: reach.sms, app: reach.app }) : null}
+              en={{ title: title.trim(), content: message.trim() }}
+              sw={swInUse ? { title: titleSw.trim(), content: messageSw.trim() } : null}
+            />
           }
           onCancel={() => setConfirming(false)}
           onConfirm={() => void send(true)}
@@ -276,27 +320,11 @@ type WithStats = AdvisoryRow & {
 
 /** Reached / SMS delivered / read counts (fix-round `stats`, or the parity per-advisory counts). */
 function DeliveryStats({ a }: { a: AdvisoryRow }) {
-  const t = useT();
-  const f = useFormat();
   const x = a as WithStats;
   const s = x.stats;
-  const recipients = s?.recipients ?? x.deliveryCount;
-  const delivered = s?.smsDelivered ?? x.smsDeliveredCount;
-  const read = s?.read ?? x.readCount;
-  if (recipients == null && delivered == null && read == null) return null;
-  return (
-    <span className="flex flex-col text-sm">
-      {recipients != null && <span>{t("ops.officer.advisory.reachedCount", { count: num(recipients) })}</span>}
-      {s ? (
-        <span>{t("ops.staff.messages.stats.sms", { delivered: f.number(num(s.smsDelivered)), failed: f.number(num(s.smsFailed)), waiting: f.number(num(s.smsPending)) })}</span>
-      ) : delivered != null ? (
-        <span>{t("ops.officer.advisory.smsDelivered", { count: f.number(num(delivered)) })}</span>
-      ) : null}
-      {s ? (
-        <span>{t("ops.staff.messages.stats.read", { read: f.number(num(s.read)), inApp: f.number(num(s.inApp)) })}</span>
-      ) : read != null ? (
-        <span>{t("ops.officer.advisory.readCount", { count: f.number(num(read)) })}</span>
-      ) : null}
-    </span>
-  );
+  const input = s
+    ? { recipients: s.recipients ?? x.deliveryCount, inApp: s.inApp, read: s.read, smsDelivered: s.smsDelivered, smsFailed: s.smsFailed, smsPending: s.smsPending }
+    : { recipients: x.deliveryCount, smsDelivered: x.smsDeliveredCount, read: x.readCount };
+  if (input.recipients == null && input.smsDelivered == null && input.read == null) return null;
+  return <DeliveryCounts s={input} />;
 }

@@ -205,9 +205,9 @@ export function refreshAccessToken(): Promise<boolean> {
   refreshPromise = (async () => {
     let response: Response;
     try {
+      // No body, so no Content-Type: a "simple" cross-origin request needs no CORS preflight.
       response = await fetch(apiUrl("/auth/refresh"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         credentials: "include",
       });
     } catch {
@@ -304,8 +304,11 @@ async function apiRequest<T>(
   }
 
   const isFormData = rawBody instanceof FormData;
+  // Content-Type only when there is a JSON body: a GET (or body-less POST) with
+  // cookies only is a "simple" cross-origin request, so the browser skips the
+  // CORS OPTIONS preflight — one round trip less per call on slow networks.
   const headers: HeadersInit = {
-    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(isFormData || rawBody === undefined ? {} : { "Content-Type": "application/json" }),
     ...fetchOptions.headers,
   };
   const body: BodyInit | undefined =
