@@ -1470,7 +1470,7 @@ const ops = {
       orders: "Orders placed",
       orderValue: "Value of orders (delivered or completed)",
       valueNote: "Value counts orders that reached the buyer (delivered or completed). Orders still in progress are not counted yet.",
-      average: "Average value per order",
+      average: "Average value per paid order",
       up: "Up {pct}% on the previous period",
       down: "Down {pct}% on the previous period",
       noChange: "– no change, or nothing to compare with",
@@ -1490,7 +1490,7 @@ const ops = {
     },
     reports: {
       title: "Reports",
-      description: "Make a report for a period, read it here and download it as a CSV file. Reports you make are kept below.",
+      description: "Make a report for a period, read it here, then download it (PDF or CSV) or print it. Reports you make are kept below.",
       makeTitle: "Make a report",
       which: "Report",
       make: "Make report",
@@ -1539,7 +1539,7 @@ const ops = {
       f: {
         orders: "Orders placed",
         orderValue: "Value of orders (delivered or completed)",
-        average: "Average value per order",
+        average: "Average value per paid order",
         kgSold: "Kilograms delivered",
         pricePerKg: "Average price per kg",
         paymentsDeclared: "Payments buyers declared",

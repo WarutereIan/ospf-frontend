@@ -131,7 +131,8 @@ function useBuild() {
         title: S("financial"),
         facts: [
           L("orderValue", f.money(num(fin.total_revenue))),
-          L("average", f.money(num(fin.average_order_value))),
+          // One definition of the average everywhere (paid orders, AUDIT3 §15): the summary's when it has one.
+          L("average", f.money(s && s.averageOrderValue != null ? num(s.averageOrderValue) : num(fin.average_order_value))),
           L("kgSold", f.kg(num(fin.total_volume_kg))),
           L("pricePerKg", f.pricePerKg(num(fin.average_price_per_kg))),
           L("paymentsDeclared", f.number(num(fin.payments_secured_count))),

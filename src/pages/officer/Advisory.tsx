@@ -45,7 +45,10 @@ export function Advisory() {
       if (fa.subCounty) subCounties.add(fa.subCounty);
       if (fa.ward) wards.add(fa.ward);
     }
-    return { myArea, subCounties: [...subCounties].sort(), wards: [...wards].sort(), groups: myArea?.farmerGroups ?? [] };
+    // Farmers per ward (round 3 `farmerCount`), so the officer sees where people actually are.
+    const wardCounts = new Map<string, number>();
+    for (const w of myArea?.wards ?? []) if (typeof w.farmerCount === "number") wardCounts.set(w.name, w.farmerCount);
+    return { myArea, subCounties: [...subCounties].sort(), wards: [...wards].sort(), wardCounts, groups: myArea?.farmerGroups ?? [] };
   }, []);
 
   // Nothing chosen at the start (unless sent from a farmer's page): a whole area is never one tap away.
@@ -163,7 +166,10 @@ export function Advisory() {
     audience === "sub_county"
       ? (area.data?.subCounties ?? []).map((s) => ({ value: s, label: s }))
       : audience === "ward"
-        ? (area.data?.wards ?? []).map((w) => ({ value: w, label: w }))
+        ? (area.data?.wards ?? []).map((w) => {
+            const n = area.data?.wardCounts.get(w);
+            return { value: w, label: n != null ? t("ops.desk3.farmers.wardWithCount", { name: w, count: n }) : w };
+          })
         : audience === "farmer_group"
           ? (area.data?.groups ?? []).map((g) => ({ value: g.id, label: g.memberCount != null ? `${g.name} (${g.memberCount})` : g.name }))
           : [];

@@ -1776,7 +1776,7 @@ const ops: PartialMessages<typeof en> = {
       orders: "Maagizo yaliyowekwa",
       orderValue: "Thamani ya maagizo (yaliyofikishwa au kukamilika)",
       valueNote: "Thamani inahesabu maagizo yaliyomfikia mnunuzi (yaliyofikishwa au kukamilika). Maagizo ambayo bado yanaendelea hayajahesabiwa.",
-      average: "Thamani ya wastani kwa agizo",
+      average: "Thamani ya wastani kwa agizo lililolipwa",
       up: "Juu kwa {pct}% ukilinganisha na kipindi kilichopita",
       down: "Chini kwa {pct}% ukilinganisha na kipindi kilichopita",
       noChange: "– hakuna mabadiliko, au hakuna cha kulinganisha",
@@ -1796,7 +1796,7 @@ const ops: PartialMessages<typeof en> = {
     },
     reports: {
       title: "Ripoti",
-      description: "Tengeneza ripoti ya kipindi, isome hapa na uipakue kama faili ya CSV. Ripoti unazotengeneza zinahifadhiwa hapa chini.",
+      description: "Tengeneza ripoti ya kipindi, isome hapa, kisha uipakue (PDF au CSV) au uichapishe. Ripoti unazotengeneza zinahifadhiwa hapa chini.",
       makeTitle: "Tengeneza ripoti",
       which: "Ripoti",
       make: "Tengeneza ripoti",
@@ -1875,7 +1875,7 @@ const ops: PartialMessages<typeof en> = {
       f: {
         orders: "Maagizo yaliyowekwa",
         orderValue: "Thamani ya maagizo (yaliyofikishwa au kukamilika)",
-        average: "Thamani ya wastani kwa agizo",
+        average: "Thamani ya wastani kwa agizo lililolipwa",
         kgSold: "Kilo zilizofikishwa",
         pricePerKg: "Bei ya wastani kwa kilo",
         paymentsDeclared: "Malipo ambayo wanunuzi walitangaza",
