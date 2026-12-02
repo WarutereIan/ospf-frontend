@@ -31,8 +31,6 @@ import { PATHS } from "@/lib/navigation";
 import { setNavBadge } from "@/lib/nav-badges";
 import { cn } from "@/lib/utils";
 import { dismissPriceCheck, getFarmerHome, getFarmerOrder, escrowIdOf, type FarmerHomeData, type NeedsAction } from "@/services/farmerService";
-import { getNegotiations, type Negotiation } from "@/services/negotiationService";
-import { personName } from "@/services/farmerService";
 import { ChangePriceSheet } from "@/components/farmer/MyProduce";
 import { actionError } from "@/components/farmer/farmer-utils";
 import { showError, showSuccess } from "@/lib/toast";
@@ -143,6 +141,33 @@ function NeedsActionCard({
           </Button>
         </ActionCard>
       );
+    case "PRICE_OFFER":
+      return (
+        <ActionCard
+          icon={IconArrowsExchange}
+          tone="warning"
+          title={t("farmer.homeMore.offerTitle", { name: item.buyerName || t("farmer.common.buyer") })}
+          body={
+            <>
+              <p>
+                {item.listingPricePerKg != null
+                  ? t("farmer.homeMore.offerBody", {
+                      kg: f.kg(item.kg),
+                      variety: variety(item.variety),
+                      price: f.pricePerKg(item.offeredPricePerKg),
+                      yours: f.pricePerKg(item.listingPricePerKg),
+                    })
+                  : t("farmer.homeMore.offerBodyPlain", { kg: f.kg(item.kg), variety: variety(item.variety), price: f.pricePerKg(item.offeredPricePerKg) })}
+              </p>
+              {item.expiresAt && <p className="mt-1">{t("farmer.offers.expires", { date: f.date(item.expiresAt), time: f.time(item.expiresAt) })}</p>}
+            </>
+          }
+        >
+          <Button size="lg" className="w-full" nativeButton={false} render={<Link to={`${PATHS.farmerOffers}/${encodeURIComponent(item.negotiationId)}`} />}>
+            {t("farmer.homeMore.offerAction")}
+          </Button>
+        </ActionCard>
+      );
     case "SET_MPESA_NUMBER":
       return (
         <ActionCard icon={IconDeviceMobile} title={t("farmer.home.mpesaTitle")} body={t("farmer.home.mpesaBody")}>
@@ -220,31 +245,7 @@ function NeedsActionCard({
   }
 }
 
-/** A buyer's price offer waiting for the farmer's answer. */
-function OfferCard({ offer }: { offer: Negotiation }) {
-  const t = useT();
-  const f = useFormat();
-  const variety = useVarietyLabel();
-  return (
-    <ActionCard
-      icon={IconArrowsExchange}
-      tone="warning"
-      title={t("farmer.homeMore.offerTitle", { name: personName(offer.buyer) || t("farmer.common.buyer") })}
-      body={t("farmer.homeMore.offerBody", {
-        kg: f.kg(offer.quantityKg),
-        variety: variety(offer.listing?.variety ?? ""),
-        price: f.pricePerKg(offer.pricePerKg),
-        yours: f.pricePerKg(offer.listing?.pricePerKg ?? offer.originalPricePerKg),
-      })}
-    >
-      <Button size="lg" className="w-full" nativeButton={false} render={<Link to={`${PATHS.farmerOffers}/${encodeURIComponent(offer.id)}`} />}>
-        {t("farmer.homeMore.offerAction")}
-      </Button>
-    </ActionCard>
-  );
-}
-
-function HomeContent({ data, reload, isLead, offers }: { data: FarmerHomeData; reload: () => void; isLead: boolean; offers: Negotiation[] }) {
+function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: () => void; isLead: boolean }) {
   const t = useT();
   const f = useFormat();
   const variety = useVarietyLabel();
@@ -252,7 +253,7 @@ function HomeContent({ data, reload, isLead, offers }: { data: FarmerHomeData; r
   const [priceItem, setPriceItem] = useState<PriceCheck | null>(null);
   const pending = data.pendingApprovals ?? 0;
   const actions = data.needsAction ?? [];
-  const nothing = actions.length === 0 && offers.length === 0 && !(isLead && pending > 0);
+  const nothing = actions.length === 0 && !(isLead && pending > 0);
 
   return (
     <div className="flex flex-col gap-8">
@@ -268,13 +269,8 @@ function HomeContent({ data, reload, isLead, offers }: { data: FarmerHomeData; r
             </li>
           )}
           {actions.map((item, i) => (
-            <li key={"orderId" in item ? `${item.type}-${item.orderId}` : "listingId" in item ? `${item.type}-${item.listingId}` : `${item.type}-${i}`}>
+            <li key={"orderId" in item ? `${item.type}-${item.orderId}` : "negotiationId" in item ? `${item.type}-${item.negotiationId}` : "listingId" in item ? `${item.type}-${item.listingId}` : `${item.type}-${i}`}>
               <NeedsActionCard item={item} onChanged={reload} onMpesa={() => setMpesaOpen(true)} onPrice={setPriceItem} />
-            </li>
-          ))}
-          {offers.map((o) => (
-            <li key={`offer-${o.id}`}>
-              <OfferCard offer={o} />
             </li>
           ))}
         </ul>
@@ -412,9 +408,6 @@ export function FarmerHome() {
   const { user, role } = useAuth();
   const isLead = role === "lead_farmer";
   const { data, error, loading, reload } = useLoad((signal) => getFarmerHome(signal), []);
-  // Buyers' price offers waiting for an answer (second, small request; ignored if it fails).
-  const negotiations = useLoad((signal) => getNegotiations(user?.id, signal).catch(() => [] as Negotiation[]), [user?.id]);
-  const offers = (negotiations.data ?? []).filter((n) => n.farmerId === user?.id && n.canAccept);
   const firstName = user?.name?.split(/\s+/)[0] ?? "";
 
   useEffect(() => {
@@ -437,15 +430,7 @@ export function FarmerHome() {
           <SkeletonCard />
         </div>
       ) : (
-        <HomeContent
-          data={data}
-          reload={() => {
-            reload();
-            negotiations.reload();
-          }}
-          isLead={isLead}
-          offers={offers}
-        />
+        <HomeContent data={data} reload={reload} isLead={isLead} />
       )}
     </div>
   );

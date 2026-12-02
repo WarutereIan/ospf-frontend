@@ -668,6 +668,7 @@ const farmer: PartialMessages<typeof en> = {
     offerTitle: "{name} anatoa bei",
     offerBody: "{kg} za {variety} kwa {price} (bei yako {yours}).",
     offerAction: "Jibu ofa",
+    offerBodyPlain: "{kg} za {variety} kwa {price}.",
     seeSales: "Ona mauzo yangu",
   },
   offers: {
@@ -737,6 +738,9 @@ const farmer: PartialMessages<typeof en> = {
     qrHint: "Changanua kuona mazao haya yalikotoka.",
     save: "Hifadhi risiti kama picha",
     saveFailed: "Hatukuweza kuhifadhi risiti. Jaribu tena.",
+    gradeLabelOptional: "Daraja (si lazima)",
+    gradeNotSure: "Sina uhakika — kituo kitaweka daraja",
+    rejected: "Kituo hakikuyapokea — piga simu kituoni",
   },
   ordersMore: {
     searchLabel: "Tafuta maagizo",

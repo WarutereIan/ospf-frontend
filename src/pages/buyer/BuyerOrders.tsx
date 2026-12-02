@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { Link, useSearchParams } from "react-router-dom";
-import { IconChevronRight, IconSearch, IconStar } from "@tabler/icons-react";
+import { IconChevronRight, IconSearch, IconStar, IconStarFilled } from "@tabler/icons-react";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader } from "@/components/ui/page-header";
@@ -33,11 +33,12 @@ export function BuyerOrders() {
   const { data, error, loading, reload: load } = useLoad(getOrders, []);
   const orders = useMemo(() => data ?? [], [data]);
 
-  // "To rate": finished orders you have not rated yet (ratings are read per farmer, at most 15 farmers).
+  // "To rate": the server says per order (`canRate`). Older API without it: read ratings per farmer (at most 15).
+  const serverRates = orders.some((o) => o.canRate !== undefined);
   const [rated, setRated] = useState<Set<string> | null>(null);
   const doneFarmers = useMemo(
-    () => [...new Set(orders.filter((o) => buyerStage(o) === "done").map((o) => o.farmerId))].slice(0, 15),
-    [orders],
+    () => (serverRates ? [] : [...new Set(orders.filter((o) => buyerStage(o) === "done").map((o) => o.farmerId))].slice(0, 15)),
+    [orders, serverRates],
   );
   useEffect(() => {
     let alive = true;
@@ -51,8 +52,13 @@ export function BuyerOrders() {
     };
   }, [doneFarmers, user?.id]);
   const toRate = useMemo(
-    () => (rated ? orders.filter((o) => buyerStage(o) === "done" && doneFarmers.includes(o.farmerId) && !rated.has(o.id)) : []),
-    [orders, rated, doneFarmers],
+    () =>
+      serverRates
+        ? orders.filter((o) => o.canRate)
+        : rated
+          ? orders.filter((o) => buyerStage(o) === "done" && doneFarmers.includes(o.farmerId) && !rated.has(o.id))
+          : [],
+    [orders, rated, doneFarmers, serverRates],
   );
 
   const withStage = useMemo(
@@ -187,6 +193,17 @@ export function BuyerOrders() {
               <Money amount={order.totalAmount} size="md" />
             </div>
             <p className="text-sm text-muted-foreground">{t("buyer.orders.placedOn", { date: f.date(order.placedAt ?? order.createdAt) })}</p>
+            {order.myRating ? (
+              <p className="flex items-center gap-1 text-base">
+                <IconStarFilled aria-hidden="true" className="size-4 text-primary" />
+                {t("buyer.buyMore.youRated", { rating: order.myRating.rating })}
+              </p>
+            ) : order.canRate ? (
+              <p className="flex items-center gap-1 text-base font-semibold text-warning-ink">
+                <IconStar aria-hidden="true" className="size-4" />
+                {t("buyer.buyMore.rateNow", { farmer: personName(order.farmer) || t("buyer.stage.theFarmer") })}
+              </p>
+            ) : null}
           </Link>
         )}
       />

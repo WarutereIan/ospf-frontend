@@ -51,6 +51,23 @@ export type NeedsAction =
       transactionReference: string | null;
       declaredAt: string;
     }
+  /** A buyer's price offer waiting for the farmer (follow-ups §1). */
+  | {
+      type: "PRICE_OFFER";
+      negotiationId: string;
+      negotiationNumber?: string | null;
+      listingId?: string;
+      buyerName: string;
+      variety: string;
+      offeredPricePerKg: number;
+      kg: number;
+      totalAmount?: number;
+      listingPricePerKg?: number | null;
+      canAccept?: boolean;
+      canCounter?: boolean;
+      expiresAt?: string | null;
+      offeredAt?: string;
+    }
   | { type: "SET_MPESA_NUMBER" }
   | { type: "LISTING_RETURNED"; listingId: string; variety: string; comment: string | null; reasons?: string[] }
   /**
@@ -442,6 +459,9 @@ export interface PickupBooking {
   pickupConfirmedAt?: string | null;
   batchId?: string | null;
   qualityGrade?: string | null;
+  /** The centre's stock-in made by the pickup confirmation (null until confirmed; undefined = older API). */
+  stockTransactionId?: string | null;
+  stockTransactionStatus?: "PENDING_CONFIRMATION" | "CONFIRMED" | "REJECTED" | null;
   /** The pickup receipt, once the pickup was confirmed. */
   pickupReceipt?: PickupReceipt | null;
   slot?: {
@@ -466,7 +486,7 @@ export interface PickupReceipt {
 }
 
 /** "My produce was collected": the booking farmer confirms the pickup (creates the pending stock-in and receipt). */
-export function confirmPickupCollected(bookingId: string, body: { variety: string; qualityGrade: "A" | "B" | "C"; notes?: string }): Promise<PickupBooking> {
+export function confirmPickupCollected(bookingId: string, body: { variety: string; qualityGrade?: "A" | "B" | "C"; notes?: string }): Promise<PickupBooking> {
   return apiPost<PickupBooking>(`/transport/pickup-slots/bookings/${encodeURIComponent(bookingId)}/confirm`, body, quiet);
 }
 
@@ -490,17 +510,24 @@ export interface StockReceipt {
 }
 
 /**
- * The centre's receipt for the stock-in made from a pickup (found by its batch).
+ * The centre's receipt for the stock-in made from a pickup (by `stockTransactionId`).
  * Null when the running backend has no receipt endpoint yet or the centre has not recorded it.
  */
-export async function getPickupStockReceipt(batchId: string, signal?: AbortSignal): Promise<StockReceipt | null> {
+export async function getPickupStockReceipt(
+  booking: { stockTransactionId?: string | null; batchId?: string | null },
+  signal?: AbortSignal,
+): Promise<StockReceipt | null> {
   try {
-    const list = asArray<{ id: string; type?: string }>(
-      await apiGet<unknown>("/aggregation/stock-transactions", { batchId, type: "STOCK_IN", limit: 5 }, { ...quiet, signal }),
-    );
-    const tx = list[0];
-    if (!tx) return null;
-    return await apiGet<StockReceipt>(`/aggregation/stock-transactions/${encodeURIComponent(tx.id)}/receipt`, undefined, { ...quiet, signal });
+    let txId = booking.stockTransactionId ?? null;
+    // Older API without stockTransactionId on the booking: find the stock-in by its batch.
+    if (booking.stockTransactionId === undefined && booking.batchId) {
+      const list = asArray<{ id: string }>(
+        await apiGet<unknown>("/aggregation/stock-transactions", { batchId: booking.batchId, type: "STOCK_IN", limit: 5 }, { ...quiet, signal }),
+      );
+      txId = list[0]?.id ?? null;
+    }
+    if (!txId) return null;
+    return await apiGet<StockReceipt>(`/aggregation/stock-transactions/${encodeURIComponent(txId)}/receipt`, undefined, { ...quiet, signal });
   } catch (error) {
     if (error instanceof ApiError && [400, 403, 404, 405].includes(error.status)) return null;
     throw error;

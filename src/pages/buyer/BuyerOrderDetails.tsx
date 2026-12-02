@@ -108,6 +108,11 @@ export function BuyerOrderDetails() {
   // Has the buyer already rated this order?
   useEffect(() => {
     if (stage !== "done" || !order || !user?.id) return;
+    // The server sends the buyer's own rating on the order; older APIs: read the farmer's ratings.
+    if (order.myRating !== undefined) {
+      setMyRating(order.myRating ? order.myRating.rating : null);
+      return;
+    }
     let alive = true;
     getMyRatingsOf(order.farmerId).then(
       (list) => {

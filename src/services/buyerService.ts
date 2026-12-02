@@ -116,6 +116,10 @@ export interface Order {
   farmer?: PersonRef | null;
   listing?: Pick<Listing, "id" | "qualityGrade" | "productType" | "aggregationCenterId" | "batchId" | "photos" | "location"> | null;
   payment?: OrderPayment | null;
+  /** The caller's own rating of this order (null = not rated; undefined = older API). */
+  myRating?: { rating: number; comment?: string | null; createdAt?: string } | null;
+  /** True when the buyer may rate it now (delivered/completed, not rated yet). */
+  canRate?: boolean;
   /** 6-digit code the buyer shows at the centre when collecting (buyer only; PARITY_CONTRACT_AGGREGATION §10). */
   pickupCode?: string | null;
   /** Only for the order's buyer (UX_API_CONTRACT §3). */

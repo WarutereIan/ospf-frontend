@@ -703,6 +703,8 @@ const buyer: PartialMessages<typeof en> = {
     toRate: "Ya kutathmini",
     pickupCodeLabel: "Namba yako ya kuchukua",
     pickupCodeHint: "Waambie kituo namba hii unapochukua. Usiitoe kabla.",
+    youRated: "Ulitoa alama {rating} kati ya 5",
+    rateNow: "Mtathmini {farmer}",
   },
 };
 

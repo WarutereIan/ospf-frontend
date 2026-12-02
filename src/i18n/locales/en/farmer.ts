@@ -673,6 +673,7 @@ const farmer = {
     offerTitle: "{name} offers a price",
     offerBody: "{kg} of {variety} at {price} (your price {yours}).",
     offerAction: "Answer the offer",
+    offerBodyPlain: "{kg} of {variety} at {price}.",
     seeSales: "See my sales",
   },
   /** Price offers from buyers (negotiation). */
@@ -744,6 +745,9 @@ const farmer = {
     qrHint: "Scan to see where this produce came from.",
     save: "Save receipt as a picture",
     saveFailed: "We could not save the receipt. Try again.",
+    gradeLabelOptional: "Grade (optional)",
+    gradeNotSure: "Not sure — the centre will grade it",
+    rejected: "Not accepted by the centre — call the centre",
   },
   ordersMore: {
     searchLabel: "Search orders",

@@ -711,6 +711,8 @@ const buyer = {
     toRate: "To rate",
     pickupCodeLabel: "Your pickup code",
     pickupCodeHint: "Tell this code to the centre when you collect. Do not share it before.",
+    youRated: "You rated {rating} of 5",
+    rateNow: "Rate {farmer}",
   },
 };
 

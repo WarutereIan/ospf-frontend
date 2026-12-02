@@ -34,6 +34,7 @@ import {
   type PickupSchedule,
 } from "@/services/farmerService";
 import { getBatchVerifyUrl } from "@/services/traceabilityService";
+import { isUngraded } from "@/lib/grade";
 import { actionError, nairobiDate, normalizeKenyanPhone, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
 import "@/i18n/ns/farmer";
 
@@ -151,7 +152,7 @@ function CollectedSheet({ booking, onClose, onDone }: { booking: PickupBooking; 
   const f = useFormat();
   const { varieties } = useCatalog();
   const [variety, setVariety] = useState(booking.variety ?? "");
-  const [grade, setGrade] = useState<"A" | "B" | "C" | "">("");
+  const [grade, setGrade] = useState<"A" | "B" | "C" | "CENTRE">("CENTRE");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const allowed = ["KENYA", "SPK004", "KAKAMEGA", "KABODE", "OTHER"];
@@ -160,10 +161,10 @@ function CollectedSheet({ booking, onClose, onDone }: { booking: PickupBooking; 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
-    if (!variety || !grade) return;
+    if (!variety) return;
     setBusy(true);
     try {
-      await confirmPickupCollected(booking.id, { variety: variety.toUpperCase(), qualityGrade: grade });
+      await confirmPickupCollected(booking.id, { variety: variety.toUpperCase(), ...(grade !== "CENTRE" ? { qualityGrade: grade } : {}) });
       showSuccess(t("farmer.pickupMore.collectedDone"));
       announce(t("farmer.pickupMore.collectedDone"));
       markFarmerActionDone();
@@ -199,9 +200,9 @@ function CollectedSheet({ booking, onClose, onDone }: { booking: PickupBooking; 
           {tried && !variety && <p className="text-sm font-semibold text-destructive">{t("farmer.common.required")}</p>}
         </fieldset>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-base font-semibold">{t("farmer.pickupMore.gradeLabel")}</legend>
+          <legend className="mb-1 text-base font-semibold">{t("farmer.pickupMore.gradeLabelOptional")}</legend>
           <p className="text-sm text-muted-foreground">{t("farmer.pickupMore.gradeHint")}</p>
-          {(["A", "B", "C"] as const).map((g) => (
+          {(["CENTRE", "A", "B", "C"] as const).map((g) => (
             <label
               key={g}
               className={cn(
@@ -210,10 +211,9 @@ function CollectedSheet({ booking, onClose, onDone }: { booking: PickupBooking; 
               )}
             >
               <input type="radio" name="collected-grade" checked={grade === g} onChange={() => setGrade(g)} className="size-5 accent-[var(--primary)]" />
-              {t(`farmer.sellForm.grades.${g}`)}
+              {g === "CENTRE" ? t("farmer.pickupMore.gradeNotSure") : t(`farmer.sellForm.grades.${g}`)}
             </label>
           ))}
-          {tried && !grade && <p className="text-sm font-semibold text-destructive">{t("farmer.common.required")}</p>}
         </fieldset>
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy && <IconLoader2 aria-hidden="true" className="animate-spin" />}
@@ -233,9 +233,13 @@ function ReceiptSheet({ booking, onClose }: { booking: PickupBooking; onClose: (
   const [saving, setSaving] = useState(false);
   const r = booking.pickupReceipt;
   const batchId = r?.batchId ?? booking.batchId ?? "";
-  const stock = useLoad((signal) => (batchId ? getPickupStockReceipt(batchId, signal).catch(() => null) : Promise.resolve(null)), [batchId]);
+  const stock = useLoad(
+    (signal) => getPickupStockReceipt({ stockTransactionId: booking.stockTransactionId, batchId }, signal).catch(() => null),
+    [booking.stockTransactionId, batchId],
+  );
   const s = stock.data ?? null;
   const centre = s?.center?.name ?? booking.slot?.schedule?.aggregationCenter?.name ?? "";
+  const gradeWords = (g: string | null | undefined) => (!g ? "" : isUngraded(g) ? t("common.grade.ungradedShort") : t("farmer.common.grade", { grade: String(g).toUpperCase() }));
 
   const save = async () => {
     if (!ref.current) return;
@@ -273,10 +277,16 @@ function ReceiptSheet({ booking, onClose }: { booking: PickupBooking; onClose: (
             <Row label={t("farmer.pickupMore.date")} value={r?.pickupDate ? `${f.date(r.pickupDate)}${r.pickupTime ? `, ${r.pickupTime}` : ""}` : booking.pickupConfirmedAt ? f.date(booking.pickupConfirmedAt) : ""} />
             <Row label={t("farmer.pickupMore.amount")} value={f.kg(s?.quantity ?? r?.quantity ?? booking.quantity)} />
             <Row label={t("farmer.pickupMore.variety")} value={variety(s?.variety ?? r?.variety ?? booking.variety ?? "")} />
-            <Row label={t("farmer.pickupMore.grade")} value={(s?.qualityGrade ?? r?.qualityGrade) ? t("farmer.common.grade", { grade: String(s?.qualityGrade ?? r?.qualityGrade) }) : ""} />
+            <Row label={t("farmer.pickupMore.grade")} value={gradeWords(s?.qualityGrade ?? r?.qualityGrade)} />
             <Row label={t("farmer.pickupMore.place")} value={r?.pickupLocation ?? booking.location} />
             <Row label={t("farmer.pickupMore.centre")} value={centre} />
-            <Row label={t("farmer.pickupMore.status")} value={s ? (String(s.status).toUpperCase() === "CONFIRMED" ? t("farmer.pickupMore.received") : t("farmer.pickupMore.onTheWay")) : ""} />
+            <Row
+              label={t("farmer.pickupMore.status")}
+              value={(() => {
+                const st = String(s?.status ?? booking.stockTransactionStatus ?? "").toUpperCase();
+                return st === "CONFIRMED" ? t("farmer.pickupMore.received") : st === "REJECTED" ? t("farmer.pickupMore.rejected") : st ? t("farmer.pickupMore.onTheWay") : "";
+              })()}
+            />
           </dl>
           {batchId && (
             <div className="flex flex-col items-center gap-2 pt-2">

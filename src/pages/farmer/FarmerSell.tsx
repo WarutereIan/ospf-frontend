@@ -4,7 +4,7 @@
  * and the big "Sell produce" button (full-screen step form, SellProduce.tsx).
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { IconChevronRight, IconFileInvoice, IconLoader2, IconPlant2 } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
@@ -127,7 +127,7 @@ function OfferSheet({ request, onClose, onSent }: { request: BuyerRequest | null
   );
 }
 
-function RequestCard({ request, myId, onOffer }: { request: BuyerRequest; myId?: string; onOffer: () => void }) {
+function RequestCard({ request, myId, onOffer, highlighted }: { request: BuyerRequest; myId?: string; onOffer: () => void; highlighted?: boolean }) {
   const t = useT();
   const f = useFormat();
   const variety = useVarietyLabel();
@@ -137,7 +137,15 @@ function RequestCard({ request, myId, onOffer }: { request: BuyerRequest; myId?:
   const declined = !mine ? myOffers.find((o) => String(o.status).toUpperCase() === "REJECTED") : undefined;
   const place = request.deliveryLocation || request.deliveryRegion;
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+    <div
+      id={`request-${request.id}`}
+      tabIndex={highlighted ? -1 : undefined}
+      className={
+        highlighted
+          ? "flex scroll-mt-24 flex-col gap-3 rounded-xl border-2 border-primary bg-brand-orange-tint p-4 outline-none"
+          : "flex scroll-mt-24 flex-col gap-3 rounded-xl border border-border bg-card p-4"
+      }
+    >
       <p className="text-lg leading-snug font-bold">
         {t("farmer.sell.requestLine", { name: personName(request.buyer) || t("farmer.common.buyer"), kg: f.kg(request.quantity), variety: variety(request.variety) })}
       </p>
@@ -179,10 +187,22 @@ export function FarmerSell() {
   const variety = useVarietyLabel();
   const { user } = useAuth();
   const { hash } = useLocation();
+  // Notification links for a new buyer request open /sell?request=<id>: scroll to it and highlight it.
+  const [params] = useSearchParams();
+  const linkedRequest = params.get("request");
   const home = useLoad((signal) => getFarmerHome(signal), []);
   const requests = useLoad((signal) => getOpenBuyerRequests(signal), []);
   const listings = useLoad((signal) => (user?.id ? getMyListings(user.id, signal) : Promise.resolve([])), [user?.id]);
   const [offerFor, setOfferFor] = useState<BuyerRequest | null>(null);
+
+  useEffect(() => {
+    if (!linkedRequest || !requests.data) return;
+    const el = document.getElementById(`request-${linkedRequest}`);
+    if (el) {
+      el.scrollIntoView({ block: "start" });
+      el.focus({ preventScroll: true });
+    }
+  }, [linkedRequest, requests.data]);
 
   // Home's "Fix listing" links to #my-produce: scroll there once it has loaded.
   useEffect(() => {
@@ -246,7 +266,7 @@ export function FarmerSell() {
             <ul className="flex flex-col gap-3">
               {requests.data.map((r) => (
                 <li key={r.id}>
-                  <RequestCard request={r} myId={user?.id} onOffer={() => setOfferFor(r)} />
+                  <RequestCard request={r} myId={user?.id} onOffer={() => setOfferFor(r)} highlighted={r.id === linkedRequest} />
                 </li>
               ))}
             </ul>
