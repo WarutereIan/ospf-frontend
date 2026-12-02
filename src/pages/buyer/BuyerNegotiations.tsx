@@ -177,6 +177,7 @@ function OfferDetail({ id }: { id: string }) {
             </p>
           )}
           {open && !n.canAccept && <p className="text-base">{t("buyer.offers.waitingFarmer", { farmer })}</p>}
+          {n.orderId && <p className="rounded-lg bg-success-tint px-3 py-2 text-base font-semibold text-success-ink">{t("buyer.a3.offers.orderMade")}</p>}
           {n.orderId && (
             <Link to={orderPath(n.orderId)} className={cn(buttonVariants(), "w-full sm:w-auto sm:self-start")}>
               {t("buyer.orderSheet.viewOrder")}

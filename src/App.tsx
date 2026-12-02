@@ -83,12 +83,10 @@ import {
   TransporterJobs,
   TransporterEarnings,
   Users,
-  BuyerRfqs,
   BuyerRfqNew,
   BuyerRfqDetail,
   BuyerNegotiations,
   BuyerSpending,
-  FarmerRfqs,
   FarmerRfqDetail,
   FarmerNegotiations,
   FarmerSales,
@@ -143,6 +141,13 @@ function LegacyFarmerOrderRedirect() {
 function BuyerRateRedirect() {
   const { orderId = "" } = useParams();
   return <Navigate to={`/dashboard/buyer/orders/${encodeURIComponent(orderId)}`} replace />;
+}
+
+/** Old farmer "Requests for quotes" list → the one "Buyers looking for produce" list on Sell. */
+function FarmerRfqsRedirect() {
+  const { search } = useLocation();
+  const mine = new URLSearchParams(search).get("show") === "mine";
+  return <Navigate to={{ pathname: "/dashboard/farmer/sell", search: mine ? "?requests=answered" : "", hash: "#sell-requests" }} replace />;
 }
 
 /** Old notification / SMS links (`/orders/:id`, `/transport/:id`, …) → the right screen for the role. */
@@ -205,7 +210,8 @@ export function App() {
             <Route path="/dashboard/farmer/pickup-schedules" element={<FarmerPickups />} />
             {/* Requests for quotes, price offers and My sales (under "More") */}
             <Route path="/dashboard/farmer/rfqs/:id" element={<FarmerRfqDetail />} />
-            <Route path="/dashboard/farmer/rfqs" element={<FarmerRfqs />} />
+            {/* One "Buyers looking for produce" list on Sell (audit 3, decision 2); detail pages stay for links. */}
+            <Route path="/dashboard/farmer/rfqs" element={<FarmerRfqsRedirect />} />
             <Route path="/dashboard/farmer/negotiations/:id" element={<FarmerNegotiations />} />
             <Route path="/dashboard/farmer/negotiations" element={<FarmerNegotiations />} />
             <Route path="/dashboard/farmer/sales" element={<FarmerSales />} />
@@ -219,9 +225,10 @@ export function App() {
             <Route path="/dashboard/buyer/collection" element={<Navigate to="/dashboard/buyer/deliveries" replace />} />
             <Route path="/dashboard/buyer/rate/:orderId" element={<BuyerRateRedirect />} />
             <Route path="/dashboard/buyer/ratings" element={<Navigate to="/dashboard/buyer/orders?show=done" replace />} />
-            <Route path="/dashboard/buyer/rfqs/new" element={<BuyerRfqNew />} />
+            {/* One Requests flow for buyers (audit 3, decision 2): old RFQ list/new routes go to Requests. */}
+            <Route path="/dashboard/buyer/rfqs/new" element={<Navigate to="/dashboard/buyer/sourcing-requests/new?formal=1" replace />} />
             <Route path="/dashboard/buyer/rfqs/:id" element={<BuyerRfqDetail />} />
-            <Route path="/dashboard/buyer/rfqs" element={<BuyerRfqs />} />
+            <Route path="/dashboard/buyer/rfqs" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
             <Route path="/dashboard/buyer/negotiations/:id" element={<BuyerNegotiations />} />
             <Route path="/dashboard/buyer/negotiations" element={<BuyerNegotiations />} />
             <Route path="/dashboard/buyer/spending" element={<BuyerSpending />} />
@@ -276,6 +283,7 @@ export function App() {
             <Route path="/dashboard/staff/messages" element={<Messages />} />
             {/* Buyer Additional Routes */}
             <Route path="/dashboard/buyer/recurring-orders" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
+            <Route path="/dashboard/buyer/sourcing-requests/new" element={<BuyerRfqNew />} />
             <Route path="/dashboard/buyer/sourcing-requests" element={<SourcingRequests />} />
             {/* Payment Routes */}
             <Route path="/dashboard/payments" element={<PaymentsRoute />} />

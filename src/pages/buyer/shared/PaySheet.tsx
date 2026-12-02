@@ -15,15 +15,20 @@ import { announce } from "@/lib/announce";
 import { showSuccess } from "@/lib/toast";
 import { declarePayment, personName, type Order } from "@/services/buyerService";
 import { ChoiceGroup } from "./ChoiceGroup";
-import { errorText } from "./ui";
+import { DateWords, errorText } from "./ui";
+import { focusFirstError } from "@/lib/focus-first-error";
+import { serverErrorCode } from "@/lib/server-errors";
 import { displayPhone, firstName } from "./stage";
 import "@/i18n/ns/buyer";
 
-type Method = "MPESA" | "BANK_TRANSFER";
+type Method = "MPESA" | "BANK_TRANSFER" | "CASH";
 
 /**
  * Pay sheet (only after the farmer accepted): who to pay and the M-Pesa number
- * with copy, then the M-Pesa code, date and one confirmation checkbox.
+ * with copy, then how you paid (M-Pesa, bank or cash), the code, date and note.
+ * The confirmation is the button itself ("I sent KSh 900 to John") — no separate
+ * tick box that could leave "Send" looking dead (audit round 3). On a failed
+ * send the first error is scrolled into view and focused.
  */
 export function PaySheet({ order, open, onOpenChange, onPaid }: { order: Order; open: boolean; onOpenChange: (o: boolean) => void; onPaid: () => void }) {
   const t = useT();
@@ -48,7 +53,8 @@ function PayForm({ order, onPaid }: { order: Order; onPaid: () => void }) {
   const [code, setCode] = useState("");
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
-  const [sure, setSure] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [cashUnavailable, setCashUnavailable] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [codeServerError, setCodeServerError] = useState<string | null>(null);
@@ -56,10 +62,12 @@ function PayForm({ order, onPaid }: { order: Order; onPaid: () => void }) {
   const [copied, setCopied] = useState(false);
 
   const cleanCode = code.trim().toUpperCase();
+  const cash = method === "CASH";
+  const noteMissing = cash && note.trim().length < 3;
   const codeError =
     codeServerError ??
     (!cleanCode
-      ? submitted
+      ? submitted && !cash
         ? t("buyer.pay.codeRequired")
         : null
       : method === "MPESA" && !/^[A-Z0-9]{6,20}$/.test(cleanCode)
@@ -67,7 +75,7 @@ function PayForm({ order, onPaid }: { order: Order; onPaid: () => void }) {
           ? t("buyer.pay.codeInvalid")
           : null
         : null);
-  const sureError = submitted && !sure ? t("buyer.pay.confirmRequired") : null;
+  const noteFieldError = noteError ?? (submitted && noteMissing ? t("buyer.a3.pay.cashNoteRequired") : null);
 
   const copy = async () => {
     if (!number) return;
@@ -81,21 +89,24 @@ function PayForm({ order, onPaid }: { order: Order; onPaid: () => void }) {
     }
   };
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setSubmitted(true);
     setFormError(null);
     setCodeServerError(null);
-    const codeOk = !!cleanCode && (method !== "MPESA" || /^[A-Z0-9]{6,20}$/.test(cleanCode)) && cleanCode.length >= 3;
-    if (!codeOk || !sure) {
-      announce(!codeOk ? t("buyer.pay.codeRequired") : t("buyer.pay.confirmRequired"), "assertive");
+    setNoteError(null);
+    const codeOk = cash ? !cleanCode || cleanCode.length >= 3 : !!cleanCode && (method !== "MPESA" || /^[A-Z0-9]{6,20}$/.test(cleanCode)) && cleanCode.length >= 3;
+    if (!codeOk || noteMissing) {
+      announce(!codeOk ? t("buyer.pay.codeRequired") : t("buyer.a3.pay.cashNoteRequired"), "assertive");
+      focusFirstError(form);
       return;
     }
     setBusy(true);
     try {
       await declarePayment(order.id, {
         method,
-        transactionReference: cleanCode,
+        transactionReference: cleanCode || undefined,
         amount: order.totalAmount,
         paymentDate: new Date(`${date || today}T12:00:00+03:00`).toISOString(),
         paymentDetails: note.trim() || undefined,
@@ -104,15 +115,26 @@ function PayForm({ order, onPaid }: { order: Order; onPaid: () => void }) {
       onPaid();
     } catch (err) {
       const msg = isApiError(err) ? err.message : "";
-      if (isApiError(err) && (err.status === 409 || /already (been )?used|duplicate|already exists/i.test(msg))) {
+      const code = serverErrorCode(err);
+      if (code === "PAYMENT_REFERENCE_USED" || (isApiError(err) && (err.status === 409 || /already (been )?used|duplicate|already exists/i.test(msg)))) {
         setCodeServerError(t("buyer.pay.duplicate"));
+      } else if (code === "PAYMENT_NOTE_REQUIRED") {
+        setNoteError(t("buyer.a3.pay.cashNoteRequired"));
+      } else if (code === "PAYMENT_REFERENCE_REQUIRED") {
+        setCodeServerError(t("buyer.pay.codeRequired"));
+      } else if (cash && isApiError(err) && err.status === 400 && /method/i.test(msg)) {
+        // Older backend without cash: say so and offer the other ways.
+        setCashUnavailable(true);
+        setMethod("MPESA");
+        setFormError(t("buyer.a3.pay.cashUnavailable"));
+      } else if (code === "PAYMENT_AMOUNT_MISMATCH" || /amount/i.test(msg)) {
+        setFormError(t("buyer.pay.amountMismatch"));
       } else if (/accept/i.test(msg)) {
         setFormError(t("buyer.pay.notAccepted"));
-      } else if (/amount/i.test(msg)) {
-        setFormError(t("buyer.pay.amountMismatch"));
       } else {
         setFormError(errorText(t, err, "buyer.pay.failed"));
       }
+      focusFirstError(form, "[data-slot=field-error], [data-first-error]");
     } finally {
       setBusy(false);
     }
@@ -164,11 +186,12 @@ function PayForm({ order, onPaid }: { order: Order; onPaid: () => void }) {
           choices={[
             { value: "MPESA", label: t("buyer.pay.methods.MPESA") },
             { value: "BANK_TRANSFER", label: t("buyer.pay.methods.BANK_TRANSFER") },
+            ...(cashUnavailable ? [] : [{ value: "CASH" as const, label: t("buyer.a3.pay.cash") }]),
           ]}
         />
 
         <Field>
-          <FieldLabel>{method === "MPESA" ? t("buyer.pay.mpesaCode") : t("buyer.pay.bankRef")}</FieldLabel>
+          <FieldLabel>{method === "MPESA" ? t("buyer.pay.mpesaCode") : cash ? t("buyer.a3.pay.cashRef") : t("buyer.pay.bankRef")}</FieldLabel>
           <Input
             value={code}
             onChange={(e) => {
@@ -181,44 +204,44 @@ function PayForm({ order, onPaid }: { order: Order; onPaid: () => void }) {
             maxLength={64}
             className="text-lg font-semibold tracking-wide uppercase"
           />
-          {codeError ? <FieldError>{codeError}</FieldError> : <FieldDescription>{method === "MPESA" ? t("buyer.pay.mpesaCodeHint") : t("buyer.pay.bankRefHint")}</FieldDescription>}
+          {codeError ? (
+            <FieldError>{codeError}</FieldError>
+          ) : (
+            <FieldDescription>{method === "MPESA" ? t("buyer.pay.mpesaCodeHint") : cash ? t("buyer.a3.pay.cashRefHint") : t("buyer.pay.bankRefHint")}</FieldDescription>
+          )}
         </Field>
 
         <Field>
           <FieldLabel>{t("buyer.pay.date")}</FieldLabel>
           <Input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
+          <DateWords value={date} />
         </Field>
 
         <Field>
-          <FieldLabel>{t("buyer.pay.note")}</FieldLabel>
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} />
+          <FieldLabel>{cash ? t("buyer.a3.pay.cashNote") : t("buyer.pay.note")}</FieldLabel>
+          <Textarea
+            value={note}
+            onChange={(e) => {
+              setNote(e.target.value);
+              setNoteError(null);
+            }}
+            rows={2}
+            maxLength={1000}
+          />
+          {noteFieldError ? <FieldError>{noteFieldError}</FieldError> : cash ? <FieldDescription>{t("buyer.a3.pay.cashNoteHint")}</FieldDescription> : null}
         </Field>
-
-        <div className="flex flex-col gap-1">
-          <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-input/60 p-3 text-base">
-            <input
-              type="checkbox"
-              checked={sure}
-              onChange={(e) => setSure(e.target.checked)}
-              aria-invalid={!!sureError || undefined}
-              aria-describedby={sureError ? "pay-sure-error" : undefined}
-              className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
-            />
-            <span className="font-semibold">{t("buyer.pay.confirm", { amount: f.money(order.totalAmount), name: payName })}</span>
-          </label>
-          {sureError && (
-            <p id="pay-sure-error" className="text-sm font-semibold text-destructive">
-              {sureError}
-            </p>
-          )}
-        </div>
+        <p className="text-base text-muted-foreground">{t("buyer.a3.pay.buttonMeans")}</p>
       </div>
       <div className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-card p-4">
         <div role="alert" aria-live="assertive">
-          {formError && <p className="rounded-lg bg-destructive-tint p-3 text-base font-semibold text-destructive-ink">{formError}</p>}
+          {formError && (
+            <p data-first-error tabIndex={-1} className="rounded-lg bg-destructive-tint p-3 text-base font-semibold text-destructive-ink">
+              {formError}
+            </p>
+          )}
         </div>
-        <Button type="submit" size="lg" disabled={busy} className="w-full">
-          {busy ? t("buyer.pay.sending") : t("buyer.pay.submit")}
+        <Button type="submit" size="lg" disabled={busy} className="h-auto min-h-12 w-full py-2 whitespace-normal">
+          {busy ? t("buyer.pay.sending") : t("buyer.pay.confirm", { amount: f.money(order.totalAmount), name: payName })}
         </Button>
       </div>
     </form>

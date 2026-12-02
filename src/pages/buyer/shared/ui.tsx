@@ -3,10 +3,11 @@ import { isUngraded } from "@/lib/grade";
 import { useCallback } from "react";
 import { IconCheck, IconStar, IconStarFilled } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { useT, type TranslationKey } from "@/i18n";
+import { useFormat, useT, type TranslationKey } from "@/i18n";
 import { StatusChip } from "@/components/ui/status-chip";
 import { isApiError } from "@/lib/api-client";
 import { isNetworkFailure } from "@/components/ui/error-state";
+import { serverErrorText } from "@/lib/server-errors";
 import { STAGE_TONE, completedSteps, firstName, gradeLetter, type BuyerStage } from "./stage";
 import { useVarietyName } from "@/lib/labels";
 import "@/i18n/ns/buyer";
@@ -97,7 +98,7 @@ export function StepProgress({ stage, delivery }: { stage: BuyerStage; delivery:
 export function errorText(t: ReturnType<typeof useT>, error: unknown, fallback: TranslationKey): string {
   if (isNetworkFailure(error)) return t("common.errors.network");
   if (isApiError(error) && error.status === 429) return t("auth.errors.tooMany");
-  return t(fallback);
+  return serverErrorText(t, error) ?? t(fallback);
 }
 
 /** Star picker: five 48 px radio buttons. */
@@ -134,4 +135,15 @@ export function Fact({ label, children, className }: { label: string; children: 
       <dd className="min-w-0 text-base font-semibold break-words text-foreground">{children}</dd>
     </div>
   );
+}
+
+/**
+ * The picked date in words under a native date input ("Tue, 3 Dec 2026"), because
+ * phones show the browser's own format (mm/dd/yyyy) in the box (audit round 3).
+ */
+export function DateWords({ value }: { value: string }) {
+  const t = useT();
+  const f = useFormat();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  return <p className="text-sm font-semibold text-foreground">{t("buyer.a3.dateChosen", { date: f.date(`${value}T12:00:00+03:00`, true) })}</p>;
 }

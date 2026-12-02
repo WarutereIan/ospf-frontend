@@ -1,10 +1,13 @@
 /**
- * New request for quotes (a small tender): full-screen steps — what, where and
- * when, price and details, documents and a final check. Saved as a draft,
- * documents uploaded with progress, then sent to farmers (publish).
+ * New request — ONE flow for both kinds of buyer request (audit 3, decision 2).
+ * Step 1 asks "Do you need documents or a formal quote?":
+ *   - No  → a bulk request (sourcing request): what, where/when, price + repeat; farmers send offers.
+ *   - Yes → a request for quotes (small tender): adds a closing date and a documents + check step;
+ *           saved as a draft, documents uploaded with progress, then sent to farmers (publish).
+ * Repeating works for both. `?formal=1` (old "New request for quotes" links) starts on Yes.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconLoader2 } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -15,21 +18,27 @@ import { OptionSelect } from "@/components/ui/select";
 import { useFormat, useT } from "@/i18n";
 import { nairobiToday } from "@/lib/format";
 import { announce } from "@/lib/announce";
+import { focusFirstError } from "@/lib/focus-first-error";
 import { showSuccess } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { getCounties } from "@/services/locationsService";
-import { createRfq, publishRfq, uploadRfqDocument, type Rfq } from "@/services/rfqService";
+import { createRfq, publishRfq, uploadRfqDocument, type RecurringFrequency, type Rfq } from "@/services/rfqService";
+import { createSourcingRequest } from "@/services/buyerService";
 import { DocumentPicker } from "@/components/tender/Documents";
 import { uploadPicked, type PickedFile } from "@/components/tender/upload";
 import { ChoiceGroup } from "./shared/ChoiceGroup";
-import { errorText, useBuyerLabels } from "./shared/ui";
+import { DateWords, errorText, useBuyerLabels } from "./shared/ui";
 import { BUYER_RFQS, rfqPath } from "./shared/rfq";
 import "@/i18n/ns/buyer";
 
-const STEPS = ["what", "where", "price", "docs"] as const;
-type Step = (typeof STEPS)[number];
-const VARIETIES = ["KENYA", "KABODE", "SPK004", "OTHER"] as const;
+const FORMAL_STEPS = ["what", "where", "price", "docs"] as const;
+const BULK_STEPS = ["what", "where", "price"] as const;
+type Step = (typeof FORMAL_STEPS)[number];
+const VARIETIES = ["KENYA", "KABODE", "KAKAMEGA", "SPK004", "OTHER"] as const;
+const PRODUCT_TYPES = ["FRESH_ROOTS", "PROCESS_GRADE", "PLANTING_VINES"] as const;
 const GRADES = ["ANY", "A", "B", "C"] as const;
+type Repeat = "NONE" | RecurringFrequency;
+const REPEATS: Repeat[] = ["NONE", "WEEKLY", "FORTNIGHTLY", "MONTHLY"];
 const MAX_DOCS = 5;
 
 function addDays(ymd: string, days: number): string {
@@ -52,11 +61,18 @@ export function BuyerRfqNew() {
   const f = useFormat();
   const labels = useBuyerLabels();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const today = nairobiToday();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
 
+  const [formal, setFormal] = useState<"yes" | "no">(params.get("formal") === "1" ? "yes" : "no");
+  const isFormal = formal === "yes";
+  const STEPS: readonly Step[] = isFormal ? FORMAL_STEPS : BULK_STEPS;
   const [step, setStep] = useState<Step>("what");
+  const [productType, setProductType] = useState<string>("FRESH_ROOTS");
+  const [repeat, setRepeat] = useState<Repeat>("NONE");
+  const [until, setUntil] = useState("");
   const [tried, setTried] = useState<Partial<Record<Step, boolean>>>({});
   const [variety, setVariety] = useState<string>("KABODE");
   const [grade, setGrade] = useState<(typeof GRADES)[number]>("ANY");
@@ -96,27 +112,44 @@ export function BuyerRfqNew() {
   const index = STEPS.indexOf(step);
   const kgNum = Number(kg);
   const priceNum = Number(price);
-  const minNeeded = addDays(today, 2);
+  // A bulk request can be needed from tomorrow; a formal quote needs time to collect quotes first.
+  const minNeeded = addDays(today, isFormal ? 2 : 1);
   const errors: Record<Step, string | null> = {
     what: kgNum > 0 ? null : t("buyer.rfq.form.kgRequired"),
     where: !place.trim()
       ? t("buyer.rfq.form.placeRequired")
       : !neededBy || neededBy < minNeeded
-        ? t("buyer.rfq.form.neededRequired")
-        : !closesOn || closesOn < today
-          ? t("buyer.rfq.form.closesRequired")
-          : closesOn >= neededBy
-            ? t("buyer.rfq.form.closesBeforeNeeded")
-            : null,
-    price: price && !(priceNum > 0) ? t("buyer.rfq.form.priceInvalid") : null,
+        ? isFormal
+          ? t("buyer.rfq.form.neededRequired")
+          : t("buyer.requests.form.dateRequired")
+        : !isFormal
+          ? null
+          : !closesOn || closesOn < today
+            ? t("buyer.rfq.form.closesRequired")
+            : closesOn >= neededBy
+              ? t("buyer.rfq.form.closesBeforeNeeded")
+              : null,
+    price:
+      price && !(priceNum > 0)
+        ? t("buyer.rfq.form.priceInvalid")
+        : repeat !== "NONE" && (!until || !neededBy || until <= neededBy)
+          ? t("buyer.recurring.untilRequired")
+          : null,
     docs: null,
   };
+  // Built only when sending (the end date is checked first): an empty date must never reach toISOString().
+  const recurringFields = () =>
+    repeat !== "NONE" && /^\d{4}-\d{2}-\d{2}$/.test(until)
+      ? { isRecurring: true, recurringFrequency: repeat, recurringEndDate: new Date(`${until}T12:00:00+03:00`).toISOString() }
+      : {};
   const show = (s: Step) => (tried[s] ? errors[s] : null);
 
+  const formRef = useRef<HTMLDivElement>(null);
   const next = () => {
     setTried((p) => ({ ...p, [step]: true }));
     if (errors[step]) {
       announce(errors[step]!, "assertive");
+      focusFirstError(formRef.current);
       return;
     }
     setStep(STEPS[index + 1]);
@@ -132,11 +165,45 @@ export function BuyerRfqNew() {
 
   const sendFiles = async (rfq: Rfq, list: PickedFile[]) => uploadPicked(list, setFiles, (file, onProgress) => uploadRfqDocument(rfq.id, file, onProgress), t);
 
+  const submitBulk = async () => {
+    const bad = STEPS.find((s) => errors[s]);
+    if (bad) {
+      setTried((p) => ({ ...p, [bad]: true }));
+      setStep(bad);
+      focusFirstError(formRef.current);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await createSourcingRequest({
+        productType,
+        variety,
+        qualityGrade: grade === "ANY" ? "A" : grade,
+        quantity: kgNum,
+        deliveryDate: neededBy,
+        deliveryLocation: place.trim(),
+        pricePerUnit: price ? priceNum : undefined,
+        description: description.trim() || undefined,
+        ...recurringFields(),
+      });
+      const msg = repeat !== "NONE" ? t("buyer.recurring.posted") : t("buyer.requests.form.posted");
+      showSuccess(msg);
+      announce(msg);
+      navigate(BUYER_RFQS, { replace: true });
+    } catch (e) {
+      setError(errorText(t, e, "buyer.requests.form.failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async () => {
     const bad = STEPS.find((s) => errors[s]);
     if (bad) {
       setTried((p) => ({ ...p, [bad]: true }));
       setStep(bad);
+      focusFirstError(formRef.current);
       return;
     }
     setBusy(true);
@@ -155,8 +222,9 @@ export function BuyerRfqNew() {
           targetPricePerKg: price ? priceNum : undefined,
           description: description.trim() || undefined,
           title: `${f.kg(kgNum)} ${labels.variety(variety)}`,
-          productType: "FRESH_ROOTS",
+          productType,
           publish: false,
+          ...recurringFields(),
         }));
       setDraft(rfq);
       const ok = await sendFiles(rfq, files);
@@ -198,11 +266,11 @@ export function BuyerRfqNew() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col">
-      <PageHeader title={t("buyer.rfq.form.title")} back={{ to: BUYER_RFQS, label: t("buyer.rfq.title") }} />
+      <PageHeader title={t("buyer.requests.form.title")} back={{ to: BUYER_RFQS, label: t("buyer.requests.title") }} />
 
       <div className="mb-4">
         <p className="text-sm font-semibold text-muted-foreground">{t("buyer.rfq.form.stepOf", { current: index + 1, total: STEPS.length })}</p>
-        <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
+        <div className={cn("mt-2 grid gap-1", STEPS.length === 4 ? "grid-cols-4" : "grid-cols-3")} aria-hidden="true">
           {STEPS.map((s, i) => (
             <span key={s} className={cn("h-1.5 rounded-full", i <= index ? "bg-primary" : "bg-border")} />
           ))}
@@ -212,9 +280,27 @@ export function BuyerRfqNew() {
         </h2>
       </div>
 
-      <div className="flex flex-col gap-5">
+      <div ref={formRef} className="flex flex-col gap-5">
         {step === "what" && (
           <>
+            <ChoiceGroup<"no" | "yes">
+              legend={t("buyer.a3.requests.formalQuestion")}
+              value={formal}
+              onChange={(v) => {
+                setFormal(v);
+                if (v === "no" && grade === "ANY") setGrade("A");
+              }}
+              choices={[
+                { value: "no", label: t("buyer.a3.requests.formalNo"), hint: t("buyer.a3.requests.formalNoHint") },
+                { value: "yes", label: t("buyer.a3.requests.formalYes"), hint: t("buyer.a3.requests.formalYesHint") },
+              ]}
+            />
+            <ChoiceGroup
+              legend={t("buyer.a3.requests.productType")}
+              value={productType}
+              onChange={setProductType}
+              choices={PRODUCT_TYPES.map((p) => ({ value: p, label: labels.productType(p) }))}
+            />
             <Field>
               <FieldLabel>{t("buyer.rfq.form.variety")}</FieldLabel>
               <OptionSelect value={variety} onValueChange={setVariety} options={VARIETIES.map((v) => ({ value: v, label: labels.variety(v) }))} />
@@ -224,7 +310,7 @@ export function BuyerRfqNew() {
               value={grade}
               onChange={setGrade}
               columns={2}
-              choices={GRADES.map((g) => ({ value: g, label: g === "ANY" ? t("buyer.rfq.form.anyGrade") : t(`buyer.gradeShort.${g}`) }))}
+              choices={GRADES.filter((g) => isFormal || g !== "ANY").map((g) => ({ value: g, label: g === "ANY" ? t("buyer.rfq.form.anyGrade") : t(`buyer.gradeShort.${g}`) }))}
             />
             <Field>
               <FieldLabel>{t("buyer.rfq.form.kg")}</FieldLabel>
@@ -242,7 +328,7 @@ export function BuyerRfqNew() {
               <FieldDescription>{t("buyer.rfq.form.placeHint")}</FieldDescription>
               {show("where") === t("buyer.rfq.form.placeRequired") && <FieldError>{show("where")}</FieldError>}
             </Field>
-            {counties.length > 0 && (
+            {isFormal && counties.length > 0 && (
               <Field>
                 <FieldLabel>{t("buyer.rfq.form.county")}</FieldLabel>
                 <OptionSelect
@@ -261,22 +347,28 @@ export function BuyerRfqNew() {
                 value={neededBy}
                 onChange={(e) => {
                   setNeededBy(e.target.value);
-                  if (e.target.value && (!closesOn || closesOn >= e.target.value)) {
+                  if (isFormal && e.target.value && (!closesOn || closesOn >= e.target.value)) {
                     const suggested = addDays(e.target.value, -2);
                     setClosesOn(suggested < today ? today : suggested);
                   }
                 }}
               />
-              {show("where") === t("buyer.rfq.form.neededRequired") && <FieldError>{show("where")}</FieldError>}
-            </Field>
-            <Field>
-              <FieldLabel>{t("buyer.rfq.form.closesOn")}</FieldLabel>
-              <Input type="date" min={today} max={neededBy ? addDays(neededBy, -1) : undefined} value={closesOn} onChange={(e) => setClosesOn(e.target.value)} />
-              <FieldDescription>{t("buyer.rfq.form.closesHint")}</FieldDescription>
-              {(show("where") === t("buyer.rfq.form.closesRequired") || show("where") === t("buyer.rfq.form.closesBeforeNeeded")) && (
+              <DateWords value={neededBy} />
+              {(show("where") === t("buyer.rfq.form.neededRequired") || show("where") === t("buyer.requests.form.dateRequired")) && (
                 <FieldError>{show("where")}</FieldError>
               )}
             </Field>
+            {isFormal && (
+              <Field>
+                <FieldLabel>{t("buyer.rfq.form.closesOn")}</FieldLabel>
+                <Input type="date" min={today} max={neededBy ? addDays(neededBy, -1) : undefined} value={closesOn} onChange={(e) => setClosesOn(e.target.value)} />
+                <DateWords value={closesOn} />
+                <FieldDescription>{t("buyer.rfq.form.closesHint")}</FieldDescription>
+                {(show("where") === t("buyer.rfq.form.closesRequired") || show("where") === t("buyer.rfq.form.closesBeforeNeeded")) && (
+                  <FieldError>{show("where")}</FieldError>
+                )}
+              </Field>
+            )}
           </>
         )}
 
@@ -286,13 +378,29 @@ export function BuyerRfqNew() {
               <FieldLabel>{t("buyer.rfq.form.price")}</FieldLabel>
               <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} />
               <FieldDescription>{t("buyer.rfq.form.priceHint")}</FieldDescription>
-              {show("price") && <FieldError>{show("price")}</FieldError>}
+              {show("price") === t("buyer.rfq.form.priceInvalid") && <FieldError>{show("price")}</FieldError>}
             </Field>
             <Field>
               <FieldLabel>{t("buyer.rfq.form.description")}</FieldLabel>
               <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={2000} />
               <FieldDescription>{t("buyer.rfq.form.descriptionHint")}</FieldDescription>
             </Field>
+            <ChoiceGroup<Repeat>
+              legend={t("buyer.recurring.legend")}
+              value={repeat}
+              onChange={setRepeat}
+              columns={2}
+              choices={REPEATS.map((r) => ({ value: r, label: t(`buyer.recurring.choices.${r}`) }))}
+            />
+            {repeat !== "NONE" && (
+              <Field>
+                <FieldLabel>{t("buyer.recurring.until")}</FieldLabel>
+                <Input type="date" min={neededBy || minNeeded} value={until} onChange={(e) => setUntil(e.target.value)} />
+                <DateWords value={until} />
+                <FieldDescription>{t("buyer.recurring.untilHint")}</FieldDescription>
+                {show("price") === t("buyer.recurring.untilRequired") && <FieldError>{show("price")}</FieldError>}
+              </Field>
+            )}
           </>
         )}
 
@@ -320,6 +428,12 @@ export function BuyerRfqNew() {
                 <ReviewRow label={t("buyer.rfq.form.reviewNeeded")}>{neededBy ? f.date(`${neededBy}T12:00:00+03:00`) : ""}</ReviewRow>
                 <ReviewRow label={t("buyer.rfq.form.reviewCloses")}>{closesOn ? f.date(`${closesOn}T12:00:00+03:00`) : ""}</ReviewRow>
                 <ReviewRow label={t("buyer.rfq.form.reviewPrice")}>{price ? f.pricePerKg(priceNum) : t("buyer.rfq.form.reviewNoPrice")}</ReviewRow>
+                {repeat !== "NONE" && (
+                  <ReviewRow label={t("buyer.recurring.column")}>
+                    {t(`buyer.recurring.choices.${repeat}`)}
+                    {until ? ` · ${t("buyer.recurring.untilShort", { date: f.date(`${until}T12:00:00+03:00`) })}` : ""}
+                  </ReviewRow>
+                )}
                 <ReviewRow label={t("buyer.rfq.form.reviewDocs")}>
                   {t("buyer.rfq.docCount", { count: files.filter((x) => !x.problem && x.state !== "failed").length })}
                 </ReviewRow>
@@ -356,7 +470,12 @@ export function BuyerRfqNew() {
           <IconArrowLeft aria-hidden="true" />
           {index === 0 ? t("common.actions.cancel") : t("common.actions.back")}
         </Button>
-        {step !== "docs" ? (
+        {!isFormal && step === "price" ? (
+          <Button type="button" variant="success" className="flex-[2] md:flex-none" onClick={submitBulk} disabled={busy}>
+            {busy ? <IconLoader2 aria-hidden="true" className="animate-spin" /> : <IconCheck aria-hidden="true" />}
+            {busy ? t("buyer.a3.requests.posting") : t("buyer.a3.requests.submitBulk")}
+          </Button>
+        ) : step !== "docs" ? (
           <Button type="button" className="flex-[2] md:flex-none" onClick={next}>
             {t("common.actions.next")}
             <IconArrowRight aria-hidden="true" />

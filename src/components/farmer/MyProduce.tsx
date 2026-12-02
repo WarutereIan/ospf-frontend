@@ -38,6 +38,7 @@ import {
   type FarmerListing,
 } from "@/services/farmerService";
 import { actionError, averagePrice, markFarmerActionDone, nairobiDate, parsePositive, returnedReasonText, useGradeText, useVarietyLabel } from "./farmer-utils";
+import { StockSaleActions, type StockSale } from "./ConfirmSale";
 import "@/i18n/ns/farmer";
 
 type Prices = FarmerHomeData["prices"];
@@ -52,7 +53,7 @@ function inFilter(l: FarmerListing, f: Filter): boolean {
     case "onSale":
       return s === "ACTIVE" && l.availableQuantity > 0;
     case "waiting":
-      return s === "PENDING_LEAD_APPROVAL" || s === "REVISION_REQUESTED";
+      return s === "AWAITING_FARMER" || s === "PENDING_LEAD_APPROVAL" || s === "REVISION_REQUESTED";
     case "atCentre":
       return !!l.batchId && !isSold(l);
     case "stopped":
@@ -71,11 +72,14 @@ export function MyProduce({
   error,
   reload,
   prices,
+  highlightId,
 }: {
   listings: FarmerListing[] | undefined;
   error: unknown;
   reload: () => void;
   prices: Prices | undefined;
+  /** `?confirm=<listingId>` from the stock-in SMS / notification: scroll to and highlight it. */
+  highlightId?: string | null;
 }) {
   const t = useT();
   const f = useFormat();
@@ -88,7 +92,7 @@ export function MyProduce({
   const all = useMemo(
     () =>
       [...(listings ?? [])].sort((a, b) => {
-        const order = (s: string) => (s === "REVISION_REQUESTED" ? 0 : s === "PENDING_LEAD_APPROVAL" ? 1 : s === "ACTIVE" ? 2 : 3);
+        const order = (s: string) => (s === "AWAITING_FARMER" ? -1 : s === "REVISION_REQUESTED" ? 0 : s === "PENDING_LEAD_APPROVAL" ? 1 : s === "ACTIVE" ? 2 : 3);
         return order(statusOf(a)) - order(statusOf(b)) || Date.parse(b.createdAt) - Date.parse(a.createdAt);
       }),
     [listings],
@@ -157,13 +161,80 @@ export function MyProduce({
         <ul className="flex flex-col gap-3" aria-label={t("farmer.sell.myProduceTitle")}>
           {shown.map((l) => (
             <li key={l.id}>
-              <ListingCard listing={l} onAction={(action) => (action === "edit" ? setEditing(l) : setConfirm({ listing: l, action }))} />
+              {statusOf(l) === "AWAITING_FARMER" ? (
+                <AwaitingCard listing={l} prices={prices} onDone={reload} highlighted={l.id === highlightId} />
+              ) : (
+                <ListingCard listing={l} onAction={(action) => (action === "edit" ? setEditing(l) : setConfirm({ listing: l, action }))} />
+              )}
             </li>
           ))}
         </ul>
       )}
       {editing && <EditListingSheet listing={editing} prices={prices} onClose={() => setEditing(null)} onSaved={reload} />}
       {confirm && <ConfirmSheet {...confirm} onClose={() => setConfirm(null)} onDone={reload} />}
+    </div>
+  );
+}
+
+/** Stock-in produce waiting for the farmer: "Waiting for you — at <centre>", Sell at X? / Change price / Keep. */
+function AwaitingCard({ listing, prices, onDone, highlighted }: { listing: FarmerListing; prices: Prices | undefined; onDone: () => void; highlighted: boolean }) {
+  const t = useT();
+  const f = useFormat();
+  const variety = useVarietyLabel();
+  const gradeText = useGradeText();
+  const centre = listing.centreName ?? listing.aggregationCenter?.name ?? null;
+  const suggested =
+    listing.suggestedPricePerKg !== undefined
+      ? listing.suggestedPricePerKg
+      : listing.pricePerKg > 0
+        ? listing.pricePerKg
+        : averagePrice(prices, listing.variety, listing.qualityGrade);
+  const photo = listing.photos?.[0];
+  const sale: StockSale = {
+    listingId: listing.id,
+    variety: listing.variety,
+    grade: listing.qualityGrade,
+    kg: listing.availableQuantity || listing.quantity,
+    centre,
+    suggestedPricePerKg: suggested && suggested > 0 ? suggested : null,
+    priceRange: listing.priceRange ?? null,
+    photos: listing.photos ?? [],
+  };
+  return (
+    <div
+      id={`listing-${listing.id}`}
+      tabIndex={highlighted ? -1 : undefined}
+      className={cn("flex scroll-mt-24 flex-col gap-3 rounded-xl border-2 border-warning p-4 outline-none", highlighted ? "bg-brand-orange-tint" : "bg-card")}
+    >
+      <div className="flex flex-wrap items-start gap-3">
+        {photo ? (
+          <img src={getImageFullUrl(photo)} alt="" className="size-16 shrink-0 rounded-lg object-cover" loading="lazy" />
+        ) : (
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-muted">
+            <IconPhoto aria-hidden="true" className="size-7 text-muted-foreground" />
+          </span>
+        )}
+        <div className="min-w-[min(8rem,100%)] flex-1">
+          <p className="text-lg font-bold break-words">
+            {variety(listing.variety)}
+            {!isUngraded(listing.qualityGrade) && <span className="font-semibold text-muted-foreground"> · {gradeText(listing.qualityGrade)}</span>}
+          </p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <StatusChip
+              tone="warning"
+              label={centre ? t("farmer.a3.confirm.waitingAt", { centre }) : t("farmer.a3.confirm.waitingNoCentre")}
+            />
+          </div>
+        </div>
+      </div>
+      <p className="text-base">{t("farmer.sell.kgLeft", { left: f.kg(sale.kg), total: f.kg(listing.quantity) })}</p>
+      {listing.harvestDate && listing.harvestDateKnown !== false && <p className="text-base text-muted-foreground">{t("farmer.produce.harvested", { date: f.date(listing.harvestDate) })}</p>}
+      {sale.suggestedPricePerKg != null ? (
+        <p className="text-lg font-bold">{t("farmer.a3.confirm.question", { price: f.pricePerKg(sale.suggestedPricePerKg) })}</p>
+      ) : (
+        <p className="text-base">{t("farmer.a3.confirm.noPrice")}</p>
+      )}
+      <StockSaleActions sale={sale} onDone={onDone} />
     </div>
   );
 }
@@ -209,7 +280,6 @@ function ListingCard({ listing, onAction }: { listing: FarmerListing; onAction: 
           <li>{t("farmer.sell.readyOn", { date: f.date((listing.readyFrom ?? listing.expectedReadyAt)!) })}</li>
         )}
         {listing.aggregationCenter?.name && <li>{t("farmer.produce.centre", { centre: listing.aggregationCenter.name })}</li>}
-        {listing.batchId && <li className="wrap-anywhere">{t("farmer.produce.batch", { batch: listing.batchId })}</li>}
       </ul>
       {listing.description && <p className="text-base break-words">{listing.description}</p>}
       {returned && returnedReasonText(t, listing.rejectionReasonCodes, listing.rejectionReason) && (

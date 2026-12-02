@@ -75,6 +75,8 @@ export interface Rfq {
   quoteCount?: number;
   awardedKg?: number;
   documents?: RfqDocument[] | null;
+  /** Count only (farmer list endpoint, AUDIT3 §3). */
+  documentCount?: number;
   myQuote?: Quote | null;
   /** Owner/admin: every quote; farmers: only their own. */
   responses?: Quote[] | null;
@@ -136,6 +138,11 @@ export function rfqIsOpen(r: Pick<Rfq, "isOpen" | "status" | "closesAt">): boole
   return r.status === "PUBLISHED" && (!r.closesAt || Date.parse(r.closesAt) > Date.now());
 }
 
+/** Quotes closed before the closing date (the buyer closed it early): don't say "closed on <future date>". */
+export function rfqClosedEarly(r: Pick<Rfq, "isOpen" | "status" | "closesAt">): boolean {
+  return !rfqIsOpen(r) && !!r.closesAt && Date.parse(r.closesAt) > Date.now();
+}
+
 /** The buyer may award while the request is published, closed or being evaluated. */
 export function rfqCanAward(r: Pick<Rfq, "status">): boolean {
   return ["PUBLISHED", "CLOSED", "EVALUATING"].includes(r.status);
@@ -184,6 +191,10 @@ export interface RfqInput {
   title?: string;
   productType?: string;
   publish?: boolean;
+  /** Repeat on a schedule (same fields as sourcing requests). */
+  isRecurring?: boolean;
+  recurringFrequency?: RecurringFrequency;
+  recurringEndDate?: string;
 }
 
 export async function createRfq(input: RfqInput): Promise<Rfq> {
@@ -196,6 +207,11 @@ export async function updateRfq(id: string, input: Partial<RfqInput>): Promise<R
 
 export async function publishRfq(id: string): Promise<void> {
   await apiPut(`/marketplace/rfqs/${encodeURIComponent(id)}/publish`, undefined, quiet);
+}
+
+/** "I have enough": finish a partly awarded request; the other quotes are told (AUDIT3 §4). */
+export async function finishAward(id: string): Promise<void> {
+  await apiPost(`/marketplace/rfqs/${encodeURIComponent(id)}/finish-award`, {}, quiet);
 }
 
 export async function closeRfq(id: string): Promise<void> {

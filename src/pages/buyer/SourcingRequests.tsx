@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
-import { Link } from "react-router-dom";
-import { IconCalendar, IconMapPin, IconPlus, IconRepeat } from "@tabler/icons-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { IconCalendar, IconClock, IconFileInvoice, IconMapPin, IconPaperclip, IconPlus, IconRepeat, IconUsers } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusChip } from "@/components/ui/status-chip";
 import { Sheet } from "@/components/ui/sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { OptionSelect } from "@/components/ui/select";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Money } from "@/components/ui/money";
 import { useFormat, useT } from "@/i18n";
 import { translateIn } from "@/i18n/core";
 import { cn } from "@/lib/utils";
-import { nairobiToday } from "@/lib/format";
 import type { StatusTone } from "@/lib/status";
 import { normalizeStatus } from "@/lib/status";
 import { showInfo, showSuccess } from "@/lib/toast";
@@ -24,14 +21,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   acceptOffer,
   closeSourcingRequest,
-  createSourcingRequest,
   getSourcingRequests,
   personName,
   rejectOffer,
   type SourcingRequest,
   type SupplierOffer,
 } from "@/services/buyerService";
-import { isMissingEndpoint, setSourcingRecurring, type RecurringAction } from "@/services/rfqService";
+import { getMyRfqs, isMissingEndpoint, rfqCanAward, rfqClosedEarly, rfqIsOpen, setSourcingRecurring, type RecurringAction, type Rfq } from "@/services/rfqService";
+import { BUYER_REQUEST_NEW, rfqPath } from "./shared/rfq";
 import { ChoiceGroup } from "./shared/ChoiceGroup";
 import { errorText, useBuyerLabels } from "./shared/ui";
 import { firstName, gradeLetter, orderPath } from "./shared/stage";
@@ -44,21 +41,57 @@ const isOpen = (r: SourcingRequest) => ["OPEN", "URGENT"].includes(normalizeStat
 const offerStatus = (o: SupplierOffer) => String(o.status ?? "pending").toLowerCase();
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
-/** Requests: post what you need, see farmers' offers, accept (creates an order) or reject with a reason. */
+type Group = "active" | "finished";
+const GROUPS: Group[] = ["active", "finished"];
+/** One row of the Requests list: a bulk request (offers) or a formal quote request (RFQ, tender steps). */
+type ReqItem = { kind: "bulk"; id: string; createdAt: number; r: SourcingRequest } | { kind: "formal"; id: string; createdAt: number; q: Rfq };
+const groupOf = (i: ReqItem): Group =>
+  i.kind === "bulk"
+    ? isOpen(i.r) || normalizeStatus(i.r.status) === "DRAFT"
+      ? "active"
+      : "finished"
+    : ["CANCELLED"].includes(i.q.status) || (i.q.status === "AWARDED" && (i.q.awardedKg ?? 0) >= i.q.quantityKg)
+      ? "finished"
+      : "active";
+
+/**
+ * Requests (audit round 3, decision 2): ONE list of what the buyer asked for —
+ * bulk requests (farmers send offers; accept makes an order) and formal quote
+ * requests (documents, closing date, compare and award kg per quote). "New
+ * request" opens one step form that asks whether documents / a formal quote
+ * are needed.
+ */
 export function SourcingRequests() {
   const t = useT();
   const f = useFormat();
   const labels = useBuyerLabels();
   const { user } = useAuth();
-  const [creating, setCreating] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const group: Group = params.get("show") === "finished" ? "finished" : "active";
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [closing, setClosing] = useState<SourcingRequest | null>(null);
   const [repeating, setRepeating] = useState<SourcingRequest | null>(null);
 
-  const { data, error, loading, reload: load } = useLoad(() => getSourcingRequests(user?.id), [user?.id]);
-  const requests = useMemo(() => [...(data ?? [])].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)), [data]);
+  const { data, error, loading, reload: load } = useLoad(async () => {
+    const [requests, rfqs] = await Promise.all([
+      getSourcingRequests(user?.id),
+      // Formal quote requests are optional: a failure must not hide the bulk requests.
+      getMyRfqs().catch(() => [] as Rfq[]),
+    ]);
+    return { requests, rfqs };
+  }, [user?.id]);
+  const all = useMemo<ReqItem[]>(() => {
+    if (!data) return [];
+    const rows: ReqItem[] = [
+      ...data.requests.map((r) => ({ kind: "bulk" as const, id: r.id, createdAt: Date.parse(r.createdAt) || 0, r })),
+      ...data.rfqs.map((q) => ({ kind: "formal" as const, id: q.id, createdAt: Date.parse(q.createdAt) || 0, q })),
+    ];
+    return rows.sort((a, b) => b.createdAt - a.createdAt);
+  }, [data]);
+  const items = all.filter((i) => groupOf(i) === group);
+  const counts = { active: all.filter((i) => groupOf(i) === "active").length, finished: all.filter((i) => groupOf(i) === "finished").length };
 
-  const viewing = requests.find((r) => r.id === viewingId) ?? null;
+  const viewing = data?.requests.find((r) => r.id === viewingId) ?? null;
   const requestTitle = useCallback(
     (r: SourcingRequest) => {
       const parts = [f.kg(r.quantity), labels.variety(r.variety)];
@@ -67,6 +100,7 @@ export function SourcingRequests() {
     },
     [f, labels],
   );
+  const rfqTitle = (q: Rfq) => `${f.kg(q.quantityKg)} · ${labels.variety(q.variety)}${q.qualityGrade ? ` · ${labels.grade(q.qualityGrade)}` : ""}`;
   const statusChip = (r: SourcingRequest) => {
     const s = normalizeStatus(r.status);
     return <StatusChip tone={REQUEST_TONE[s] ?? "info"} label={t.dynamic(`buyer.requests.statusLabels.${s}`, undefined, t("status.unknown"))} />;
@@ -76,55 +110,169 @@ export function SourcingRequests() {
     const pending = all.filter((o) => offerStatus(o) === "pending").length;
     return pending > 0 ? t("buyer.requests.newOffers", { count: pending }) : t("buyer.requests.offers", { count: all.length });
   };
+  /** Formal quote request: "200 of 500 kg chosen" once part is awarded, else the quote count. */
+  const quotesLine = (q: Rfq) =>
+    (q.awardedKg ?? 0) > 0
+      ? t("buyer.a3.requests.awardedOf", { kg: f.kg(q.awardedKg ?? 0), total: f.kg(q.quantityKg) })
+      : t("buyer.rfq.quoteCount", { count: q.quoteCount ?? 0 });
+  const rfqNext = (q: Rfq): string | null => {
+    if (q.status === "DRAFT") return t("buyer.rfq.list.draftNext");
+    if (rfqCanAward(q) && (q.quoteCount ?? 0) > 0 && !rfqIsOpen(q)) return t("buyer.rfq.list.chooseNext", { count: q.quoteCount ?? 0 });
+    return null;
+  };
+  const kindTag = (i: ReqItem) =>
+    i.kind === "formal" ? (
+      <StatusChip tone="neutral" icon={IconFileInvoice} label={t("buyer.a3.requests.formal")} size="sm" />
+    ) : (
+      <StatusChip tone="neutral" icon={IconUsers} label={t("buyer.a3.requests.bulk")} size="sm" />
+    );
 
   const newButton = (
-    <Button onClick={() => setCreating(true)} className="w-full md:w-auto">
+    <Link to={BUYER_REQUEST_NEW} className={cn(buttonVariants(), "w-full md:w-auto")}>
       <IconPlus aria-hidden="true" />
       {t("buyer.requests.new")}
-    </Button>
+    </Link>
   );
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <PageHeader title={t("buyer.requests.title")} description={t("buyer.requests.description")} actions={newButton} />
-      <DataList<SourcingRequest>
+      <PageHeader title={t("buyer.requests.title")} description={t("buyer.a3.requests.description")} actions={newButton} />
+      <div role="group" aria-label={t("buyer.rfq.list.groupsLabel")} className="mb-4 flex flex-wrap gap-2">
+        {GROUPS.map((g) => (
+          <button
+            key={g}
+            type="button"
+            aria-pressed={g === group}
+            onClick={() => setParams(g === "active" ? {} : { show: g }, { replace: true })}
+            className={cn(
+              "min-h-12 rounded-full border px-4 text-base font-semibold",
+              g === group ? "border-primary bg-primary text-primary-foreground" : "border-input/60 bg-card text-foreground hover:bg-accent",
+            )}
+          >
+            {t(`buyer.rfq.list.groups.${g}`)}
+            {!loading && <span className={cn("ml-1.5 tabular-nums", g === group ? "" : "text-muted-foreground")}>{counts[g]}</span>}
+          </button>
+        ))}
+      </div>
+      <DataList<ReqItem>
         label={t("buyer.requests.listLabel")}
-        items={requests}
-        getKey={(r) => r.id}
+        items={items}
+        getKey={(i) => `${i.kind}-${i.id}`}
         loading={loading}
         error={error}
         onRetry={load}
-        empty={<EmptyState title={t("buyer.requests.emptyTitle")} description={t("buyer.requests.emptyBody")} action={newButton} />}
+        empty={
+          all.length === 0 ? (
+            <EmptyState title={t("buyer.requests.emptyTitle")} description={t("buyer.requests.emptyBody")} action={newButton} />
+          ) : (
+            <EmptyState title={t("buyer.rfq.list.emptyGroup")} offlineAware={false} />
+          )
+        }
         columns={[
-          { id: "what", header: t("buyer.requests.form.what"), cell: (r) => <span className="font-semibold">{requestTitle(r)}</span> },
-          { id: "by", header: t("buyer.requests.form.date"), cell: (r) => f.date(r.deadline) },
-          { id: "status", header: t("buyer.orders.columns.status"), cell: statusChip },
-          { id: "offers", header: t("buyer.requests.seeOffers"), cell: (r) => offersLine(r), priority: 2 },
-          { id: "repeat", header: t("buyer.recurring.column"), cell: (r) => (r.isRecurring ? <RepeatLine request={r} /> : "—"), priority: 3 },
+          {
+            id: "what",
+            header: t("buyer.requests.form.what"),
+            cell: (i) =>
+              i.kind === "bulk" ? (
+                <span className="font-semibold">{requestTitle(i.r)}</span>
+              ) : (
+                <Link to={rfqPath(i.q.id)} className="font-semibold text-primary underline-offset-4 hover:underline">
+                  {rfqTitle(i.q)}
+                </Link>
+              ),
+          },
+          { id: "kind", header: t("buyer.a3.requests.kind"), cell: kindTag, priority: 2 },
+          { id: "by", header: t("buyer.requests.form.date"), cell: (i) => f.date(i.kind === "bulk" ? i.r.deadline : i.q.neededBy) },
+          { id: "status", header: t("buyer.orders.columns.status"), cell: (i) => (i.kind === "bulk" ? statusChip(i.r) : <StatusChip kind="rfq" status={i.q.status} />) },
+          { id: "offers", header: t("buyer.a3.requests.answers"), cell: (i) => (i.kind === "bulk" ? offersLine(i.r) : quotesLine(i.q)), priority: 2 },
+          {
+            id: "repeat",
+            header: t("buyer.recurring.column"),
+            cell: (i) => (i.kind === "bulk" && i.r.isRecurring ? <RepeatLine request={i.r} /> : i.kind === "formal" && i.q.isRecurring ? <RepeatLine request={i.q} /> : "—"),
+            priority: 3,
+          },
           {
             id: "actions",
             header: <span className="sr-only">{t("buyer.requests.seeOffers")}</span>,
             align: "right",
-            cell: (r) => (
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setViewingId(r.id)}>
-                  {t("buyer.requests.seeOffers")}
-                </Button>
-                {r.isRecurring && r.recurringStatus !== "STOPPED" && (
-                  <Button variant="outline" onClick={() => setRepeating(r)}>
-                    {t("buyer.recurring.manage")}
+            cell: (i) =>
+              i.kind === "formal" ? (
+                <div className="flex justify-end">
+                  <Link to={rfqPath(i.q.id)} className={buttonVariants({ variant: "outline" })}>
+                    {t("buyer.a3.requests.seeQuotes")}
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setViewingId(i.r.id)}>
+                    {t("buyer.requests.seeOffers")}
                   </Button>
-                )}
-                {isOpen(r) && (
-                  <Button variant="ghost" onClick={() => setClosing(r)}>
-                    {t("buyer.requests.close")}
-                  </Button>
-                )}
-              </div>
-            ),
+                  {i.r.isRecurring && i.r.recurringStatus !== "STOPPED" && (
+                    <Button variant="outline" onClick={() => setRepeating(i.r)}>
+                      {t("buyer.recurring.manage")}
+                    </Button>
+                  )}
+                  {isOpen(i.r) && (
+                    <Button variant="ghost" onClick={() => setClosing(i.r)}>
+                      {t("buyer.requests.close")}
+                    </Button>
+                  )}
+                </div>
+              ),
           },
         ]}
-        renderCard={(r) => {
+        renderCard={(i) => {
+          if (i.kind === "formal") {
+            const q = i.q;
+            const step = rfqNext(q);
+            return (
+              <article className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+                <div className="flex flex-col gap-1">
+                  <h2 className="text-lg leading-tight font-bold break-words">{rfqTitle(q)}</h2>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <StatusChip kind="rfq" status={q.status} />
+                  {kindTag(i)}
+                </div>
+                <ul className="flex flex-col gap-1.5 text-base">
+                  {q.closesAt && q.status !== "AWARDED" && q.status !== "CANCELLED" && (
+                    <li className="flex items-center gap-2">
+                      <IconClock aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                      {rfqIsOpen(q)
+                        ? t("buyer.rfq.closesOn", { date: f.date(q.closesAt) })
+                        : rfqClosedEarly(q)
+                          ? t("buyer.a3.requests.closedEarly")
+                          : t("buyer.rfq.closedOn", { date: f.date(q.closesAt) })}
+                    </li>
+                  )}
+                  {q.neededBy && (
+                    <li className="flex items-center gap-2">
+                      <IconCalendar aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                      {t("buyer.requests.needBy", { date: f.date(q.neededBy) })}
+                    </li>
+                  )}
+                  {(q.documents?.length ?? 0) > 0 && (
+                    <li className="flex items-center gap-2">
+                      <IconPaperclip aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                      {t("buyer.rfq.docCount", { count: q.documents?.length ?? 0 })}
+                    </li>
+                  )}
+                  <li className="font-semibold">{quotesLine(q)}</li>
+                  {q.isRecurring && (
+                    <li className="flex items-center gap-2">
+                      <IconRepeat aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                      <RepeatLine request={q} />
+                    </li>
+                  )}
+                </ul>
+                {step && <p className="rounded-lg bg-warning-tint px-3 py-2 text-base font-semibold text-warning-ink">{step}</p>}
+                <Link to={rfqPath(q.id)} className={cn(buttonVariants({ variant: step ? "default" : "outline" }), "w-full")}>
+                  {t("buyer.a3.requests.seeQuotes")}
+                </Link>
+              </article>
+            );
+          }
+          const r = i.r;
           const pending = (r.offers ?? []).some((o) => offerStatus(o) === "pending");
           return (
             <article className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
@@ -132,7 +280,10 @@ export function SourcingRequests() {
                 <h2 className="text-lg leading-tight font-bold break-words">{requestTitle(r)}</h2>
                 <p className="text-sm text-muted-foreground">{labels.productType(r.productType)}</p>
               </div>
-              <div>{statusChip(r)}</div>
+              <div className="flex flex-wrap gap-2">
+                {statusChip(r)}
+                {kindTag(i)}
+              </div>
               <ul className="flex flex-col gap-1.5 text-base">
                 <li className="flex items-center gap-2">
                   <IconCalendar aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
@@ -173,14 +324,6 @@ export function SourcingRequests() {
         }}
       />
 
-      <NewRequestSheet
-        open={creating}
-        onOpenChange={setCreating}
-        onCreated={() => {
-          setCreating(false);
-          load();
-        }}
-      />
       <OffersSheet request={viewing} title={viewing ? requestTitle(viewing) : ""} onClose={() => setViewingId(null)} onChanged={load} />
       <CloseRequestSheet request={closing} onClose={() => setClosing(null)} onClosed={load} />
       <RepeatSheet request={repeating} onClose={() => setRepeating(null)} onDone={load} />
@@ -190,11 +333,9 @@ export function SourcingRequests() {
 
 // ---------------------------------------------------------------- Recurring requests
 
-type Repeat = "NONE" | "WEEKLY" | "FORTNIGHTLY" | "MONTHLY";
-const REPEATS: Repeat[] = ["NONE", "WEEKLY", "FORTNIGHTLY", "MONTHLY"];
 
 /** "Repeats weekly · next 9 Dec" / "Paused" / "Stopped". */
-function RepeatLine({ request }: { request: SourcingRequest }) {
+function RepeatLine({ request }: { request: Pick<SourcingRequest, "recurringFrequency" | "recurringStatus" | "nextCycleAt" | "recurringEndDate"> }) {
   const t = useT();
   const f = useFormat();
   const freq = request.recurringFrequency ?? "WEEKLY";
@@ -269,189 +410,6 @@ function RepeatSheet({ request, onClose, onDone }: { request: SourcingRequest | 
           </>
         )}
       </div>
-    </Sheet>
-  );
-}
-
-// ---------------------------------------------------------------- New request
-
-const VARIETIES = ["KENYA", "KABODE", "KAKAMEGA", "SPK004", "OTHER"] as const;
-const PRODUCT_TYPES = ["FRESH_ROOTS", "PROCESS_GRADE", "PLANTING_VINES"] as const;
-
-function tomorrow(): string {
-  const d = new Date(`${nairobiToday()}T12:00:00+03:00`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
-
-/** Two short steps: what (type, variety, grade, kg), then when/where/price. */
-function NewRequestSheet({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: () => void }) {
-  const t = useT();
-  const f = useFormat();
-  const labels = useBuyerLabels();
-  const [step, setStep] = useState<1 | 2>(1);
-  const [productType, setProductType] = useState<string>("FRESH_ROOTS");
-  const [variety, setVariety] = useState<string>("KABODE");
-  const [grade, setGrade] = useState<string>("A");
-  const [kg, setKg] = useState("");
-  const [date, setDate] = useState("");
-  const [place, setPlace] = useState("");
-  const [price, setPrice] = useState("");
-  const [notes, setNotes] = useState("");
-  const [repeat, setRepeat] = useState<Repeat>("NONE");
-  const [until, setUntil] = useState("");
-  const [tried1, setTried1] = useState(false);
-  const [tried2, setTried2] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setStep(1);
-    setTried1(false);
-    setTried2(false);
-    setError(null);
-  }, [open]);
-
-  const minDate = tomorrow();
-  const kgNum = Number(kg);
-  const priceNum = Number(price);
-  const kgError = tried1 && !(kgNum > 0) ? t("buyer.requests.form.quantityRequired") : null;
-  const dateError = tried2 && (!date || date < minDate) ? t("buyer.requests.form.dateRequired") : null;
-  const placeError = tried2 && !place.trim() ? t("buyer.requests.form.placeRequired") : null;
-  const priceError = tried2 && price && !(priceNum > 0) ? t("buyer.requests.form.priceInvalid") : null;
-  const untilError = tried2 && repeat !== "NONE" && (!until || !date || until <= date) ? t("buyer.recurring.untilRequired") : null;
-
-  const next = (e: React.FormEvent) => {
-    e.preventDefault();
-    setTried1(true);
-    if (kgNum > 0) setStep(2);
-  };
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTried2(true);
-    setError(null);
-    if (!date || date < minDate || !place.trim() || (price && !(priceNum > 0))) return;
-    if (repeat !== "NONE" && (!until || until <= date)) return;
-    setBusy(true);
-    try {
-      await createSourcingRequest({
-        productType,
-        variety,
-        qualityGrade: grade,
-        quantity: kgNum,
-        deliveryDate: date,
-        deliveryLocation: place.trim(),
-        pricePerUnit: price ? priceNum : undefined,
-        description: notes.trim() || undefined,
-        ...(repeat !== "NONE"
-          ? { isRecurring: true, recurringFrequency: repeat, recurringEndDate: new Date(`${until}T12:00:00+03:00`).toISOString() }
-          : {}),
-      });
-      showSuccess(repeat !== "NONE" ? t("buyer.recurring.posted") : t("buyer.requests.form.posted"));
-      setRepeat("NONE");
-      setUntil("");
-      setKg("");
-      setDate("");
-      setPlace("");
-      setPrice("");
-      setNotes("");
-      onCreated();
-    } catch (err) {
-      setError(errorText(t, err, "buyer.requests.form.failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={t("buyer.requests.form.title")} className={SHEET_CLASS}>
-      {step === 1 ? (
-        <form onSubmit={next} noValidate className="flex flex-col">
-          <div className="flex flex-col gap-5 p-4">
-            <p className="text-sm font-semibold text-muted-foreground">{t("buyer.requests.form.what")} (1/2)</p>
-            <ChoiceGroup
-              legend={t("buyer.requests.form.productType")}
-              value={productType}
-              onChange={setProductType}
-              choices={PRODUCT_TYPES.map((p) => ({ value: p, label: labels.productType(p) }))}
-            />
-            <Field>
-              <FieldLabel>{t("buyer.requests.form.variety")}</FieldLabel>
-              <OptionSelect value={variety} onValueChange={setVariety} options={VARIETIES.map((v) => ({ value: v, label: labels.variety(v) }))} />
-            </Field>
-            <ChoiceGroup
-              legend={t("buyer.requests.form.grade")}
-              value={grade}
-              onChange={setGrade}
-              columns={2}
-              choices={(["A", "B", "C"] as const).map((g) => ({ value: g, label: t(`buyer.gradeShort.${g}`) }))}
-            />
-            <Field>
-              <FieldLabel>{t("buyer.requests.form.quantity")}</FieldLabel>
-              <Input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value.replace(/[^\d.]/g, ""))} className="text-xl font-bold tabular-nums" />
-              {kgError && <FieldError>{kgError}</FieldError>}
-            </Field>
-          </div>
-          <div className="sticky bottom-0 border-t border-border bg-card p-4">
-            <Button type="submit" className="w-full">
-              {t("common.actions.next")}
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <form onSubmit={submit} noValidate className="flex flex-col">
-          <div className="flex flex-col gap-5 p-4">
-            <p className="text-sm font-semibold text-muted-foreground">
-              {f.kg(kgNum)} · {labels.variety(variety)} · {t(`buyer.gradeShort.${grade as "A" | "B" | "C"}`)} (2/2)
-            </p>
-            <Field>
-              <FieldLabel>{t("buyer.requests.form.date")}</FieldLabel>
-              <Input type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} />
-              {dateError && <FieldError>{dateError}</FieldError>}
-            </Field>
-            <Field>
-              <FieldLabel>{t("buyer.requests.form.place")}</FieldLabel>
-              <Input value={place} onChange={(e) => setPlace(e.target.value)} maxLength={200} />
-              {placeError ? <FieldError>{placeError}</FieldError> : <FieldDescription>{t("buyer.requests.form.placeHint")}</FieldDescription>}
-            </Field>
-            <Field>
-              <FieldLabel>{t("buyer.requests.form.price")}</FieldLabel>
-              <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} />
-              {priceError ? <FieldError>{priceError}</FieldError> : <FieldDescription>{t("buyer.requests.form.priceHint")}</FieldDescription>}
-            </Field>
-            <Field>
-              <FieldLabel>{t("buyer.requests.form.notes")}</FieldLabel>
-              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1000} />
-            </Field>
-            <ChoiceGroup<Repeat>
-              legend={t("buyer.recurring.legend")}
-              value={repeat}
-              onChange={setRepeat}
-              columns={2}
-              choices={REPEATS.map((r) => ({ value: r, label: t(`buyer.recurring.choices.${r}`) }))}
-            />
-            {repeat !== "NONE" && (
-              <Field>
-                <FieldLabel>{t("buyer.recurring.until")}</FieldLabel>
-                <Input type="date" min={date || minDate} value={until} onChange={(e) => setUntil(e.target.value)} />
-                {untilError ? <FieldError>{untilError}</FieldError> : <FieldDescription>{t("buyer.recurring.untilHint")}</FieldDescription>}
-              </Field>
-            )}
-          </div>
-          <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card p-4">
-            <div role="alert" aria-live="assertive">
-              {error && <p className="rounded-lg bg-destructive-tint p-3 text-base font-semibold text-destructive-ink">{error}</p>}
-            </div>
-            <Button type="submit" disabled={busy} className="w-full">
-              {busy ? t("buyer.requests.form.posting") : t("buyer.requests.form.submit")}
-            </Button>
-            <Button type="button" variant="outline" className="w-full" onClick={() => setStep(1)}>
-              {t("common.actions.back")}
-            </Button>
-          </div>
-        </form>
-      )}
     </Sheet>
   );
 }
