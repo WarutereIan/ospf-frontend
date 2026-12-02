@@ -504,12 +504,21 @@ export const officerApi = {
       throw e;
     }
   },
-  send: (body: { title: string; content: string; type?: string; targetAudience: string; targetValue?: string }) =>
-    apiPost<{ advisory?: Advisory; delivered?: AdvisoryReach | number; recipients?: number } & Partial<Advisory>>(
-      "/analytics/advisories",
-      body,
-      quiet,
-    ),
+  /**
+   * Send advice. `confirmLargeAudience` (fix round) is sent after the person confirmed a
+   * large audience; an older backend rejects the unknown field, so it is retried without it.
+   */
+  async send(body: { title: string; content: string; type?: string; targetAudience: string; targetValue?: string; confirmLargeAudience?: boolean } & Record<string, unknown>) {
+    type R = { advisory?: Advisory; delivered?: AdvisoryReach | number; recipients?: number } & Partial<Advisory>;
+    try {
+      return await apiPost<R>("/analytics/advisories", body, quiet);
+    } catch (e) {
+      if (!body.confirmLargeAudience || !isNotSupported(e)) throw e;
+      const { confirmLargeAudience: _drop, ...rest } = body;
+      void _drop;
+      return apiPost<R>("/analytics/advisories", rest, quiet);
+    }
+  },
   advisories: (limit = 20) => apiGet<unknown>("/analytics/advisories", { limit }, quiet).then((r) => asList<Advisory>(r, "advisories")),
   dashboard: () => apiGet<Record<string, unknown>>("/analytics/county-officer", undefined, quiet),
   farmers: (search?: string) =>

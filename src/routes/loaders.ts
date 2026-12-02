@@ -37,6 +37,7 @@ export const loaders = {
   Analytics: () => import("@/pages/staff/Analytics"),
   ActivityLogs: () => import("@/pages/staff/ActivityLogs"),
   StaffReports: () => import("@/pages/staff/Reports"),
+  Messages: () => import("@/pages/staff/Messages"),
   FarmerGroups: () => import("@/pages/staff/FarmerGroups"),
   AggregationCenters: () => import("@/pages/staff/AggregationCenters"),
   Locations: () => import("@/pages/staff/Locations"),

@@ -76,6 +76,7 @@ import {
   SourcingRequests,
   StaffDashboard,
   StaffReports,
+  Messages,
   StockInForm,
   StockOutForm,
   TransporterJobs,
@@ -240,6 +241,7 @@ export function App() {
             <Route path="/dashboard/staff/commodity-settings" element={<CommoditySettings />} />
             <Route path="/dashboard/staff/activity-logs" element={<ActivityLogs />} />
             <Route path="/dashboard/staff/reports" element={<StaffReports />} />
+            <Route path="/dashboard/staff/messages" element={<Messages />} />
             {/* Buyer Additional Routes */}
             <Route path="/dashboard/buyer/recurring-orders" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
             <Route path="/dashboard/buyer/sourcing-requests" element={<SourcingRequests />} />
