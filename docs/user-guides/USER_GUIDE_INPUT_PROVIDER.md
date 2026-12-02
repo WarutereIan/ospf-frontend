@@ -1,116 +1,133 @@
-# User Guide: Input Provider
+# OFSP Marketplace: Input provider guide
 
-This guide explains how to use the platform as an **Input Provider**: managing your product catalogue (inputs), orders from farmers, inventory, and customers.
+*For sellers of vines, fertiliser, tools and other farm inputs. Updated December 2026.*
 
----
+Farmers order your products in the app (or on USSD **\*789\*3030#**, option **6. Buy vines/inputs**). You accept the order, get it ready, and record when the farmer collects and pays you. Farmers pay you directly; OFSP Marketplace takes no fee. Button names are in **bold**, as in the app.
 
-## 1. Logging in
+## Contents
 
-1. Open the platform in your browser and go to **Login**.
-2. Enter your **phone** (or email) and **password**. Use the **eye icon** next to the password field to show or hide your password as you type.
-3. Click **Sign in**. You are taken to **My Dashboard** (input provider); the sidebar shows the input-provider menu.
-
-> **Note:** Registration is currently disabled ("Coming Soon"). Your account is created by a staff admin from the **Users** page.
-
----
-
-## 2. Main menu and navigation
-
-After login, the sidebar shows:
-
-| Menu item      | Path / Purpose |
-|----------------|----------------|
-| **My Dashboard** | Overview of your sales and orders |
-| **My Inputs**  | Manage your input products (catalogue) |
-| **Orders**     | View and manage orders from farmers |
-| **Inventory**  | Manage stock levels for your inputs |
-| **Customers**  | View farmers who have ordered from you |
-
-Use the **menu icon** on small screens to open or close the sidebar.
-
-In the header, you have two separate buttons: **Settings** (opens your profile page) and **Sign Out** (with a confirmation dialog before signing out).
+1. [Sign in and first steps](#1-sign-in-and-first-steps)
+2. [Where things are](#2-where-things-are)
+3. [Add and edit products](#3-add-and-edit-products)
+4. [Handle an order step by step](#4-handle-an-order-step-by-step)
+5. [Get paid and finish the order](#5-get-paid-and-finish-the-order)
+6. [Customers](#6-customers)
+7. [Sales and Payments](#7-sales-and-payments)
+8. [Quick reference](#8-quick-reference)
+9. [If something goes wrong](#9-if-something-goes-wrong)
 
 ---
 
-## 3. My Inputs (product catalogue)
+## 1. Sign in and first steps
 
-**Essence:** **My Inputs** is your **product catalogue**—the list of seeds, fertiliser, or other inputs you offer. What you add here appears on the **Inputs marketplace** for farmers to browse and order, so your catalogue drives your sales on the platform.
+Input provider accounts are opened by the OFSP Marketplace office (**How to join** on the sign-in screen says to call us). Sign in at **ofspmarketplace.com** with your **Phone number or email** and **Password**. You land on **Orders**.
 
-**Flow: Create input product → Set price and details → Farmers see it on the Inputs marketplace and order.**
-
-1. Go to **My Inputs** in the sidebar.
-2. You see your **list of input products** (e.g. seeds, fertiliser, tools). Each may show name, category, unit, price, and stock level.
-3. **Add a new input**: click **Add product** (or **New input**). In the form, enter:
-   - **Name** (e.g. "OFSP vines – Kenya variety")
-   - **Category** (e.g. seeds, fertiliser, tools) if the form has it
-   - **Unit** (e.g. kg, pack, litre)
-   - **Price** (per unit)
-   - **Description** (short text for farmers)
-   - Optional: **image**, **stock quantity** (or set stock in **Inventory** later)
-4. Save. The input **appears on the Inputs marketplace** for farmers to browse and order. You can **edit** (name, price, description) or **deactivate** (hide from marketplace) later from the same list.
-5. Keep your catalogue up to date so farmers see accurate products and prices; update **Inventory** when you receive stock or fulfil orders.
+First, add your products ([section 3](#3-add-and-edit-products)) and, in **More → Profile and language → More about you**, your **Business name** and where you are.
 
 ---
 
-## 4. Orders (from farmers)
+## 2. Where things are
 
-**Essence:** **Orders** is where you **see and fulfil** every order farmers place on your inputs. Confirm, update status, and add notes so farmers can track their orders.
+| Bottom button (phone) | What it is for |
+|---|---|
+| **Orders** | **New orders**, **In progress**, **Finished and cancelled**, with search |
+| **Products** | What you sell: price, stock, photos, on or off sale |
+| **Customers** | Farmers who ordered from you |
+| **More** | **Sales**, **Payments**, **Profile and language**, **Language**, **Help**, **Sign out** |
 
-**Flow: Farmer places order on marketplace → Order appears in your Orders → Confirm → Update status (e.g. Shipped, Delivered).**
-
-1. Go to **Orders** in the sidebar.
-2. You see **orders** placed by farmers in a list or table. Each may show order number, customer (farmer), items, quantity, total, date, and **status** (e.g. Pending, Confirmed, Processing, Shipped, Delivered).
-3. Use **status filter** (e.g. Pending, Delivered) and **search** (customer name, order number) if available to find orders.
-4. Click an order to open it. You see **customer** (farmer) name and contact, **items** (product, quantity, price), **total**, and **delivery/collection** details.
-5. **Confirm** the order: if the status is Pending, click **Confirm** to accept it. Optionally add **notes** (e.g. expected dispatch date).
-6. **Update status** as you fulfil: e.g. **Processing** (preparing), **Shipped** (dispatched—add tracking if you have it), **Delivered** (farmer has received). Farmers may see these updates in their input orders view.
-7. If you need to **cancel** or **reject** an order, use the option in the order details if available; inform the farmer if needed.
+<img src="images/input/more.webp" alt="Input provider More: Sales, Payments, Profile and language" width="240">
 
 ---
 
-## 5. Inventory
+## 3. Add and edit products
 
-**Essence:** **Inventory** is where you **manage stock levels** for each input. Update quantities when you receive stock or fulfil orders so farmers don't order out-of-stock items and you can plan restocking.
+1. Open **Products** and press **Add a product** (or **Edit** on a product).
+2. Fill in **Name**, **Category**, **Price per unit (KSh)**, **Unit** (how you sell it: cutting, bag, kg, piece…), **In stock**, **Warn me when stock is below (Optional)**, **Where farmers collect it** and **Description**.
+3. Add **Product photos** (**Take or choose a photo**; farmers see the first photo; up to 6).
+4. **Can farmers order it?** Choose **On sale** or **Off sale**.
+5. Press **Save product**.
 
-**Flow: Open Inventory → See list of products and quantities → Update quantities when you receive stock or fulfil orders.**
+A product with no stock goes **Out of stock — off sale**. Below your warning level it shows **Low stock — still on sale**. To remove a product for good, press **Edit → Delete product → Yes, delete** (not possible while it has open orders: put it **Off sale** instead).
 
-1. Go to **Inventory** in the sidebar.
-2. You see your **products** with **current stock quantity** per item. The list may also show low-stock warnings or "out of stock" labels.
-3. **Update stock**: open a product or use an "Edit quantity" or "Adjust stock" action. Set the new **quantity** (e.g. after receiving stock from your supplier or after fulfilling orders). Save.
-4. When stock is **low** or **zero**, consider pausing sales for that product (e.g. deactivate in **My Inputs**) or restocking and updating **Inventory** again.
+<img src="images/input/products.webp" alt="Products: Kabode vines (certified), KSh 5 per cutting, On sale, In stock, Edit" width="200"> <img src="images/input/edit-product.webp" alt="Edit product: Name, Category, Price per unit, Unit, In stock, Warn me when stock is below, Where farmers collect it, Description, photo" width="200">
+
+---
+
+## 4. Handle an order step by step
+
+When a farmer orders, you get a notification and the order appears under **New orders** with the farmer, item, quantity, order number, total and **Not paid yet**.
+
+1. Press **Accept order** (or **Decline**, then **Yes, decline order**). You can also open the order dialog by pressing the order.
+2. In the order dialog you can write a **Note to the farmer (Optional)**, for example *ready on Friday after 2 pm*. The note is sent with the next step and the farmer sees it on the order.
+3. When the goods are ready, press **Ready for pickup** (or **Sent for delivery** if you deliver). The farmer is told.
+4. When the farmer has the goods, press **Farmer has collected it** (or **Delivered**) and choose:
+   - **Collected and paid** (or **Delivered and paid**): type the **M-Pesa code (Optional)** and press **Yes, done and I received KSh …**;
+   - **Collected, not paid yet** (or **Delivered, not paid yet**): mark it paid later with **Mark paid**.
+
+<img src="images/input/orders.webp" alt="Orders: New orders (1), John Mutua, Kabode vines (certified), 200 cuttings, KSh 1,000, Not paid yet, Accept order, Decline, See details" width="150"> <img src="images/input/order-dialog.webp" alt="Order dialog: Not paid yet, Waiting for the seller, farmer, item, quantity, total, delivery, Call, Note to the farmer, Mark paid, Accept order" width="150"> <img src="images/input/ready-note.webp" alt="Accepted order with a note to the farmer and Ready for pickup" width="150"> <img src="images/input/collected-dialog.webp" alt="Ready for you to pick up: Collected, not paid yet and Collected and paid" width="150">
+
+Use the **Search** box (**Order number, farmer name or phone**) to find an order. **Cancel order** is available until the order is finished.
+
+---
+
+## 5. Get paid and finish the order
+
+The farmer pays you directly, by M-Pesa or cash, when they collect or as you agree.
+
+- Press **Mark paid** (then **Yes, I received KSh …**) any time the farmer pays.
+- **Collected and paid** finishes the order and marks it paid in one step. Only confirm when the farmer has the goods and you received the money.
+
+Paid orders count in **Sales**.
+
+<img src="images/input/collected-paid.webp" alt="Only confirm when the farmer has the goods and you received KSh 1,000. M-Pesa code. Yes, done and I received KSh 1,000" width="240"> <img src="images/input/orders-done.webp" alt="Orders: the order now under Finished and cancelled" width="240">
 
 ---
 
 ## 6. Customers
 
-**Essence:** **Customers** is your **list of farmers** who have ordered from you, with profile and order history. Use it for follow-up, support, and understanding who your buyers are.
+**Customers** lists farmers who ordered from you, with their area, number of orders, last order, **Spent with you** and **Call**. Use **Find a customer**. Press a customer to see their area, total spent, orders and last order.
 
-**Flow: Open Customers → See list of farmers → Open customer for profile and order history.**
-
-1. Go to **Customers** in the sidebar.
-2. You see **farmers** who have placed at least one order with you. The list may show name, phone, location, number of orders, last order date.
-3. Use **search** (name, phone) if available to find a customer.
-4. Click a customer to view **profile** (name, contact, location) and **order history** (list of past orders, items, totals, status). Use this for **follow-up** (e.g. repeat orders, support) and to understand demand.
+<img src="images/input/customers.webp" alt="Customers: John Mutua, Kangundo, Kangundo, Machakos, 1 order, Spent with you KSh 1,000, Call" width="240"> <img src="images/input/customer-detail.webp" alt="Customer page: Area, Total spent, Orders, Last order, Call, and the list of orders" width="240">
 
 ---
 
-## 7. Notifications and profile
+## 7. Sales and Payments
 
-- **Notifications** (bell icon) may alert you to **new orders**. Open them to go to **Orders** and confirm or fulfil.
-- Click **Settings** in the header to open your **Profile** page, where you can update personal details, change your phone or email (with OTP verification), or update your password.
-- Click **Sign Out** in the header to log out. A **confirmation dialog** will ask you to confirm before signing out.
+**More → Sales** shows orders you marked as paid: **This month**, **All time**, **Still to be paid** (accepted orders not marked paid yet), **Best sellers** and **Paid orders**.
 
----
+**More → Payments** shows payment records linked to your account (**Payment history**). Your input sales are counted in **Sales**.
 
-## 8. Quick reference: key flows
-
-| Goal | Steps |
-|------|--------|
-| Sell an input | My Inputs → Add product (name, price, unit, description) → Save → Farmers order from marketplace |
-| Handle order | Orders → Open order → Confirm → Update status (Processing, Shipped, Delivered) and add notes |
-| Manage stock | Inventory (or My Inputs) → Update quantity per product when you receive stock or fulfil orders |
-| See who bought | Customers → View list → Open customer for profile and order history |
-| Update profile | Settings → Edit personal info, phone/email (with OTP) |
+<img src="images/input/sales.webp" alt="Sales: This month KSh 1,000, All time KSh 1,000, Still to be paid KSh 0, Best sellers, Paid orders" width="240">
 
 ---
 
+## 8. Quick reference
+
+| I want to… | Where | Button |
+|---|---|---|
+| Add a product | **Products** | **Add a product** → **Save product** |
+| Change price or stock | **Products** | **Edit** → **Save product** |
+| Stop selling a product | **Products** → **Edit** | **Off sale** |
+| Accept an order | **Orders** | **Accept order** |
+| Decline an order | **Orders** | **Decline** → **Yes, decline order** |
+| Tell the farmer when it is ready | the order | **Note to the farmer** + **Ready for pickup** |
+| Finish and get paid | the order | **Farmer has collected it** → **Collected and paid** |
+| Mark paid later | the order | **Mark paid** |
+| See a customer | **Customers** | the customer |
+| See sales | **More → Sales** | |
+
+---
+
+## 9. If something goes wrong
+
+**No network.** You can look around, but changes are not sent until you are back online.
+
+**"Could not delete the product. It may have open orders."** Put it **Off sale** instead.
+
+**"Could not update this order. Try again."** Reload and check the order's current step.
+
+**The farmer did not pay when collecting.** Choose **Collected, not paid yet**. The order stays in **Still to be paid** until you press **Mark paid**.
+
+**A dispute.** Call the farmer (**Call**). If you cannot agree, call OFSP support.
+
+**Wrong password.** Wait a minute after *Too many tries*, or use **Forgot your password?**.
