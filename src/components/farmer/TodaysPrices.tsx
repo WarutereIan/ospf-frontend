@@ -44,7 +44,9 @@ export function TodaysPrices({ prices }: { prices: TodayPrice[] }) {
       ) : (
         <p className="px-4 py-4 text-base text-muted-foreground">{t("farmer.a3.prices.notEnough")}</p>
       )}
-      <p className="border-t border-border px-4 py-2 text-sm text-muted-foreground">{t("farmer.a3.prices.note")}</p>
+      <p className="border-t border-border px-4 py-2 text-sm text-muted-foreground">
+        {rows.some((p) => p.source === "LISTINGS") ? t("farmer.a3.prices.noteListings") : t("farmer.a3.prices.note")}
+      </p>
     </div>
   );
 }

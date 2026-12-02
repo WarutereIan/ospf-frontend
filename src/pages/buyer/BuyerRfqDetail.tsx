@@ -379,7 +379,8 @@ function QuoteCard({
   const farmer = quote.farmer?.name || t("buyer.stage.theFarmer");
   const rating = Number(quote.farmer?.rating ?? 0);
   const ratings = Number(quote.farmer?.totalRatings ?? 0);
-  const place = [quote.farmer?.ward, quote.farmer?.subCounty, quote.farmer?.county].filter(Boolean).join(", ");
+  // "Kangundo, Machakos", not "Kangundo, Kangundo, Machakos" (ward and sub-county often share a name).
+  const place = [...new Set([quote.farmer?.ward, quote.farmer?.subCounty, quote.farmer?.county].filter(Boolean).map((s) => String(s).trim()))].join(", ");
   const kgNum = Number(kg);
   const kgError = chosen && !(kgNum > 0 && kgNum <= quote.quantityKg) ? t("buyer.rfq.award.kgRange", { kg: f.kg(quote.quantityKg) }) : null;
   const total = quote.totalAmount ?? round2(quote.pricePerKg * quote.quantityKg);

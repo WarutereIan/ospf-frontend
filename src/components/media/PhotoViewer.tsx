@@ -4,7 +4,7 @@
  * arrow keys and 48 px Previous / Next buttons elsewhere; Esc or Close returns
  * focus to the photo that opened it (base-ui Dialog handles the focus trap).
  */
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { IconChevronLeft, IconChevronRight, IconX } from "@tabler/icons-react";
 import { useT } from "@/i18n";
@@ -24,16 +24,6 @@ export function PhotoViewer({ photos, index, onIndex, onClose }: { photos: Viewe
   const n = photos.length;
   const go = (d: number) => onIndex((i + d + n) % n);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") onIndex((i + 1) % n);
-      if (e.key === "ArrowLeft") onIndex((i - 1 + n) % n);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, i, n, onIndex]);
-
   if (!open) return null;
   const photo = photos[i];
   return (
@@ -43,6 +33,11 @@ export function PhotoViewer({ photos, index, onIndex, onClose }: { photos: Viewe
         <DialogPrimitive.Popup
           aria-label={t("common.photoViewer.label")}
           className="fixed inset-0 z-50 flex flex-col text-white outline-none"
+          onKeyDown={(e) => {
+            if (n < 2) return;
+            if (e.key === "ArrowRight") go(1);
+            else if (e.key === "ArrowLeft") go(-1);
+          }}
         >
           <div className="flex items-center justify-between gap-2 px-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
             <p aria-live="polite" className="text-base font-semibold tabular-nums">

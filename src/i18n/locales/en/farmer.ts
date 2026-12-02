@@ -816,6 +816,7 @@ const farmer = {
       warnLow: "Your price is {percent}% below the usual price ({price}). Check it is right.",
       reviewPriceWarn: "{percent}% above the usual price",
       reviewPriceWarnLow: "{percent}% below the usual price",
+      noteListings: "From sales in the last 30 days; where there were not enough sales, from approved produce for sale. Your own produce is not counted.",
     },
     confirm: {
       atCentre: "Your {kg} {variety} is at {centre}.",

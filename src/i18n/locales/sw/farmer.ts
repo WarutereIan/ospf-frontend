@@ -808,6 +808,7 @@ const farmer: PartialMessages<typeof en> = {
       warnLow: "Bei yako iko {percent}% chini ya bei ya kawaida ({price}). Hakikisha ni sahihi.",
       reviewPriceWarn: "{percent}% juu ya bei ya kawaida",
       reviewPriceWarnLow: "{percent}% chini ya bei ya kawaida",
+      noteListings: "Kutokana na mauzo ya siku 30 zilizopita; pasipo na mauzo ya kutosha, kutokana na mazao yaliyoidhinishwa sokoni. Mazao yako hayahesabiwi.",
     },
     confirm: {
       atCentre: "{kg} zako za {variety} ziko {centre}.",
