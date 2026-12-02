@@ -1,558 +1,195 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  IconPackage,
-  IconTrendingUp,
-  IconTrendingDown,
-  IconBuilding,
-  IconBuildingCommunity,
-} from "@tabler/icons-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import type { LatLngExpression } from "leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import { useAggregation } from "@/contexts/AggregationContext";
-import type { AggregationCenter } from "@/types/aggregation";
+/**
+ * Officer — collection centres in the officer's area: stock, space left, what
+ * was received and sent out today (from today's confirmed stock records), the
+ * manager to call, and a map. Two requests: centres + today's stock records.
+ */
+import { useMemo, useState } from "react";
+import { useFormat, useT } from "@/i18n";
+import { nairobiToday } from "@/lib/format";
+import { aggApi, num, type AggCenter, type StockTx } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
+import { DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { SkeletonList } from "@/components/ui/skeleton";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { StatusChip } from "@/components/ui/status-chip";
+import { Fact, Facts, OpsCard, Section, TelLink, useLoad } from "@/components/ops/kit";
+import { centreStatusTone, parseCoordinates, type CentrePin } from "@/components/ops/coordinates";
+import { LazyCentresMap } from "@/components/ops/LazyCentresMap";
+import "@/i18n/ns/ops";
 
-// Fix for default marker icons in Leaflet
-import icon from "leaflet/dist/images/marker-icon.png";
-import iconShadow from "leaflet/dist/images/marker-shadow.png";
-import iconRetina from "leaflet/dist/images/marker-icon-2x.png";
-
-const DefaultIcon = L.icon({
-  iconUrl: icon,
-  shadowUrl: iconShadow,
-  iconRetinaUrl: iconRetina,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
-
-L.Marker.prototype.options.icon = DefaultIcon;
-
-// Custom icons for centers
-const createMainCenterIcon = () => {
-  return L.divIcon({
-    className: "custom-main-center-marker",
-    html: `
-      <div style="
-        background-color: #3b82f6;
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        border: 3px solid white;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      ">
-        <div style="color: white; font-size: 18px; font-weight: bold;">M</div>
-      </div>
-    `,
-    iconSize: [32, 32],
-    iconAnchor: [16, 32],
-  });
-};
-
-const createSatelliteCenterIcon = () => {
-  return L.divIcon({
-    className: "custom-satellite-center-marker",
-    html: `
-      <div style="
-        background-color: #a855f7;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        border: 3px solid white;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      ">
-        <div style="color: white; font-size: 14px; font-weight: bold;">S</div>
-      </div>
-    `,
-    iconSize: [28, 28],
-    iconAnchor: [14, 28],
-  });
-};
-
-
-// Helper to validate coordinates
-function isValidCoordinate(coords: [number, number] | undefined | null): coords is [number, number] {
-  if (!coords || !Array.isArray(coords) || coords.length < 2) return false;
-  const [lat, lng] = coords;
-  return typeof lat === 'number' && typeof lng === 'number' && 
-         !isNaN(lat) && !isNaN(lng) &&
-         lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
-}
-
-// Component to set map bounds
-function MapBounds({ centers }: { centers: AggregationCenter[] }) {
-  const map = useMap();
-  
-  useEffect(() => {
-    const centersWithCoords = centers.filter(c => isValidCoordinate(c.coordinates));
-    if (centersWithCoords.length === 0) return;
-    
-    const bounds = L.latLngBounds(
-      centersWithCoords.map(c => c.coordinates as L.LatLngExpression)
-    );
-    map.fitBounds(bounds, { padding: [50, 50] });
-  }, [map, centers]);
-  
-  return null;
-}
+type Centre = AggCenter & { ward?: string | null; centerType?: string | null; coordinates?: unknown };
+type Row = Centre & { stock: number; capacity: number; space: number; inToday: number; outToday: number };
 
 export function Centers() {
-  const { centers, fetchCenters, stats, isLoading } = useAggregation();
-  
-  const [centerFilter, setCenterFilter] = useState<"all" | "main" | "satellite">("all");
-  
-  // Fetch centers on mount
-  useEffect(() => {
-    fetchCenters();
-  }, [fetchCenters]);
-  
-  const filteredCenters = centers.filter((center) => {
-    if (centerFilter === "all") return true;
-    return center.centerType === centerFilter;
+  const t = useT();
+  const f = useFormat();
+  const data = useLoad(async () => {
+    const today = nairobiToday();
+    const [centres, tx] = await Promise.all([
+      aggApi.centers(),
+      aggApi.stockTransactions({ dateFrom: `${today}T00:00:00+03:00`, status: "CONFIRMED", limit: 500 }).catch(() => null),
+    ]);
+    return { centres: centres as Centre[], tx };
+  }, []);
+  const [type, setType] = useState("all");
+
+  const rows: Row[] = useMemo(() => {
+    const centres = data.data?.centres ?? [];
+    const tx: StockTx[] = data.data?.tx ?? [];
+    return centres.map((c) => {
+      const mine = tx.filter((x) => x.centerId === c.id);
+      const sum = (kind: string) => mine.filter((x) => String(x.type).toUpperCase() === kind).reduce((s, x) => s + num(x.quantity), 0);
+      const stock = num(c.currentStock);
+      const capacity = num(c.totalCapacity);
+      return { ...c, stock, capacity, space: Math.max(0, capacity - stock), inToday: sum("STOCK_IN"), outToday: sum("STOCK_OUT") };
+    });
+  }, [data.data]);
+
+  const types = useMemo(() => [...new Set(rows.map((r) => String(r.centerType ?? "").toUpperCase()).filter(Boolean))], [rows]);
+  const shown = type === "all" ? rows : rows.filter((r) => String(r.centerType ?? "").toUpperCase() === type);
+  const todayKnown = data.data?.tx !== null;
+  const totals = {
+    stock: shown.reduce((s, r) => s + r.stock, 0),
+    space: shown.reduce((s, r) => s + r.space, 0),
+    inToday: shown.reduce((s, r) => s + r.inToday, 0),
+    outToday: shown.reduce((s, r) => s + r.outToday, 0),
+  };
+  const statusLabel = (s?: string | null) => t.dynamic(`ops.common.centreStatus.${String(s ?? "").toUpperCase()}`, undefined, t("ops.common.centreStatus.unknown"));
+  const typeLabel = (s?: string | null) => t.dynamic(`ops.common.centreType.${String(s ?? "").toUpperCase()}`, undefined, "");
+  const where = (r: Row) => [r.ward, r.subCounty ?? r.location, r.county].filter(Boolean).join(", ");
+  const today = (kg: number) => (todayKnown ? f.kg(kg) : t("ops.officer.centres.notKnown"));
+
+  const pins: CentrePin[] = shown.flatMap((r) => {
+    const c = parseCoordinates(r.coordinates);
+    return c
+      ? [{ id: r.id, name: r.name, lat: c[0], lng: c[1], lines: [t("ops.officer.centres.pinStock", { kg: f.kg(r.stock) }), t("ops.officer.centres.pinSpace", { kg: f.kg(r.space) })] }]
+      : [];
   });
 
-  // Calculate stats from centers
-  const totalStats = stats || {
-    totalCenters: centers.length,
-    mainCenters: centers.filter(c => c.centerType === "main").length,
-    satelliteCenters: centers.filter(c => c.centerType === "satellite").length,
-    totalStock: centers.reduce((sum, c) => sum + (c.currentStock || 0), 0),
-    totalCapacity: centers.reduce((sum, c) => sum + (c.capacity || 0), 0),
-    stockInToday: 0, // TODO: Calculate from transactions
-    stockOutToday: 0, // TODO: Calculate from transactions
-  };
-
   return (
-    <div className="space-y-6 w-full max-w-full min-w-0">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold break-words">Aggregation Centers</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1 break-words">
-            Real-time monitoring of all aggregation centers, stock levels, and alerts
-          </p>
-        </div>
-      </div>
-
-      {/* Summary Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 w-full">
-       
-        <Card className="w-full min-w-0">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-muted-foreground">Main Centers</p>
-                <p className="text-xl sm:text-2xl xl:text-2xl font-bold">{totalStats.mainCenters}</p>
-                <p className="text-sm text-muted-foreground mt-1">Subcounty Level</p>
-              </div>
-              <IconBuilding className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-info flex-shrink-0 ml-2" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="w-full min-w-0">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-muted-foreground">Satellite Centers</p>
-                <p className="text-xl sm:text-2xl xl:text-2xl font-bold">{totalStats.satelliteCenters}</p>
-                <p className="text-sm text-muted-foreground mt-1">Ward Level</p>
-              </div>
-              <IconBuildingCommunity className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-purple-600 flex-shrink-0 ml-2" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="w-full min-w-0">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-muted-foreground">Total Stock</p>
-                <p className="text-lg sm:text-xl xl:text-xl 2xl:text-2xl font-bold break-words">{totalStats.totalStock.toLocaleString()} kg</p>
-              </div>
-              <IconPackage className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-info flex-shrink-0 ml-2" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="w-full min-w-0">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-muted-foreground">Stock In Today</p>
-                <p className="text-lg sm:text-xl xl:text-xl 2xl:text-2xl font-bold break-words">{totalStats.stockInToday.toLocaleString()} kg</p>
-              </div>
-              <IconTrendingUp className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-success flex-shrink-0 ml-2" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="w-full min-w-0">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-muted-foreground">Stock Out Today</p>
-                <p className="text-lg sm:text-xl xl:text-xl 2xl:text-2xl font-bold break-words">{totalStats.stockOutToday.toLocaleString()} kg</p>
-              </div>
-              <IconTrendingDown className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-primary flex-shrink-0 ml-2" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="w-full min-w-0">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-muted-foreground">Capacity Used</p>
-                <p className="text-xl sm:text-2xl xl:text-2xl font-bold">
-                  {totalStats.totalCapacity > 0
-                    ? `${Math.round((totalStats.totalStock / totalStats.totalCapacity) * 100)}%`
-                    : totalStats.totalStock > 0
-                    ? "N/A"
-                    : "0%"}
-                </p>
-              </div>
-              <IconPackage className="h-6 w-6 sm:h-8 sm:w-8 xl:h-8 xl:w-8 text-purple-600 flex-shrink-0 ml-2" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filter Section */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <h3 className="text-lg font-semibold break-words">Filter Centers</h3>
-              <p className="text-sm text-muted-foreground mt-1 break-words">
-                View all centers or filter by type
-              </p>
-            </div>
-            <div className="w-full sm:w-64 flex-shrink-0">
-              <Select value={centerFilter} onValueChange={(value: any) => setCenterFilter(value)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    All Centers ({totalStats.totalCenters})
-                  </SelectItem>
-                  <SelectItem value="main">
-                    Main Centers ({totalStats.mainCenters})
-                  </SelectItem>
-                  <SelectItem value="satellite">
-                    Satellite Centers ({totalStats.satelliteCenters})
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      
-
-      {/* Centers Summary Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Centers Summary</CardTitle>
-          <CardDescription>Quick overview of all aggregation centers</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0 sm:p-6">
-          <div className="overflow-x-auto w-full">
-            <div className="min-w-full">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-[200px]">Center</TableHead>
-                    <TableHead className="min-w-[100px]">Type</TableHead>
-                    <TableHead className="min-w-[150px]">Location</TableHead>
-                    <TableHead className="min-w-[120px]">Current Stock</TableHead>
-                    <TableHead className="min-w-[100px]">Capacity</TableHead>
-                    <TableHead className="min-w-[120px]">Utilization</TableHead>
-                    <TableHead className="min-w-[120px]">Stock In Today</TableHead>
-                    <TableHead className="min-w-[120px]">Stock Out Today</TableHead>
-                    <TableHead className="min-w-[100px]">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredCenters.map((center) => {
-                    const currentStock = center.currentStock ?? 0;
-                    const capacity = center.capacity ?? 0;
-                    const stockInToday = center.stockInToday ?? 0;
-                    const stockOutToday = center.stockOutToday ?? 0;
-                    // Calculate utilization: if capacity is 0 but stock exists, show "N/A" indicator
-                    // Otherwise calculate percentage, capped at 100%
-                    const utilizationPercent =
-                      capacity > 0
-                        ? Math.min((currentStock / capacity) * 100, 100)
-                        : currentStock > 0
-                        ? null // null indicates "N/A" - capacity not set but stock exists
-                        : 0;
-                    return (
-                      <TableRow key={center.id}>
-                        <TableCell className="font-medium">{center.name}</TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={
-                              center.centerType === "main"
-                                ? "bg-blue-100 text-blue-800"
-                                : "bg-purple-100 text-purple-800"
-                            }
-                          >
-                            {center.centerType === "main" ? "Main" : "Satellite"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="text-sm">
-                            <div>{center.location}</div>
-                            <div className="text-muted-foreground">
-                              {center.subCounty}
-                              {center.ward && ` - ${center.ward} Ward`}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>{currentStock.toLocaleString()} kg</TableCell>
-                        <TableCell>{capacity.toLocaleString()} kg</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {utilizationPercent !== null ? (
-                              <>
-                                <div className="w-16 bg-muted rounded-full h-2">
-                                  <div
-                                    className={`h-2 rounded-full ${
-                                      utilizationPercent > 80
-                                        ? "bg-red-500"
-                                        : utilizationPercent > 50
-                                        ? "bg-yellow-500"
-                                        : "bg-green-500"
-                                    }`}
-                                    style={{ width: `${utilizationPercent}%` }}
-                                  />
-                                </div>
-                                <span className="text-sm whitespace-nowrap">{utilizationPercent.toFixed(0)}%</span>
-                              </>
-                            ) : (
-                              <span className="text-sm text-muted-foreground whitespace-nowrap">N/A</span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-success whitespace-nowrap">
-                          +{stockInToday.toLocaleString()} kg
-                        </TableCell>
-                        <TableCell className="text-primary whitespace-nowrap">
-                          -{stockOutToday.toLocaleString()} kg
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={
-                              center.status === "operational"
-                                ? "bg-green-100 text-green-800"
-                                : center.status === "maintenance"
-                                ? "bg-yellow-100 text-yellow-800"
-                                : "bg-red-100 text-red-800"
-                            }
-                          >
-                            {center.status}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Geographic Overview */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Geographic Overview</CardTitle>
-          <CardDescription>Visual map of aggregation centers in Machakos County with key metrics</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="w-full h-[400px] sm:h-[500px] lg:h-[600px] relative rounded-lg overflow-hidden border border-border">
-            {isLoading ? (
-              <div className="h-full flex items-center justify-center bg-muted/50">
-                <div className="text-center">
-                  <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">Loading map...</p>
-                </div>
-              </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("ops.officer.centres.title")} description={t("ops.officer.centres.description")} />
+      {data.error ? (
+        <ErrorState error={data.error} onRetry={data.reload} />
+      ) : !data.data ? (
+        <SkeletonList count={3} />
+      ) : rows.length === 0 ? (
+        <EmptyState title={t("ops.officer.centres.empty")} description={t("ops.officer.centres.emptyBody")} offlineAware={false} />
+      ) : (
+        <>
+          <OpsCard>
+            <Facts className="sm:grid-cols-3 lg:grid-cols-5">
+              <Fact label={t("ops.officer.centres.count")}>{shown.length}</Fact>
+              <Fact label={t("ops.officer.centres.inStock")}>{f.kg(totals.stock)}</Fact>
+              <Fact label={t("ops.officer.centres.space")}>{f.kg(totals.space)}</Fact>
+              <Fact label={t("ops.officer.centres.inToday")}>{today(totals.inToday)}</Fact>
+              <Fact label={t("ops.officer.centres.outToday")}>{today(totals.outToday)}</Fact>
+            </Facts>
+            {!todayKnown && <p className="text-sm text-muted-foreground">{t("ops.officer.centres.todayUnavailable")}</p>}
+          </OpsCard>
+          {types.length > 1 && (
+            <Field className="sm:max-w-xs">
+              <FieldLabel>{t("ops.officer.centres.typeFilter")}</FieldLabel>
+              <OptionSelect
+                value={type}
+                onValueChange={setType}
+                options={[{ value: "all", label: t("ops.officer.centres.allTypes") }, ...types.map((x) => ({ value: x, label: typeLabel(x) || x }))]}
+              />
+            </Field>
+          )}
+          <Section id="list" title={t("ops.officer.centres.listTitle")} count={shown.length}>
+            <DataList<Row>
+              label={t("ops.officer.centres.listTitle")}
+              items={shown}
+              getKey={(r) => r.id}
+              renderCard={(r) => (
+                <OpsCard as="article">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-lg font-bold">{r.name}</h3>
+                      <p className="text-base text-muted-foreground">{where(r)}</p>
+                    </div>
+                    <StatusChip size="sm" tone={centreStatusTone(r.status)} label={statusLabel(r.status)} />
+                  </div>
+                  <Facts>
+                    <Fact label={t("ops.officer.centres.inStock")}>{f.kg(r.stock)}</Fact>
+                    <Fact label={t("ops.officer.centres.space")}>{f.kg(r.space)}</Fact>
+                    <Fact label={t("ops.officer.centres.inToday")}>{today(r.inToday)}</Fact>
+                    <Fact label={t("ops.officer.centres.outToday")}>{today(r.outToday)}</Fact>
+                  </Facts>
+                  {r.managerName && <p className="text-base">{t("ops.officer.centres.managerIs", { name: r.managerName })}</p>}
+                  <TelLink phone={r.managerPhone} />
+                </OpsCard>
+              )}
+              columns={[
+                {
+                  id: "name",
+                  header: t("ops.common.name"),
+                  className: "whitespace-normal",
+                  cell: (r) => (
+                    <span className="flex flex-col">
+                      <span className="font-semibold">{r.name}</span>
+                      <span className="text-sm text-muted-foreground">{where(r)}</span>
+                    </span>
+                  ),
+                },
+                {
+                  id: "manager",
+                  header: t("ops.officer.centres.manager"),
+                  priority: 2,
+                  className: "whitespace-normal",
+                  cell: (r) =>
+                    r.managerName || r.managerPhone ? (
+                      <span className="flex flex-col">
+                        <span>{r.managerName ?? ""}</span>
+                        {r.managerPhone && <TelLink phone={r.managerPhone} variant="inline" className="min-h-10 text-sm" />}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">{t("ops.officer.centres.noManager")}</span>
+                    ),
+                },
+                { id: "stock", header: t("ops.officer.centres.inStock"), align: "right", cell: (r) => <span className="tabular-nums">{f.kg(r.stock)}</span> },
+                {
+                  id: "space",
+                  header: t("ops.officer.centres.space"),
+                  align: "right",
+                  cell: (r) => (
+                    <span className="flex flex-col items-end">
+                      <span className="tabular-nums">{f.kg(r.space)}</span>
+                      <span className="text-sm text-muted-foreground">{t("ops.officer.centres.ofCapacity", { kg: f.kg(r.capacity) })}</span>
+                    </span>
+                  ),
+                },
+                {
+                  id: "today",
+                  header: t("ops.officer.centres.today"),
+                  align: "right",
+                  cell: (r) => (
+                    <span className="flex flex-col items-end text-sm">
+                      <span>{t("ops.officer.centres.inShort", { kg: today(r.inToday) })}</span>
+                      <span>{t("ops.officer.centres.outShort", { kg: today(r.outToday) })}</span>
+                    </span>
+                  ),
+                },
+                { id: "status", header: t("ops.common.status"), priority: 3, cell: (r) => <StatusChip size="sm" tone={centreStatusTone(r.status)} label={statusLabel(r.status)} /> },
+              ]}
+            />
+          </Section>
+          <Section id="map" title={t("ops.officer.centres.mapTitle")}>
+            {pins.length === 0 ? (
+              <EmptyState title={t("ops.officer.centres.noMap")} description={t("ops.officer.centres.noMapBody")} offlineAware={false} />
             ) : (
-              <MapContainer
-                {...({
-                  center: [-1.45, 37.28] as [number, number],
-                  zoom: 9,
-                  style: { height: "100%", width: "100%", zIndex: 0 },
-                  scrollWheelZoom: true,
-                  className: "z-0",
-                } as any)}
-              >
-                <TileLayer
-                  {...({
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-                  } as any)}
-                />
-                <MapBounds centers={filteredCenters} />
-                
-                {filteredCenters
-                  .filter(center => isValidCoordinate(center.coordinates))
-                  .map((center) => {
-                    const currentStock = center.currentStock ?? 0;
-                    const capacity = center.capacity ?? 0;
-                    // Calculate utilization: if capacity is 0 but stock exists, show "N/A" indicator
-                    // Otherwise calculate percentage, capped at 100%
-                    const utilizationPercent =
-                      capacity > 0
-                        ? Math.min((currentStock / capacity) * 100, 100)
-                        : currentStock > 0
-                        ? null // null indicates "N/A" - capacity not set but stock exists
-                        : 0;
-                    return (
-                      <Marker
-                        key={center.id}
-                        {...({
-                          position: center.coordinates! as LatLngExpression,
-                          icon: center.centerType === "main" 
-                            ? createMainCenterIcon() 
-                            : createSatelliteCenterIcon(),
-                        } as any)}
-                      >
-                        <Popup>
-                          <div className="text-sm min-w-[200px]">
-                            <div className="font-semibold mb-2 text-base">{center.name}</div>
-                            <div className="space-y-1.5">
-                              <div className="flex items-center gap-2">
-                                <Badge
-                                  variant="outline"
-                                  className={
-                                    center.centerType === "main"
-                                      ? "bg-blue-100 text-blue-800"
-                                      : "bg-purple-100 text-purple-800"
-                                  }
-                                >
-                                  {center.centerType === "main" ? "Main" : "Satellite"}
-                                </Badge>
-                                <Badge
-                                  variant="outline"
-                                  className={
-                                    center.status === "operational"
-                                      ? "bg-green-100 text-green-800"
-                                      : center.status === "maintenance"
-                                      ? "bg-yellow-100 text-yellow-800"
-                                      : "bg-red-100 text-red-800"
-                                  }
-                                >
-                                  {center.status}
-                                </Badge>
-                              </div>
-                              <div className="pt-1 border-t">
-                                <p className="text-muted-foreground text-sm">Location</p>
-                                <p className="font-medium">{center.location}</p>
-                                {center.ward && (
-                                  <p className="text-sm text-muted-foreground">{center.subCounty} - {center.ward}</p>
-                                )}
-                              </div>
-                              <div className="pt-1 border-t">
-                                <p className="text-muted-foreground text-sm mb-1">Stock Metrics</p>
-                                <div className="space-y-1">
-                                  <div className="flex justify-between items-center">
-                                    <span className="text-sm">Current Stock:</span>
-                                    <span className="font-medium text-sm">
-                                      {(center.currentStock ?? 0).toLocaleString()} / {(center.capacity ?? 0).toLocaleString()} kg
-                                    </span>
-                                  </div>
-                                  {utilizationPercent !== null ? (
-                                    <div className="w-full bg-muted rounded-full h-1.5">
-                                      <div
-                                        className={`h-1.5 rounded-full ${
-                                          utilizationPercent > 80
-                                            ? "bg-red-500"
-                                            : utilizationPercent > 50
-                                            ? "bg-yellow-500"
-                                            : "bg-green-500"
-                                        }`}
-                                        style={{ width: `${utilizationPercent}%` }}
-                                      />
-                                    </div>
-                                  ) : (
-                                    <div className="w-full bg-muted rounded-full h-1.5 flex items-center justify-center">
-                                      <span className="text-sm text-muted-foreground">N/A</span>
-                                    </div>
-                                  )}
-                                  <div className="flex justify-between items-center text-sm">
-                                    <span className="text-success">
-                                      +{(center.stockInToday ?? 0).toLocaleString()} kg in
-                                    </span>
-                                    <span className="text-primary">
-                                      -{(center.stockOutToday ?? 0).toLocaleString()} kg out
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="pt-1 border-t">
-                                <p className="text-muted-foreground text-sm">Manager</p>
-                                <p className="font-medium text-sm">{center.managerName || center.managerId}</p>
-                              </div>
-                            </div>
-                          </div>
-                        </Popup>
-                      </Marker>
-                    );
-                  })}
-              </MapContainer>
+              <>
+                <LazyCentresMap pins={pins} label={t("ops.officer.centres.mapTitle")} />
+                {pins.length < shown.length && <p className="text-sm text-muted-foreground">{t("ops.officer.centres.someNotOnMap", { count: shown.length - pins.length })}</p>}
+              </>
             )}
-          </div>
-          
-          {/* Legend and Summary Metrics */}
-          <div className="p-4 border-t border-border bg-muted/30">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-sm"></div>
-                  <span>Main Centers</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-purple-500 border-2 border-white shadow-sm"></div>
-                  <span>Satellite Centers</span>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <IconPackage className="h-4 w-4 text-info" />
-                  <span className="font-medium">
-                    Total Stock: {totalStats.totalStock.toLocaleString()} kg
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <IconTrendingUp className="h-4 w-4 text-success" />
-                  <span className="font-medium text-success">
-                    In: {totalStats.stockInToday.toLocaleString()} kg
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <IconTrendingDown className="h-4 w-4 text-primary" />
-                  <span className="font-medium text-primary">
-                    Out: {totalStats.stockOutToday.toLocaleString()} kg
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          </Section>
+        </>
+      )}
     </div>
   );
 }

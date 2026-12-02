@@ -1,293 +1,189 @@
-import { useState, useEffect } from "react";
-import { formatMoney } from "@/lib/format";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Staff / admin — analytics for a period: orders, the value of orders, people
+ * on the platform and stock, with the change against the previous period only
+ * when there is something to compare ("–" otherwise), and a day-by-day table
+ * that downloads as CSV (exactly the rows on screen).
+ */
+import { useState } from "react";
+import { IconArrowDownRight, IconArrowUpRight, IconDownload } from "@tabler/icons-react";
+import { useFormat, useT } from "@/i18n";
+import { apiGet } from "@/lib/api-client";
+import { downloadCsv } from "@/lib/csv";
+import { nairobiToday } from "@/lib/format";
+import { num } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  IconChartBar,
-  IconTrendingUp,
-  IconTrendingDown,
-  IconUsers,
-  IconPackage,
-  IconCurrency,
-  IconDownload,
-} from "@tabler/icons-react";
-import { LineChart } from "@/components/visualizations/charts/LineChart";
-import { useAnalytics } from "@/contexts/AnalyticsContext";
-import type { TimeRange } from "@/types/analytics";
+import { DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { SkeletonList } from "@/components/ui/skeleton";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
-interface AnalyticsData {
-  period: string;
-  totalUsers: number;
-  totalFarmers: number;
-  totalBuyers: number;
-  totalOrders: number;
-  totalRevenue: number;
-  averageOrderValue: number;
-  growthRate: {
-    users: number;
-    orders: number;
-    revenue: number;
-  };
-  trends: {
-    date: string;
-    orders: number;
-    revenue: number;
-    users?: number;
-    farmers?: number;
-    buyers?: number;
-  }[];
+type Range = "week" | "month" | "quarter" | "year";
+const RANGES: Range[] = ["week", "month", "quarter", "year"];
+const quiet = { showErrorToast: false } as const;
+
+interface Stats {
+  totalRevenue?: number;
+  totalOrders?: number;
+  totalFarmers?: number;
+  totalBuyers?: number;
+  totalUsers?: number;
+  totalStock?: number;
+  averageOrderValue?: number;
+  orderGrowthRate?: number;
+  revenueGrowthRate?: number;
+  userGrowthRate?: number;
+  dateRange?: { start: string; end: string };
+  /** Fix-round labels, when the server sends them (e.g. { totalRevenue: "Value of orders" }). */
+  labels?: Record<string, string>;
+}
+interface TrendRow {
+  date: string;
+  revenue?: number;
+  orders?: number;
+  volume?: number;
+  farmers?: number;
+  buyers?: number;
+  users?: number;
+}
+
+/** "Up 12% on the previous period" / "–" when there is nothing to compare. */
+function Change({ rate }: { rate: number | undefined }) {
+  const t = useT();
+  const r = typeof rate === "number" && Number.isFinite(rate) ? Math.round(rate) : 0;
+  if (r === 0) {
+    return (
+      <span className="text-sm font-normal text-muted-foreground">{t("ops.staff.analytics.noChange")}</span>
+    );
+  }
+  const up = r > 0;
+  const Icon = up ? IconArrowUpRight : IconArrowDownRight;
+  return (
+    <span className={`inline-flex items-center gap-1 text-sm font-semibold ${up ? "text-success-ink" : "text-destructive-ink"}`}>
+      <Icon aria-hidden="true" className="size-4" />
+      {up ? t("ops.staff.analytics.up", { pct: Math.abs(r) }) : t("ops.staff.analytics.down", { pct: Math.abs(r) })}
+    </span>
+  );
 }
 
 export function Analytics() {
-  const { dashboardStats, trends, fetchDashboardStats, fetchTrends, isLoading } = useAnalytics();
-  
-  const [timeRange, setTimeRange] = useState<TimeRange>("month");
+  const t = useT();
+  const f = useFormat();
+  const [range, setRange] = useState<Range>("month");
+  const data = useLoad(async () => {
+    const [stats, trends] = await Promise.all([
+      apiGet<Stats>("/analytics/dashboard-stats", { timeRange: range }, quiet),
+      apiGet<TrendRow[]>("/analytics/trends", { timeRange: range }, quiet).catch(() => [] as TrendRow[]),
+    ]);
+    return { stats, trends: Array.isArray(trends) ? trends : [] };
+  }, [range]);
+  const s = data.data?.stats;
+  const rows = [...(data.data?.trends ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const valueLabel = s?.labels?.totalRevenue || t("ops.staff.analytics.orderValue");
 
-  // Fetch analytics data on mount and when timeRange changes
-  useEffect(() => {
-    fetchDashboardStats({ timeRange });
-    fetchTrends({ timeRange });
-  }, [timeRange, fetchDashboardStats, fetchTrends]);
-
-  // Transform context data to match component expectations
-  const data = dashboardStats && trends.length > 0 ? {
-    period: timeRange,
-    totalUsers: dashboardStats.totalUsers || 0,
-    totalFarmers: dashboardStats.totalFarmers || 0,
-    totalBuyers: dashboardStats.totalBuyers || 0,
-    totalOrders: dashboardStats.totalOrders || 0,
-    totalRevenue: dashboardStats.totalRevenue || 0,
-    averageOrderValue: dashboardStats.totalOrders > 0 ? (dashboardStats.totalRevenue / dashboardStats.totalOrders) : 0,
-    growthRate: {
-      users: dashboardStats.userGrowthRate || 0,
-      orders: dashboardStats.orderGrowthRate || 0,
-      revenue: dashboardStats.revenueGrowthRate || 0,
-    },
-    trends: trends.map(t => ({
-      date: t.date,
-      orders: t.orders || 0,
-      revenue: t.revenue || 0,
-      users: t.users,
-      farmers: t.farmers,
-      buyers: t.buyers,
-    })),
-  } : null;
+  const exportCsv = () =>
+    downloadCsv(
+      `analytics-${range}-${nairobiToday()}`,
+      [t("ops.staff.analytics.day"), t("ops.staff.analytics.orders"), valueLabel, t("ops.staff.analytics.newFarmers"), t("ops.staff.analytics.newBuyers")],
+      rows.map((r) => [r.date, num(r.orders), num(r.revenue), num(r.farmers), num(r.buyers)]),
+    );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Analytics Dashboard</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Performance analytics, trends and comparisons
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="week">Last Week</SelectItem>
-              <SelectItem value="month">Last Month</SelectItem>
-              <SelectItem value="quarter">Last Quarter</SelectItem>
-              <SelectItem value="year">Last Year</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button>
-            <IconDownload className="mr-2 h-4 w-4" />
-            Export
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("ops.staff.analytics.title")}
+        description={t("ops.staff.analytics.description")}
+        actions={
+          <Button variant="outline" className="w-full md:w-auto" disabled={rows.length === 0} onClick={exportCsv}>
+            <IconDownload aria-hidden="true" />
+            {t("ops.common.downloadCsv")}
           </Button>
-        </div>
-      </div>
-
-      {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Users</p>
-                <p className="text-2xl font-bold">{data?.totalUsers || 0}</p>
-                <div className="flex items-center gap-1 mt-1">
-                  {data && data.growthRate.users > 0 ? (
-                    <>
-                      <IconTrendingUp className="h-4 w-4 text-success" />
-                      <span className="text-sm text-success">+{data.growthRate.users}%</span>
-                    </>
-                  ) : (
-                    <>
-                      <IconTrendingDown className="h-4 w-4 text-destructive" />
-                      <span className="text-sm text-destructive">
-                        {data ? data.growthRate.users : 0}%
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <IconUsers className="h-8 w-8 text-primary" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Orders</p>
-                <p className="text-2xl font-bold">{data?.totalOrders || 0}</p>
-                <div className="flex items-center gap-1 mt-1">
-                  {data && data.growthRate.orders > 0 ? (
-                    <>
-                      <IconTrendingUp className="h-4 w-4 text-success" />
-                      <span className="text-sm text-success">+{data.growthRate.orders}%</span>
-                    </>
-                  ) : (
-                    <>
-                      <IconTrendingDown className="h-4 w-4 text-destructive" />
-                      <span className="text-sm text-destructive">
-                        {data ? data.growthRate.orders : 0}%
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <IconPackage className="h-8 w-8 text-info" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Revenue</p>
-                <p className="text-2xl font-bold">
-                  {formatMoney(data?.totalRevenue ?? 0)}
-                </p>
-                <div className="flex items-center gap-1 mt-1">
-                  {data && data.growthRate.revenue > 0 ? (
-                    <>
-                      <IconTrendingUp className="h-4 w-4 text-success" />
-                      <span className="text-sm text-success">+{data.growthRate.revenue}%</span>
-                    </>
-                  ) : (
-                    <>
-                      <IconTrendingDown className="h-4 w-4 text-destructive" />
-                      <span className="text-sm text-destructive">
-                        {data ? data.growthRate.revenue : 0}%
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <IconCurrency className="h-8 w-8 text-success" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* User Breakdown */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Farmers</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{data?.totalFarmers || 0}</div>
-            <p className="text-sm text-muted-foreground mt-2">
-              {data ? Math.round((data.totalFarmers / data.totalUsers) * 100) : 0}% of total users
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Buyers</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{data?.totalBuyers || 0}</div>
-            <p className="text-sm text-muted-foreground mt-2">
-              {data ? Math.round((data.totalBuyers / data.totalUsers) * 100) : 0}% of total users
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Average Order Value</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{formatMoney(data?.averageOrderValue ?? 0)}</div>
-            <p className="text-sm text-muted-foreground mt-2">Per transaction</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Trends Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Trends Over Time</CardTitle>
-          <CardDescription>Orders and revenue trends for {data?.period}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="h-64 bg-muted animate-pulse rounded-lg" />
-          ) : data && data.trends.length > 0 ? (
-            <div className="space-y-6">
-              {/* Orders and Revenue Chart */}
-              <div>
-                <h3 className="text-sm font-medium mb-4">Orders & Revenue</h3>
-                <LineChart
-                  data={data.trends.map((trend) => ({
-                    name: new Date(trend.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-                    orders: trend.orders,
-                    revenue: Math.round(trend.revenue / 1000), // Convert to thousands for readability
-                    revenueActual: trend.revenue, // Keep actual value for tooltip
-                  }))}
-                  lines={[
-                    { dataKey: "orders", name: "Orders", color: "#3B82F6", strokeWidth: 2 },
-                    { dataKey: "revenue", name: "Revenue (K KES)", color: "#22C55E", strokeWidth: 2 },
-                  ]}
-                  height={300}
-                  showGrid={true}
-                  showLegend={true}
-                  formatter={(value: number) => value.toLocaleString()}
-                />
-              </div>
-
-              {/* User Growth Chart */}
-              {data.trends[0].users !== undefined && (
-                <div>
-                  <h3 className="text-sm font-medium mb-4">User Growth</h3>
-                  <LineChart
-                    data={data.trends.map((trend) => ({
-                      name: new Date(trend.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-                      totalUsers: trend.users || 0,
-                      farmers: trend.farmers || 0,
-                      buyers: trend.buyers || 0,
-                    }))}
-                    lines={[
-                      { dataKey: "totalUsers", name: "Total Users", color: "#8B5CF6", strokeWidth: 2 },
-                      { dataKey: "farmers", name: "Farmers", color: "#F59E0B", strokeWidth: 2 },
-                      { dataKey: "buyers", name: "Buyers", color: "#EF4444", strokeWidth: 2 },
-                    ]}
-                    height={300}
-                    showGrid={true}
-                    showLegend={true}
-                    formatter={(value: number) => value.toLocaleString()}
-                  />
-                </div>
+        }
+      />
+      <Field className="sm:max-w-xs">
+        <FieldLabel>{t("ops.common.period")}</FieldLabel>
+        <OptionSelect value={range} onValueChange={(v) => setRange(v as Range)} options={RANGES.map((r) => ({ value: r, label: t(`ops.staff.analytics.ranges.${r}`) }))} />
+      </Field>
+      {data.error ? (
+        <ErrorState error={data.error} onRetry={data.reload} />
+      ) : !s ? (
+        <SkeletonList count={2} />
+      ) : (
+        <>
+          <OpsCard>
+            {s.dateRange && (
+              <p className="text-base text-muted-foreground">
+                {t("ops.staff.analytics.between", { from: f.date(s.dateRange.start), to: f.date(Math.min(Date.parse(s.dateRange.end), Date.now())) })}
+              </p>
+            )}
+            <Facts className="sm:grid-cols-3">
+              <Fact label={t("ops.staff.analytics.orders")}>
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-2xl tabular-nums">{f.number(num(s.totalOrders))}</span>
+                  <Change rate={s.orderGrowthRate} />
+                </span>
+              </Fact>
+              <Fact label={valueLabel}>
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-2xl tabular-nums">{f.money(num(s.totalRevenue))}</span>
+                  <Change rate={s.revenueGrowthRate} />
+                </span>
+              </Fact>
+              <Fact label={t("ops.staff.analytics.average")}>
+                <span className="text-2xl tabular-nums">{num(s.averageOrderValue) > 0 ? f.money(num(s.averageOrderValue)) : t("ops.common.noComparison")}</span>
+              </Fact>
+            </Facts>
+            <p className="text-sm text-muted-foreground">{s.labels?.totalRevenue ? null : t("ops.staff.analytics.valueNote")}</p>
+          </OpsCard>
+          <Section id="people" title={t("ops.staff.analytics.people")}>
+            <OpsCard>
+              <Facts className="sm:grid-cols-4">
+                <Fact label={t("ops.staff.analytics.users")}>
+                  <span className="flex flex-col gap-0.5">
+                    <span>{f.number(num(s.totalUsers))}</span>
+                    <Change rate={s.userGrowthRate} />
+                  </span>
+                </Fact>
+                <Fact label={t("ops.staff.analytics.farmers")}>{f.number(num(s.totalFarmers))}</Fact>
+                <Fact label={t("ops.staff.analytics.buyers")}>{f.number(num(s.totalBuyers))}</Fact>
+                <Fact label={t("ops.staff.analytics.stock")}>{f.kg(num(s.totalStock))}</Fact>
+              </Facts>
+              <p className="text-sm text-muted-foreground">{t("ops.staff.analytics.peopleNote")}</p>
+            </OpsCard>
+          </Section>
+          <Section id="days" title={t("ops.staff.analytics.byDay")} count={rows.length}>
+            <DataList<TrendRow>
+              label={t("ops.staff.analytics.byDay")}
+              items={rows}
+              getKey={(r) => r.date}
+              loading={data.loading}
+              empty={<EmptyState title={t("ops.staff.analytics.noDays")} offlineAware={false} />}
+              renderCard={(r) => (
+                <OpsCard as="article">
+                  <h3 className="text-lg font-bold">{f.date(r.date)}</h3>
+                  <Facts>
+                    <Fact label={t("ops.staff.analytics.orders")}>{f.number(num(r.orders))}</Fact>
+                    <Fact label={valueLabel}>{f.money(num(r.revenue))}</Fact>
+                    <Fact label={t("ops.staff.analytics.newFarmers")}>{f.number(num(r.farmers))}</Fact>
+                    <Fact label={t("ops.staff.analytics.newBuyers")}>{f.number(num(r.buyers))}</Fact>
+                  </Facts>
+                </OpsCard>
               )}
-            </div>
-          ) : (
-            <div className="h-64 flex items-center justify-center border-2 border-dashed rounded-lg">
-              <div className="text-center">
-                <IconChartBar className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
-                <p className="text-muted-foreground">No trend data available</p>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
+              columns={[
+                { id: "date", header: t("ops.staff.analytics.day"), cell: (r) => f.date(r.date) },
+                { id: "orders", header: t("ops.staff.analytics.orders"), align: "right", cell: (r) => f.number(num(r.orders)) },
+                { id: "value", header: valueLabel, align: "right", className: "whitespace-normal", cell: (r) => f.money(num(r.revenue)) },
+                { id: "farmers", header: t("ops.staff.analytics.newFarmers"), align: "right", cell: (r) => f.number(num(r.farmers)) },
+                { id: "buyers", header: t("ops.staff.analytics.newBuyers"), align: "right", cell: (r) => f.number(num(r.buyers)) },
+              ]}
+            />
+          </Section>
+        </>
+      )}
     </div>
   );
 }

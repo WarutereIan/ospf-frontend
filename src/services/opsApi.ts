@@ -155,6 +155,9 @@ export interface CenterFarmer {
 
 export const aggApi = {
   centers: () => apiGet<AggCenter[]>("/aggregation/centers", undefined, quiet).then((r) => asList<AggCenter>(r)),
+  /** Staff/admin: create or change a collection centre (backend shapes: MAIN|SATELLITE, OPERATIONAL|MAINTENANCE|CLOSED). */
+  createCenter: (body: Record<string, unknown>) => apiPost<AggCenter>("/aggregation/centers", body, quiet),
+  updateCenter: (id: string, body: Record<string, unknown>) => apiPut<AggCenter>(`/aggregation/centers/${id}`, body, quiet),
   stockTransactions: (params: { centerId?: string; status?: string; type?: string; limit?: number; dateFrom?: string }) =>
     apiGet<unknown>("/aggregation/stock-transactions", params, quiet).then((r) => asList<StockTx>(r)),
   confirmStockIn: (id: string, body: { actualQuantity?: number; qualityGrade?: string }) =>

@@ -1,538 +1,315 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Staff / admin — reports. Pick one of four plain reports and a period; the
+ * server builds and saves it; the figures show here in plain words and
+ * download as CSV (exactly what is shown). Earlier reports can be reopened.
+ */
+import { useState, type ReactNode } from "react";
+import { IconDownload, IconFileText } from "@tabler/icons-react";
+import { useFormat, useT } from "@/i18n";
+import { apiGet, apiPost } from "@/lib/api-client";
+import { downloadCsv } from "@/lib/csv";
+import { nairobiToday } from "@/lib/format";
+import { num } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  IconFileText,
-  IconDownload,
-  IconChartBar,
-  IconFileSpreadsheet,
-  IconFileTypePdf,
-  IconFileCode,
-  IconTrendingUp,
-} from "@tabler/icons-react";
-import { Label } from "@/components/ui/label";
-import { LineChart } from "@/components/visualizations/charts/LineChart";
-import { ReportMetricVisualizations } from "@/components/reports/ReportMetricVisualizations";
-import { useAnalytics } from "@/contexts/AnalyticsContext";
-import { getSavedReportById, getSavedReports, type SavedReportListItem } from "@/services/analyticsService";
-import { showSuccess, showError } from "@/lib/toast";
-import { exportReportToPdf } from "@/lib/export-report-pdf";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { SkeletonList } from "@/components/ui/skeleton";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Fact, Facts, InlineError, OpsCard, Section, useErrorText, useLoad } from "@/components/ops/kit";
+import "@/i18n/ns/ops";
 
-/** Map backend trends to chart data { name, value, revenue?, orders? } */
-function trendsToChartData(trends: Array<{ date?: string; revenue?: number; orders?: number; volume?: number }> | undefined) {
-  if (!Array.isArray(trends) || trends.length === 0) {
-    return [];
-  }
-  return trends.map((t) => ({
-    name: t.date ? new Date(t.date).toLocaleDateString("en-GB", { month: "short", day: "numeric" }) : "",
-    value: t.revenue ?? 0,
-    revenue: t.revenue ?? 0,
-    orders: t.orders ?? 0,
-    volume: t.volume ?? 0,
-  }));
+const quiet = { showErrorToast: false } as const;
+const KINDS = ["financial", "operational", "user-activity", "transaction-evidence"] as const;
+type Kind = (typeof KINDS)[number];
+const RANGES = ["week", "month", "quarter", "year"] as const;
+type Range = (typeof RANGES)[number];
+
+type Payload = Record<string, unknown> & {
+  id?: string;
+  templateId?: string;
+  generatedAt?: string;
+  parameters?: { timeRange?: string };
+  dateRange?: { start: string; end: string };
+};
+interface Saved {
+  id: string;
+  templateId: string;
+  templateName?: string;
+  parameters?: { timeRange?: string };
+  createdAt: string;
 }
 
-const PARAMETER_SECTIONS = ["financial", "quality", "operational", "users", "geographic", "farmerGroups", "transactionEvidence"] as const;
+/** One figure: a label and an already formatted value. */
+type Line = { label: string; value: string };
+/** A breakdown table: label → count. */
+type Breakdown = { title: string; rows: Line[] };
+type Built = { facts: Line[]; breakdowns: Breakdown[] };
 
-/** Flatten a parameter object for CSV (key, value rows; skip nested arrays/objects or add sub-rows) */
-function flattenParams(obj: Record<string, unknown> | null | undefined): string[][] {
-  if (!obj || typeof obj !== "object") return [];
-  const rows: string[][] = [];
-  for (const [k, v] of Object.entries(obj)) {
-    if (v != null && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date)) {
-      if (Array.isArray((v as any)?.length) || (v as any)?.[0] != null) continue;
-      rows.push([k, ""]);
-      flattenParams(v as Record<string, unknown>).forEach((r) => rows.push(["", r[0], r[1]]));
-      continue;
-    }
-    if (Array.isArray(v)) continue;
-    rows.push([k, String(v)]);
-  }
-  return rows;
-}
+const obj = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
 
-/** Build CSV from report payload (summary, trends, and framework parameter sections) */
-function downloadReportAsCsv(payload: any, filename: string) {
-  const rows: string[][] = [];
-  if (payload.summary) {
-    rows.push(["Summary", ""]);
-    Object.entries(payload.summary).forEach(([k, v]) => {
-      if (typeof v === "object" && v !== null && !Array.isArray(v)) return;
-      rows.push([String(k), String(v)]);
-    });
-    rows.push([]);
-  }
-  for (const section of PARAMETER_SECTIONS) {
-    if (payload[section] && typeof payload[section] === "object") {
-      rows.push([section, ""]);
-      flattenParams(payload[section]).forEach((r) => rows.push(r));
-      rows.push([]);
+function useBuild() {
+  const t = useT();
+  const f = useFormat();
+  const role = (r: unknown) => t.dynamic(`common.roles.${String(r).toLowerCase()}`, undefined, t("common.roles.unknown"));
+  const stage = (s: unknown) => t.dynamic(`status.order.${String(s).toUpperCase()}`, undefined, t("status.unknown"));
+  const L = (key: string, value: string): Line => ({ label: t.dynamic(`ops.staff.reports.f.${key}`, undefined, key), value });
+  return (kind: string, p: Payload): Built => {
+    const s = obj(p.summary);
+    if (kind === "financial") {
+      const fin = obj(p.financial);
+      return {
+        facts: [
+          L("orders", f.number(num(s.totalOrders))),
+          L("orderValue", f.money(num(fin.total_revenue ?? s.totalRevenue))),
+          L("average", f.money(num(fin.average_order_value ?? s.averageOrderValue))),
+          L("kgSold", f.kg(num(fin.total_volume_kg))),
+          L("pricePerKg", f.pricePerKg(num(fin.average_price_per_kg))),
+          L("paymentsDeclared", f.number(num(fin.payments_secured_count))),
+          L("paymentsWaiting", f.number(num(fin.payments_pending_count))),
+        ],
+        breakdowns: [{ title: t("ops.staff.reports.f.byStage"), rows: list(fin.order_status_distribution).map((r) => ({ label: stage(r.status), value: f.number(num(r.count)) })) }],
+      };
     }
-  }
-  if (Array.isArray(payload.trends) && payload.trends.length > 0) {
-    rows.push(["Date", "Revenue", "Orders", "Volume"]);
-    payload.trends.forEach((t: any) => {
-      rows.push([t.date || "", String(t.revenue ?? 0), String(t.orders ?? 0), String(t.volume ?? 0)]);
-    });
-  }
-  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${filename}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+    if (kind === "operational") {
+      const op = obj(p.operational);
+      const q = obj(p.quality);
+      return {
+        facts: [
+          L("received", f.kg(num(op.stock_in_quantity_kg))),
+          L("sentOut", f.kg(num(op.stock_out_quantity_kg))),
+          L("freshNow", f.kg(num(op.inventory_fresh_kg))),
+          L("centres", f.number(num(op.centers_count))),
+          L("activeCentres", f.number(num(op.centers_with_activity_count))),
+          L("lost", f.kg(num(q.wastage_quantity_kg))),
+        ],
+        breakdowns: [],
+      };
+    }
+    if (kind === "user-activity") {
+      const u = obj(p.users);
+      const g = obj(p.geographic);
+      const fg = obj(p.farmerGroups);
+      return {
+        facts: [
+          L("accounts", f.number(num(u.total_users))),
+          L("farmers", f.number(num(u.total_farmers))),
+          L("buyers", f.number(num(u.total_buyers))),
+          L("newFarmers", f.number(num(u.new_farmers_in_period))),
+          L("newBuyers", f.number(num(u.new_buyers_in_period))),
+          L("signedIn", f.number(num(u.last_login_count))),
+          L("groups", f.number(num(fg.farmer_groups_count))),
+          L("noGroup", f.number(num(fg.farmers_unassigned_count))),
+        ],
+        breakdowns: [
+          { title: t("ops.staff.reports.f.byRole"), rows: list(u.user_role_distribution).map((r) => ({ label: role(r.role), value: f.number(num(r.count)) })) },
+          {
+            title: t("ops.staff.reports.f.bySubCounty"),
+            rows: list(g.farmers_by_subcounty).map((r) => ({ label: String(r.subCounty || t("ops.staff.reports.f.notSet")), value: f.number(num(r.count)) })),
+          },
+        ],
+      };
+    }
+    const e = obj(p.transactionEvidence);
+    return {
+      facts: [
+        L("ordersInPeriod", f.number(num(e.total_orders_in_period ?? s.totalOrders))),
+        L("withProof", f.number(num(e.orders_with_payment_evidence))),
+        L("withoutProof", f.number(num(e.orders_without_evidence))),
+        L("delivered", f.number(num(e.orders_delivered_count))),
+        L("disputed", f.number(num(e.disputed_orders_count))),
+      ],
+      breakdowns: [],
+    };
+  };
 }
 
 export function StaffReports() {
-  const { fetchReports, generateReportAction } = useAnalytics();
-  
-  const [reportType, setReportType] = useState<string>("");
-  const [dateRange, setDateRange] = useState<string>("month");
-  const [exportFormat, setExportFormat] = useState<string>("pdf");
-  const [includeCharts, setIncludeCharts] = useState<"yes" | "no">("yes");
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedReport, setGeneratedReport] = useState<any>(null);
-  const [savedReportsList, setSavedReportsList] = useState<SavedReportListItem[]>([]);
-  const [loadingReportId, setLoadingReportId] = useState<string | null>(null);
-  const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
-  const [trendsChartData, setTrendsChartData] = useState<Array<{ name: string; value: number; revenue?: number; orders?: number }>>([]);
-  const reportContentRef = useRef<HTMLDivElement>(null);
+  const t = useT();
+  const f = useFormat();
+  const errorText = useErrorText();
+  const build = useBuild();
+  const [kind, setKind] = useState<Kind>("financial");
+  const [range, setRange] = useState<Range>("month");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [report, setReport] = useState<Payload | null>(null);
+  const known = (id?: string) => (KINDS as readonly string[]).includes(String(id));
+  // Reports of other kinds (made by older screens) cannot be shown in plain words, so they are not listed.
+  const saved = useLoad(() => apiGet<Saved[]>("/analytics/reports", { limit: 50 }, quiet).then((r) => (Array.isArray(r) ? r.filter((x) => known(x.templateId)).slice(0, 20) : [])), []);
+  const kindName = (id?: string) => (known(id) ? t(`ops.staff.reports.kinds.${id as Kind}.name`) : t("ops.staff.reports.otherReport"));
+  const rangeName = (r?: string) => t.dynamic(`ops.staff.analytics.ranges.${r}`, undefined, "");
 
-  const loadSavedReportsList = useCallback(async () => {
+  const generate = async () => {
+    setBusy(true);
+    setError(null);
     try {
-      const list = await getSavedReports({ limit: 100 });
-      setSavedReportsList(list);
-    } catch {
-      setSavedReportsList([]);
-    }
-  }, []);
-
-  // Fetch saved/generated reports list on mount and keep context in sync
-  useEffect(() => {
-    loadSavedReportsList();
-    fetchReports();
-  }, [fetchReports, loadSavedReportsList]);
-
-  // Fetch trends for chart preview on load
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const { getTrends } = await import("@/services/analyticsService");
-        const data = await getTrends({ timeRange: "month" });
-        if (!cancelled && Array.isArray(data)) {
-          setTrendsChartData(trendsToChartData(data));
-        }
-      } catch {
-        if (!cancelled) setTrendsChartData([]);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  const handleGenerateReport = async () => {
-    if (!reportType) return;
-    setIsGenerating(true);
-    setGeneratedReport(null);
-    try {
-      const result = await generateReportAction(reportType, {
-        timeRange: dateRange,
-        format: exportFormat,
-      });
-      setGeneratedReport(result);
-      setSelectedReportId(result?.id ?? null);
-      await loadSavedReportsList();
-      showSuccess("Report generated and saved. View it below or export.");
-      if (result?.trends && result.trends.length > 0) {
-        setTrendsChartData(trendsToChartData(result.trends));
-      }
-    } catch {
-      showError("Failed to generate report.");
+      const r = await apiPost<Payload>("/analytics/reports/generate", { templateId: kind, parameters: { timeRange: range } }, quiet);
+      setReport(r);
+      void saved.reload();
+    } catch (e) {
+      setError(errorText(e, "ops.staff.reports.failed"));
     } finally {
-      setIsGenerating(false);
+      setBusy(false);
     }
   };
-
-  const handleSelectReport = async (id: string) => {
-    setLoadingReportId(id);
+  const open = async (s: Saved) => {
+    setBusy(true);
+    setError(null);
     try {
-      const payload = await getSavedReportById(id);
-      if (payload) {
-        setGeneratedReport(payload);
-        setSelectedReportId(id);
-        if (payload.trends && Array.isArray(payload.trends) && payload.trends.length > 0) {
-          setTrendsChartData(trendsToChartData(payload.trends as any));
-        }
-      } else {
-        showError("Report not found.");
-      }
-    } catch {
-      showError("Failed to load report.");
+      const r = await apiGet<Payload>(`/analytics/reports/${encodeURIComponent(s.id)}`, undefined, quiet);
+      setReport({ ...r, id: s.id, templateId: s.templateId, parameters: s.parameters, generatedAt: s.createdAt });
+    } catch (e) {
+      setError(errorText(e, "ops.staff.reports.failed"));
     } finally {
-      setLoadingReportId(null);
+      setBusy(false);
     }
   };
 
-  const runPdfExport = useCallback((baseName: string) => {
-    const el = reportContentRef.current;
-    if (!el) {
-      showError("Report content not ready. Ensure a report is loaded and charts are visible, then try again.");
-      return;
-    }
-    setIsExportingPdf(true);
-    exportReportToPdf(el, {
-      filename: `${baseName}.pdf`,
-      onStart: () => showSuccess("Generating PDF…"),
-      onComplete: () => showSuccess("PDF downloaded."),
-      onError: (err) => showError(err.message || "PDF export failed."),
-    })
-      .catch(() => showError("PDF export failed."))
-      .finally(() => setIsExportingPdf(false));
-  }, []);
-
-  const handleExportReport = async (format: "pdf" | "excel" | "csv", reportId?: string, report?: any, name?: string) => {
-    let data = report ?? generatedReport;
-    let didLoadReport = false;
-    // If export from list row and report not loaded, fetch by id
-    if (!data && reportId) {
-      try {
-        data = await getSavedReportById(reportId);
-        if (data) {
-          setGeneratedReport(data);
-          setSelectedReportId(reportId);
-          didLoadReport = true;
-        }
-      } catch {
-        showError("Failed to load report for export.");
-        return;
-      }
-    }
-    if (!data) {
-      showError("No report loaded. Generate or select a report first.");
-      return;
-    }
-    const baseName = name ?? (data.templateName || "report").replace(/\s+/g, "-") + "-" + new Date().toISOString().slice(0, 10);
-    if (format === "csv") {
-      downloadReportAsCsv(data, baseName);
-      showSuccess("Report downloaded as CSV.");
-      return;
-    }
-    if (format === "pdf") {
-      if (didLoadReport) {
-        // Wait for report content and charts to render before capturing
-        requestAnimationFrame(() => {
-          setTimeout(() => runPdfExport(baseName), 400);
-        });
-      } else {
-        runPdfExport(baseName);
-      }
-      return;
-    }
-    showSuccess(`Export as ${format.toUpperCase()} uses the same data; use CSV or PDF for now.`);
+  const built = report && known(report.templateId) ? build(String(report.templateId), report) : null;
+  const exportCsv = () => {
+    if (!report || !built) return;
+    const name = kindName(report.templateId);
+    const rows: unknown[][] = [
+      ...built.facts.map((l) => [name, l.label, l.value]),
+      ...built.breakdowns.flatMap((b) => b.rows.map((l) => [b.title, l.label, l.value])),
+    ];
+    downloadCsv(`${report.templateId}-${report.parameters?.timeRange ?? ""}-${nairobiToday()}`, [t("ops.staff.reports.csv.section"), t("ops.staff.reports.csv.item"), t("ops.staff.reports.csv.value")], rows);
   };
-
-  const getFormatIcon = (format: string) => {
-    switch (format) {
-      case "pdf":
-        return <IconFileTypePdf className="h-4 w-4" />;
-      case "excel":
-        return <IconFileSpreadsheet className="h-4 w-4" />;
-      case "csv":
-        return <IconFileCode className="h-4 w-4" />;
-      default:
-        return <IconFileText className="h-4 w-4" />;
-    }
-  };
-
-  // Chart data: from last generated report trends or from initial fetch
-  const performanceData =
-    trendsChartData.length > 0
-      ? trendsChartData
-      : [
-          { name: "—", value: 0, revenue: 0, orders: 0 },
-        ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Reports & Analytics</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Generate, download, and export comprehensive reports and charts
-          </p>
-        </div>
-      </div>
-
-      {/* Quick Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Saved Reports</p>
-                <p className="text-2xl font-bold">{savedReportsList.length}</p>
-              </div>
-              <IconFileText className="h-8 w-8 text-primary" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Generated Today</p>
-                <p className="text-2xl font-bold">
-                  {savedReportsList.filter((r) => new Date(r.createdAt).toDateString() === new Date().toDateString()).length}
-                </p>
-              </div>
-              <IconDownload className="h-8 w-8 text-info" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">This Month</p>
-                <p className="text-2xl font-bold">
-                  {savedReportsList.filter((r) => {
-                    const d = new Date(r.createdAt);
-                    const n = new Date();
-                    return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear();
-                  }).length}
-                </p>
-              </div>
-              <IconTrendingUp className="h-8 w-8 text-success" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Report Loaded</p>
-                <p className="text-2xl font-bold">{generatedReport ? "Yes" : "—"}</p>
-              </div>
-              <IconChartBar className="h-8 w-8 text-purple-600" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Report Generator */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Generate Custom Report</CardTitle>
-          <CardDescription>Create a custom report with specific parameters</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Report Type</Label>
-              <Select value={reportType} onValueChange={setReportType}>
-                <SelectTrigger aria-label="Report Type">
-                  <SelectValue>
-                    {reportType ? "Selected" : "Select report type"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="performance">Performance Report</SelectItem>
-                  <SelectItem value="financial">Financial Report</SelectItem>
-                  <SelectItem value="operational">Operational Report</SelectItem>
-                  <SelectItem value="compliance">Compliance Report</SelectItem>
-                  <SelectItem value="user-activity">User Activity Report</SelectItem>
-                  <SelectItem value="transaction-evidence">Transaction Evidence Report</SelectItem>
-                  <SelectItem value="data-quality">Data Quality Report</SelectItem>
-                  <SelectItem value="partner-engagement">Partner Engagement Report</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Date Range</Label>
-              <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger aria-label="Date Range">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="today">Today</SelectItem>
-                  <SelectItem value="week">Last 7 Days</SelectItem>
-                  <SelectItem value="month">Last Month</SelectItem>
-                  <SelectItem value="quarter">Last Quarter</SelectItem>
-                  <SelectItem value="year">Last Year</SelectItem>
-                  <SelectItem value="custom">Custom Range</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Export Format</Label>
-              <Select value={exportFormat} onValueChange={setExportFormat}>
-                <SelectTrigger aria-label="Export Format">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pdf">
-                    <div className="flex items-center gap-2">
-                      <IconFileTypePdf className="h-4 w-4" />
-                      PDF
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="excel">
-                    <div className="flex items-center gap-2">
-                      <IconFileSpreadsheet className="h-4 w-4" />
-                      Excel
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="csv">
-                    <div className="flex items-center gap-2">
-                      <IconFileCode className="h-4 w-4" />
-                      CSV
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Include Charts</Label>
-              <Select value={includeCharts} onValueChange={(v) => setIncludeCharts(v as "yes" | "no")}>
-                <SelectTrigger aria-label="Include Charts">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="yes">Yes — show chart preview on this page</SelectItem>
-                  <SelectItem value="no">No — hide chart preview</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <Button onClick={handleGenerateReport} disabled={!reportType || isGenerating} className="w-full">
-            {isGenerating ? (
-              <>
-                <IconChartBar className="mr-2 h-4 w-4 animate-spin" />
-                Generating...
-              </>
-            ) : (
-              <>
-                <IconFileText className="mr-2 h-4 w-4" />
-                Generate Report
-              </>
-            )}
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("ops.staff.reports.title")} description={t("ops.staff.reports.description")} />
+      <OpsCard>
+        <h2 className="text-xl font-bold">{t("ops.staff.reports.makeTitle")}</h2>
+        <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] md:items-end">
+          <Field>
+            <FieldLabel>{t("ops.staff.reports.which")}</FieldLabel>
+            <OptionSelect value={kind} onValueChange={(v) => setKind(v as Kind)} options={KINDS.map((k) => ({ value: k, label: t(`ops.staff.reports.kinds.${k}.name`) }))} />
+          </Field>
+          <Field>
+            <FieldLabel>{t("ops.common.period")}</FieldLabel>
+            <OptionSelect value={range} onValueChange={(v) => setRange(v as Range)} options={RANGES.map((r) => ({ value: r, label: rangeName(r) }))} />
+          </Field>
+          <Button className="w-full md:w-auto" disabled={busy} onClick={generate}>
+            <IconFileText aria-hidden="true" />
+            {busy ? t("common.states.loading") : t("ops.staff.reports.make")}
           </Button>
-        </CardContent>
-      </Card>
-
-      {/* Generated Reports — list of saved reports; click to load content, export uses loaded data */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Generated Reports</CardTitle>
-          <CardDescription>Saved reports. Click a report to view it below; use export when a report is loaded.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {savedReportsList.length === 0 ? (
-            <p className="text-muted-foreground text-sm py-4">No reports yet. Generate a report above to save it here.</p>
-          ) : (
-            <div className="space-y-3">
-              {savedReportsList.map((report) => {
-                const params = report.parameters ?? {};
-                const timeRange = (params as any).timeRange ?? "—";
-                const generatedAt = report.createdAt
-                  ? new Date(report.createdAt).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })
-                  : "—";
-                const isSelected = selectedReportId === report.id;
-                const isLoading = loadingReportId === report.id;
-                return (
-                  <div
-                    key={report.id}
-                    className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 transition-colors ${
-                      isSelected ? "border-primary bg-primary/5" : "hover:bg-muted/50"
-                    }`}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{report.templateName}</p>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-1">
-                        <span>Time range: {String(timeRange)}</span>
-                        <span>Generated: {generatedAt}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant={isSelected ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => handleSelectReport(report.id)}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? "Loading…" : "View"}
-                      </Button>
-                      {(["csv", "pdf", "excel"] as const).map((format) => (
-                        <Button
-                          key={format}
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleExportReport(format, report.id, undefined, `${report.templateName.replace(/\s+/g, "-")}-${report.id.slice(0, 8)}`)}
-                          title={`Export as ${format.toUpperCase()}`}
-                        >
-                          {getFormatIcon(format)}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Report content for viewing and PDF export — header + all visualizations */}
-      {generatedReport && includeCharts === "yes" && (
-        <div
-          ref={reportContentRef}
-          className="report-pdf-content space-y-6 bg-white p-4 rounded-lg border"
-          data-report-pdf
-        >
-          <Card className="print:shadow-none">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-xl">
-                {generatedReport.templateName ?? "Report"}
-              </CardTitle>
-              <CardDescription>
-                Period: {(generatedReport.parameters as any)?.timeRange ?? "—"}
-                {generatedReport.dateRange?.start && generatedReport.dateRange?.end && (
-                  <> · {String(generatedReport.dateRange.start).slice(0, 10)} – {String(generatedReport.dateRange.end).slice(0, 10)}</>
-                )}
-                {" · "}
-                Generated: {generatedReport.generatedAt ? new Date(generatedReport.generatedAt).toLocaleString() : "—"}
-              </CardDescription>
-            </CardHeader>
-          </Card>
-          <ReportMetricVisualizations report={generatedReport} includeCharts={true} />
         </div>
+        <p className="text-base text-muted-foreground">{t(`ops.staff.reports.kinds.${kind}.about`)}</p>
+        <InlineError>{error}</InlineError>
+      </OpsCard>
+
+      {report && (
+        <Section
+          id="report"
+          title={kindName(report.templateId)}
+          action={
+            built ? (
+              <Button variant="outline" onClick={exportCsv}>
+                <IconDownload aria-hidden="true" />
+                {t("ops.common.downloadCsv")}
+              </Button>
+            ) : undefined
+          }
+        >
+          <p className="text-base text-muted-foreground">
+            {[
+              rangeName(report.parameters?.timeRange),
+              report.dateRange ? t("ops.staff.analytics.between", { from: f.date(report.dateRange.start), to: f.date(Math.min(Date.parse(report.dateRange.end), Date.parse(report.generatedAt ?? "") || Date.now())) }) : "",
+              report.generatedAt ? t("ops.staff.reports.madeOn", { when: f.dateTime(report.generatedAt) }) : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {!built ? (
+            <EmptyState title={t("ops.staff.reports.cannotShow")} offlineAware={false} />
+          ) : (
+            <>
+              <OpsCard>
+                <Facts className="sm:grid-cols-3 lg:grid-cols-4">
+                  {built.facts.map((l) => (
+                    <Fact key={l.label} label={l.label}>
+                      {l.value}
+                    </Fact>
+                  ))}
+                </Facts>
+                {report.templateId === "financial" && <p className="text-sm text-muted-foreground">{t("ops.staff.analytics.valueNote")}</p>}
+              </OpsCard>
+              {built.breakdowns.length > 0 && (
+                <div className="grid gap-6 lg:grid-cols-2">
+                  {built.breakdowns.map((b) => (
+                    <Breakdown key={b.title} title={b.title}>
+                      {b.rows.length === 0 ? (
+                        <p className="px-4 py-3 text-base text-muted-foreground">{t("ops.staff.reports.nothing")}</p>
+                      ) : (
+                        <Table label={b.title}>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead scope="col">{t("ops.staff.reports.csv.item")}</TableHead>
+                              <TableHead scope="col" className="text-right">
+                                {t("ops.staff.reports.count")}
+                              </TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {b.rows.map((l) => (
+                              <TableRow key={l.label}>
+                                <TableCell className="whitespace-normal text-base">{l.label}</TableCell>
+                                <TableCell className="text-right text-base tabular-nums">{l.value}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </Breakdown>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </Section>
       )}
 
-      {/* Chart preview when no report yet — single revenue line from initial trends or after generate */}
-      {includeCharts === "yes" && !generatedReport && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Performance Chart Preview</CardTitle>
-            <CardDescription>Revenue trend — generate a report to see full metric visualizations</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <LineChart
-              data={performanceData}
-              lines={[{ dataKey: "value", name: "Revenue", color: "#3B82F6" }]}
-              title="Revenue (last 30 days or after report)"
-              height={300}
-            />
-          </CardContent>
-        </Card>
-      )}
+      <Section id="saved" title={t("ops.staff.reports.savedTitle")}>
+        {saved.error ? (
+          <ErrorState error={saved.error} onRetry={saved.reload} />
+        ) : !saved.data ? (
+          <SkeletonList count={2} />
+        ) : saved.data.length === 0 ? (
+          <EmptyState title={t("ops.staff.reports.noSaved")} description={t("ops.staff.reports.noSavedBody")} offlineAware={false} />
+        ) : (
+          <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
+            {saved.data.map((s) => (
+              <li key={s.id} className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2">
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-base font-semibold">{kindName(s.templateId)}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {[rangeName(s.parameters?.timeRange), t("ops.staff.reports.madeOn", { when: f.dateTime(s.createdAt) })].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                {known(s.templateId) && (
+                  <Button variant="outline" size="sm" disabled={busy} onClick={() => void open(s)} aria-label={t("ops.staff.reports.openNamed", { name: kindName(s.templateId), when: f.dateTime(s.createdAt) })}>
+                    {t("ops.staff.reports.open")}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
     </div>
+  );
+}
+
+function Breakdown({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-lg font-bold">{title}</h3>
+      <div className="rounded-xl border border-border bg-card">{children}</div>
+    </section>
   );
 }
