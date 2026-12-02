@@ -18,12 +18,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
-import { InlineError, OpsCard, Section, useErrorText, useLoad } from "@/components/ops/kit";
+import { InlineError, OpsCard, Section, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
+import { ConfirmSendDialog, ReachBox, SmsCounter } from "@/components/ops/outreach";
 import "@/i18n/ns/ops";
 
 type Audience = "all" | "sub_county" | "ward" | "farmer_group" | "individual";
 const TYPES = ["GENERAL", "HARVESTING", "STORAGE", "QUALITY", "PRICING", "MARKETING"] as const;
-const SMS_LIMIT = 160;
 
 export function Advisory() {
   const t = useT();
@@ -55,6 +55,9 @@ export function Advisory() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ title?: string; message?: string }>({});
+  const [confirming, setConfirming] = useState(false);
+  // More than one ward (the whole area or a sub-county) asks "Send to N farmers by SMS?" first.
+  const large = audience === "all" || audience === "sub_county";
 
   const targetValue = audience === "individual" ? farmerId ?? "" : audience === "all" ? "" : target;
   const needsTarget = audience !== "all";
@@ -86,24 +89,35 @@ export function Advisory() {
   const sent = useLoad(() => officerApi.advisories(20), []);
   const blocked = !targetReady || reachLoading || (reach !== null && reach !== undefined && reach.total === 0);
 
-  const send = async () => {
+  const send = async (confirmed = false) => {
     const e: typeof errors = {};
     if (title.trim().length < 3) e.title = t("ops.officer.advisory.titleRequired");
     if (message.trim().length < 10) e.message = t("ops.officer.advisory.messageRequired");
     setErrors(e);
-    if (Object.keys(e).length || blocked) return;
+    if (Object.keys(e).length) return focusFirstInvalid();
+    if (blocked) return;
+    if (large && !confirmed) return setConfirming(true);
     setBusy(true);
     setError(null);
     try {
-      const r = await officerApi.send({ title: title.trim(), content: message.trim(), type, targetAudience: audience, targetValue: targetValue || undefined });
+      const r = await officerApi.send({
+        title: title.trim(),
+        content: message.trim(),
+        type,
+        targetAudience: audience,
+        targetValue: targetValue || undefined,
+        ...(large ? { confirmLargeAudience: true } : {}),
+      });
       const delivered = typeof r.delivered === "object" && r.delivered ? r.delivered.total : num(r.deliveryCount ?? r.delivered);
       const msg = t("ops.officer.advisory.sent", { count: delivered });
       showSuccess(msg);
       announce(msg);
       setTitle("");
       setMessage("");
+      setConfirming(false);
       void sent.reload();
     } catch (err) {
+      setConfirming(false);
       setError(errorText(err, "ops.officer.advisory.sendFailed"));
     } finally {
       setBusy(false);
@@ -159,19 +173,7 @@ export function Advisory() {
               <OptionSelect value={target || null} onValueChange={setTarget} options={targetOptions} placeholder={t("common.form.choose")} />
             </Field>
           )}
-          <div aria-live="polite" className="rounded-lg border border-border p-3">
-            {!targetReady ? (
-              <p className="text-base text-muted-foreground">{t("ops.officer.advisory.chooseFirst")}</p>
-            ) : reachLoading ? (
-              <p className="text-base text-muted-foreground">{t("ops.officer.advisory.counting")}</p>
-            ) : reach === null ? (
-              <p className="text-base text-muted-foreground">{t("ops.officer.advisory.noPreview")}</p>
-            ) : reach && reach.total === 0 ? (
-              <p className="text-base font-semibold text-destructive-ink">{t("ops.officer.advisory.reachNone")}</p>
-            ) : reach ? (
-              <p className="text-lg font-bold">{t("ops.officer.advisory.reach", { total: reach.total, sms: reach.sms, app: reach.app })}</p>
-            ) : null}
-          </div>
+          <ReachBox ready={targetReady} loading={reachLoading} reach={reach} people="farmers" />
           <Field>
             <FieldLabel>{t("ops.officer.advisory.type")}</FieldLabel>
             <OptionSelect value={type} onValueChange={setType} options={TYPES.map((ty) => ({ value: ty, label: t(`ops.officer.advisory.types.${ty}`) }))} />
@@ -185,18 +187,37 @@ export function Advisory() {
             <FieldLabel>{t("ops.officer.advisory.message")}</FieldLabel>
             <Textarea rows={5} value={message} onChange={(e) => setMessage(e.target.value)} aria-invalid={!!errors.message} />
             <FieldDescription>
-              {t("ops.officer.advisory.languageNote")}{" "}
-              {message.length > SMS_LIMIT
-                ? t("ops.officer.advisory.smsLong", { count: message.length, sms: Math.ceil(message.length / 153) })
-                : t("ops.officer.advisory.smsCount", { count: message.length, limit: SMS_LIMIT })}
+              {t("ops.officer.advisory.languageNote")} <SmsCounter text={message} />
             </FieldDescription>
             {errors.message && <FieldError>{errors.message}</FieldError>}
           </Field>
           <InlineError>{error}</InlineError>
-          <Button size="lg" className="w-full md:w-auto md:self-start" disabled={busy || blocked} onClick={send}>
+          <Button size="lg" className="w-full md:w-auto md:self-start" disabled={busy || blocked} onClick={() => void send()}>
             {busy ? t("common.states.sending") : reach && reach.total > 0 ? t("ops.officer.advisory.sendTo", { count: reach.total }) : t("ops.officer.advisory.send")}
           </Button>
         </OpsCard>
+        <ConfirmSendDialog
+          open={confirming}
+          busy={busy}
+          title={t("ops.officer.advisory.confirmTitle", { count: reach?.total ?? 0 })}
+          body={
+            <>
+              <p className="text-base">
+                {t("ops.officer.advisory.confirmBody", {
+                  who: audienceOptions.find((o) => o.value === audience)?.label ?? "",
+                  place: audience === "sub_county" ? target : areaName,
+                })}
+              </p>
+              {reach && <p className="text-base font-semibold">{t("ops.officer.advisory.reach", { count: reach.total, sms: reach.sms, app: reach.app })}</p>}
+              <p className="rounded-lg bg-muted p-3 text-base">
+                <strong className="block">{title.trim()}</strong>
+                {message.trim()}
+              </p>
+            </>
+          }
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => void send(true)}
+        />
 
         <Section id="sent" title={t("ops.officer.advisory.sentTitle")}>
           <DataList<AdvisoryRow>

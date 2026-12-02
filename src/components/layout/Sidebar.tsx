@@ -43,7 +43,7 @@ export function SidebarNav({ items, onNavigate, className }: { items: NavItem[];
 }
 
 /** Desktop left sidebar (lg, 1024 px and up). Below that it is display:none (nothing focusable, no gutter); the header drawer takes over. */
-export function DesktopSidebar({ items, homePath }: { items: NavItem[]; homePath: string }) {
+export function DesktopSidebar({ items, homePath, tag }: { items: NavItem[]; homePath: string; /** Small label under the brand, e.g. "Admin". */ tag?: string }) {
   const t = useT();
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
@@ -51,6 +51,11 @@ export function DesktopSidebar({ items, homePath }: { items: NavItem[]; homePath
         <BrandMark />
         {t("common.brand.name")}
       </Link>
+      {tag && (
+        <p className="px-4 pt-3">
+          <span className="inline-flex rounded-full bg-foreground px-3 py-0.5 text-sm font-semibold text-background">{tag}</span>
+        </p>
+      )}
       <SidebarNav items={items} className="min-h-0 flex-1 overflow-y-auto" />
     </aside>
   );

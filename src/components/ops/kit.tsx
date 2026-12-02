@@ -370,3 +370,23 @@ export function StickyAction({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+/**
+ * After a failed submit: scroll to and focus the first field with an error
+ * (inside the open dialog when there is one), so long forms never hide it.
+ */
+export function focusFirstInvalid() {
+  const run = () => {
+    const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+    const scope: ParentNode = dialogs.length ? dialogs[dialogs.length - 1] : document;
+    // Earliest field in the form with an error (document order), then any group marked invalid.
+    const el =
+      scope.querySelector<HTMLElement>('[data-slot="field"][data-invalid] :is(input, textarea, select, button), [aria-invalid="true"]') ??
+      scope.querySelector<HTMLElement>("[data-invalid-scope] :is(input, button)");
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.focus({ preventScroll: true });
+  };
+  // Errors render on the next commit (FieldError marks its Field invalid in a layout effect).
+  requestAnimationFrame(() => requestAnimationFrame(run));
+}

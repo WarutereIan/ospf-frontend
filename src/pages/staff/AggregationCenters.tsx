@@ -1,735 +1,299 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Staff / admin — collection centres: find, add and change centres (place,
+ * type, capacity, manager, open/closed). The form is a dialog whose body
+ * scrolls (a full-height sheet on phones); after a failed save the first
+ * field with a problem is focused.
+ */
+import { useMemo, useState } from "react";
+import { IconPlus } from "@tabler/icons-react";
+import { useFormat, useT } from "@/i18n";
+import { showSuccess } from "@/lib/toast";
+import { aggApi, num, personName, staffApi, type AggCenter } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  IconSearch,
-  IconBuilding,
-  IconPlus,
-  IconEdit,
-  IconMapPin,
-  IconPackage,
-} from "@tabler/icons-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAggregation } from "@/contexts/AggregationContext";
-import { useProfile } from "@/contexts/ProfileContext";
-import type { AggregationCenter } from "@/types/aggregation";
-import { createAggregationCenter, updateAggregationCenter } from "@/services/aggregationService";
-import { getCounties, getSubCounties, getWards } from "@/services/locationsService";
-import { showSuccess, showError } from "@/lib/toast";
-import type { County, SubCounty as SubCountyType, Ward as WardType } from "@/types/locations";
+import { DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatusChip } from "@/components/ui/status-chip";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { Fact, Facts, InlineError, OpsCard, OpsDialog, TelLink, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
+import { LocationPickers } from "@/components/ops/LocationPickers";
+import { centreStatusTone, parseCoordinates } from "@/components/ops/coordinates";
+import "@/i18n/ns/ops";
 
-/** Form state uses coordinates as "lat,lng" string for the Input. */
-type AggregationCenterFormState = Omit<Partial<AggregationCenter>, "coordinates"> & { coordinates?: string };
-
-function parseCoordinates(s: string | undefined): [number, number] | undefined {
-  if (!s?.trim()) return undefined;
-  const parts = s.split(",").map((p) => parseFloat(p.trim()));
-  return parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]) ? [parts[0], parts[1]] : undefined;
-}
+type Centre = AggCenter & { ward?: string | null; centerType?: string | null; mainCenterId?: string | null; coordinates?: unknown; isActive?: boolean };
+const STATUSES = ["OPERATIONAL", "MAINTENANCE", "CLOSED"] as const;
+const TYPES = ["MAIN", "SATELLITE"] as const;
 
 export function AggregationCenters() {
-  const { centers, fetchCenters, isLoading } = useAggregation();
-  const { profiles, fetchProfiles } = useProfile();
-  
-  const [searchQuery, setSearchQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedCenter, setSelectedCenter] = useState<AggregationCenter | null>(null);
-  const [formData, setFormData] = useState<AggregationCenterFormState>({
-    name: "",
-    location: "",
-    county: "",
-    subCounty: "",
-    ward: "",
-    coordinates: "",
-    centerType: "main",
-    mainCenterId: "",
-    totalCapacity: 0,
-    managerId: "",
-    status: "operational",
-    isActive: true,
-  });
+  const t = useT();
+  const f = useFormat();
+  const list = useLoad(() => aggApi.centers() as Promise<Centre[]>, []);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [type, setType] = useState("all");
+  const [editing, setEditing] = useState<Centre | "new" | null>(null);
+  const statusLabel = (s?: string | null) => t.dynamic(`ops.common.centreStatus.${String(s ?? "").toUpperCase()}`, undefined, t("ops.common.centreStatus.unknown"));
+  const typeLabel = (s?: string | null) => t.dynamic(`ops.common.centreType.${String(s ?? "").toUpperCase()}`, undefined, "");
+  const where = (c: Centre) => [c.ward, c.subCounty, c.county].filter(Boolean).join(", ");
 
-  const [counties, setCounties] = useState<County[]>([]);
-  const [subCounties, setSubCounties] = useState<SubCountyType[]>([]);
-  const [wards, setWards] = useState<WardType[]>([]);
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (list.data ?? []).filter(
+      (c) =>
+        (status === "all" || String(c.status).toUpperCase() === status) &&
+        (type === "all" || String(c.centerType ?? "").toUpperCase() === type) &&
+        (!q || [c.name, c.code, c.location, c.county, c.subCounty].some((v) => String(v ?? "").toLowerCase().includes(q))),
+    );
+  }, [list.data, search, status, type]);
 
-  // Get aggregation managers for dropdown (case-insensitive role check for API compatibility)
-  const aggregationManagers = profiles.filter(
-    (p) => String(p.role ?? "").toLowerCase() === "aggregation_manager"
+  const editButton = (c: Centre, className?: string) => (
+    <Button variant="outline" size="sm" className={className} onClick={() => setEditing(c)} aria-label={t("ops.staff.centres.editNamed", { name: c.name })}>
+      {t("ops.staff.centres.edit")}
+    </Button>
   );
 
-  // Get main centers for satellite center selection
-  const mainCenters = centers.filter(c => c.centerType === "main");
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t("ops.staff.centres.title")}
+        description={t("ops.staff.centres.description")}
+        actions={
+          <Button className="w-full md:w-auto" onClick={() => setEditing("new")}>
+            <IconPlus aria-hidden="true" />
+            {t("ops.staff.centres.add")}
+          </Button>
+        }
+      />
+      <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <Field>
+          <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>
+          <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.staff.centres.searchPlaceholder")} />
+        </Field>
+        <Field>
+          <FieldLabel>{t("ops.staff.centres.type")}</FieldLabel>
+          <OptionSelect
+            value={type}
+            onValueChange={setType}
+            options={[{ value: "all", label: t("ops.officer.centres.allTypes") }, ...TYPES.map((x) => ({ value: x, label: t(`ops.common.centreType.${x}`) }))]}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>{t("ops.common.status")}</FieldLabel>
+          <OptionSelect
+            value={status}
+            onValueChange={setStatus}
+            options={[{ value: "all", label: t("ops.staff.centres.allStatuses") }, ...STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))]}
+          />
+        </Field>
+      </div>
+      <DataList<Centre>
+        label={t("ops.staff.centres.title")}
+        items={shown}
+        getKey={(c) => c.id}
+        loading={list.loading}
+        error={list.error || undefined}
+        onRetry={list.reload}
+        empty={<EmptyState title={search || status !== "all" || type !== "all" ? t("common.states.noResults") : t("ops.staff.centres.empty")} offlineAware={false} />}
+        renderCard={(c) => (
+          <OpsCard as="article">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold">{c.name}</h3>
+                <p className="text-base text-muted-foreground">{[typeLabel(c.centerType), where(c)].filter(Boolean).join(" · ")}</p>
+              </div>
+              <StatusChip size="sm" tone={centreStatusTone(c.status)} label={statusLabel(c.status)} />
+            </div>
+            <Facts>
+              <Fact label={t("ops.staff.centres.stock")}>{f.kg(c.currentStock)}</Fact>
+              <Fact label={t("ops.staff.centres.capacity")}>{f.kg(c.totalCapacity)}</Fact>
+            </Facts>
+            <p className="text-base">{c.managerName ? t("ops.officer.centres.managerIs", { name: c.managerName }) : t("ops.officer.centres.noManager")}</p>
+            <TelLink phone={c.managerPhone} />
+            {editButton(c, "w-full")}
+          </OpsCard>
+        )}
+        columns={[
+          {
+            id: "name",
+            header: t("ops.common.name"),
+            className: "whitespace-normal",
+            cell: (c) => (
+              <span className="flex flex-col">
+                <span className="font-semibold">{c.name}</span>
+                <span className="text-sm text-muted-foreground">{[c.code, typeLabel(c.centerType)].filter(Boolean).join(" · ")}</span>
+              </span>
+            ),
+          },
+          { id: "where", header: t("ops.staff.centres.where"), className: "whitespace-normal", priority: 2, cell: where },
+          {
+            id: "stock",
+            header: t("ops.staff.centres.stockOfCapacity"),
+            align: "right",
+            cell: (c) => (
+              <span className="tabular-nums">
+                {f.kg(c.currentStock)} / {f.kg(c.totalCapacity)}
+              </span>
+            ),
+          },
+          { id: "manager", header: t("ops.officer.centres.manager"), priority: 3, className: "whitespace-normal", cell: (c) => c.managerName || t("ops.officer.centres.noManager") },
+          { id: "status", header: t("ops.common.status"), cell: (c) => <StatusChip size="sm" tone={centreStatusTone(c.status)} label={statusLabel(c.status)} /> },
+          { id: "act", header: <span className="sr-only">{t("ops.common.actions")}</span>, align: "right", cell: (c) => editButton(c) },
+        ]}
+      />
+      {editing && (
+        <CentreDialog
+          centre={editing === "new" ? null : editing}
+          centres={list.data ?? []}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            void list.reload();
+          }}
+        />
+      )}
+    </div>
+  );
+}
 
-  // Fetch centers, managers, and counties on mount
-  useEffect(() => {
-    fetchCenters();
-  }, [fetchCenters]);
+function CentreDialog({ centre, centres, onClose, onSaved }: { centre: Centre | null; centres: Centre[]; onClose: () => void; onSaved: () => void }) {
+  const t = useT();
+  const errorText = useErrorText();
+  const managers = useLoad(() => staffApi.users({ role: "AGGREGATION_MANAGER" }).catch(() => []), []);
+  const coords = parseCoordinates(centre?.coordinates);
+  const [name, setName] = useState(centre?.name ?? "");
+  const [place, setPlace] = useState(centre?.location ?? "");
+  const [loc, setLoc] = useState({ county: centre?.county ?? "", subCounty: centre?.subCounty ?? "", ward: centre?.ward ?? "" });
+  const [mapPoint, setMapPoint] = useState(coords ? `${coords[0]}, ${coords[1]}` : "");
+  const [type, setType] = useState<string>(String(centre?.centerType ?? "MAIN").toUpperCase());
+  const [mainId, setMainId] = useState(centre?.mainCenterId ?? "");
+  const [capacity, setCapacity] = useState(centre ? String(num(centre.totalCapacity)) : "");
+  const [managerId, setManagerId] = useState(centre?.managerId ?? "none");
+  const [status, setStatus] = useState(String(centre?.status ?? "OPERATIONAL").toUpperCase());
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const mains = centres.filter((c) => String(c.centerType).toUpperCase() === "MAIN" && c.id !== centre?.id);
 
-  useEffect(() => {
-    fetchProfiles({ role: "aggregation_manager" });
-  }, [fetchProfiles]);
-
-  useEffect(() => {
-    getCounties().then(setCounties).catch(() => setCounties([]));
-  }, []);
-
-  // Load subcounties when county changes
-  const selectedCounty = counties.find(c => c.name === formData.county);
-  useEffect(() => {
-    if (selectedCounty?.id) {
-      getSubCounties(selectedCounty.id).then(setSubCounties).catch(() => setSubCounties([]));
-      setWards([]);
-    } else {
-      setSubCounties([]);
-      setWards([]);
-    }
-  }, [selectedCounty?.id]);
-
-  // Load wards when subcounty changes
-  const selectedSubCounty = subCounties.find(sc => sc.name === formData.subCounty);
-  useEffect(() => {
-    if (selectedSubCounty?.id) {
-      getWards(selectedSubCounty.id).then(setWards).catch(() => setWards([]));
-    } else {
-      setWards([]);
-    }
-  }, [selectedSubCounty?.id]);
-
-  const handleCreateCenter = async () => {
+  const save = async () => {
+    const e: Record<string, string> = {};
+    if (!name.trim()) e.name = t("ops.staff.centres.errors.name");
+    if (!loc.county) e.county = t("ops.staff.centres.errors.county");
+    if (!place.trim()) e.place = t("ops.staff.centres.errors.place");
+    const cap = Number(capacity);
+    if (!Number.isFinite(cap) || cap <= 0) e.capacity = t("ops.staff.centres.errors.capacity");
+    if (mapPoint.trim() && !parseCoordinates(mapPoint)) e.mapPoint = t("ops.staff.centres.errors.mapPoint");
+    if (type === "SATELLITE" && !mainId) e.main = t("ops.staff.centres.errors.main");
+    setErrors(e);
+    if (Object.keys(e).length) return focusFirstInvalid();
+    const p = parseCoordinates(mapPoint);
+    const body: Record<string, unknown> = {
+      name: name.trim(),
+      location: place.trim(),
+      county: loc.county,
+      subCounty: loc.subCounty || undefined,
+      ward: loc.ward || undefined,
+      coordinates: p ? `${p[0]},${p[1]}` : "",
+      centerType: type,
+      mainCenterId: type === "SATELLITE" ? mainId : undefined,
+      totalCapacity: cap,
+      managerId: managerId === "none" ? "" : managerId,
+      status,
+    };
+    setBusy(true);
+    setError(null);
     try {
-      if (!formData.name || !formData.location || !formData.county || !formData.totalCapacity || !formData.managerId) {
-        showError("Please fill in all required fields");
-        return;
-      }
-
-      if (formData.centerType === "satellite" && !formData.mainCenterId) {
-        showError("Main center is required for satellite centers");
-        return;
-      }
-
-      const payload = parseCoordinates(formData.coordinates)
-        ? { ...formData, coordinates: parseCoordinates(formData.coordinates) }
-        : { ...formData, coordinates: undefined };
-      const result = await createAggregationCenter(payload as Partial<AggregationCenter>);
-      if (result.error) {
-        showError(result.error);
-        return;
-      }
-
-      showSuccess("Aggregation center created successfully");
-      setIsDialogOpen(false);
-      resetForm();
-      await fetchCenters();
-    } catch (error: any) {
-      showError(error.message || "Failed to create aggregation center");
+      if (centre) await aggApi.updateCenter(centre.id, body);
+      else await aggApi.createCenter(body);
+      showSuccess(t("ops.staff.centres.saved", { name: name.trim() }));
+      onSaved();
+    } catch (err) {
+      setError(errorText(err, "ops.staff.centres.saveFailed"));
+    } finally {
+      setBusy(false);
     }
   };
-
-  const handleUpdateCenter = async () => {
-    if (!selectedCenter) return;
-
-    try {
-      const payload = parseCoordinates(formData.coordinates)
-        ? { ...formData, coordinates: parseCoordinates(formData.coordinates) }
-        : { ...formData, coordinates: undefined };
-      const result = await updateAggregationCenter(selectedCenter.id, payload as Partial<AggregationCenter>);
-      if (result.error) {
-        showError(result.error);
-        return;
-      }
-
-      showSuccess("Aggregation center updated successfully");
-      setIsEditDialogOpen(false);
-      setSelectedCenter(null);
-      resetForm();
-      await fetchCenters();
-    } catch (error: any) {
-      showError(error.message || "Failed to update aggregation center");
-    }
-  };
-
-  const openEditDialog = (center: AggregationCenter) => {
-    setSelectedCenter(center);
-    const coords =
-      Array.isArray(center.coordinates) && center.coordinates.length === 2
-        ? `${center.coordinates[0]},${center.coordinates[1]}`
-        : "";
-    setFormData({
-      name: center.name,
-      location: center.location,
-      county: center.county,
-      subCounty: center.subCounty || "",
-      ward: center.ward || "",
-      coordinates: coords,
-      centerType: center.centerType,
-      mainCenterId: center.mainCenterId || "",
-      totalCapacity: center.totalCapacity ?? center.capacity ?? 0,
-      managerId: center.managerId || "",
-      status: center.status,
-      isActive: center.isActive,
-    });
-    setIsEditDialogOpen(true);
-  };
-
-  const resetForm = () => {
-    setFormData({
-      name: "",
-      location: "",
-      county: "",
-      subCounty: "",
-      ward: "",
-      coordinates: "",
-      centerType: "main",
-      mainCenterId: "",
-      totalCapacity: 0,
-      managerId: "",
-      status: "operational",
-      isActive: true,
-    });
-  };
-
-  const filteredCenters = centers.filter((center) => {
-    const matchesSearch =
-      center.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      center.code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      center.location.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesType = typeFilter === "all" || center.centerType === typeFilter;
-    const matchesStatus = statusFilter === "all" || center.status === statusFilter;
-    return matchesSearch && matchesType && matchesStatus;
-  });
-
-  const getStatusBadgeColor = (status: string) => {
-    switch (status) {
-      case "operational":
-        return "bg-green-100 text-green-800";
-      case "maintenance":
-        return "bg-yellow-100 text-yellow-800";
-      case "closed":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
+  const err = (k: string) => (errors[k] ? <FieldError>{errors[k]}</FieldError> : null);
+  const managerOptions = [
+    { value: "none", label: t("ops.staff.centres.noManagerYet") },
+    ...(managers.data ?? []).map((u) => ({ value: u.id, label: personName(u, u.phone) })),
+  ];
+  if (centre?.managerId && !managerOptions.some((o) => o.value === centre.managerId)) managerOptions.push({ value: centre.managerId, label: centre.managerName || t("ops.officer.centres.manager") });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Aggregation Centers</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Create and manage aggregation centers
-          </p>
-        </div>
-        <Button onClick={() => setIsDialogOpen(true)}>
-          <IconPlus className="mr-2 h-4 w-4" />
-          Create Center
-        </Button>
+    <OpsDialog
+      open
+      wide
+      onOpenChange={(o) => !o && onClose()}
+      title={centre ? t("ops.staff.centres.editTitle", { name: centre.name }) : t("ops.staff.centres.addTitle")}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
+          </Button>
+          <Button className="w-full sm:w-auto" disabled={busy} onClick={save}>
+            {busy ? t("common.states.saving") : centre ? t("common.actions.saveChanges") : t("ops.staff.centres.create")}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field className="sm:col-span-2">
+          <FieldLabel>{t("ops.common.name")}</FieldLabel>
+          <Input value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!errors.name} />
+          {err("name")}
+        </Field>
+        <LocationPickers value={loc} onChange={setLoc} errors={{ county: errors.county }} />
+        <Field>
+          <FieldLabel>{t("ops.staff.centres.place")}</FieldLabel>
+          <Input value={place} onChange={(e) => setPlace(e.target.value)} aria-invalid={!!errors.place} />
+          <FieldDescription>{t("ops.staff.centres.placeHelp")}</FieldDescription>
+          {err("place")}
+        </Field>
+        <Field className="sm:col-span-2">
+          <FieldLabel>
+            {t("ops.staff.centres.mapPoint")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+          </FieldLabel>
+          <Input value={mapPoint} onChange={(e) => setMapPoint(e.target.value)} inputMode="decimal" placeholder="-1.3000, 37.3500" aria-invalid={!!errors.mapPoint} />
+          <FieldDescription>{t("ops.staff.centres.mapPointHelp")}</FieldDescription>
+          {err("mapPoint")}
+        </Field>
+        <Field>
+          <FieldLabel>{t("ops.staff.centres.type")}</FieldLabel>
+          <OptionSelect value={type} onValueChange={setType} options={TYPES.map((x) => ({ value: x, label: t(`ops.common.centreType.${x}`) }))} />
+        </Field>
+        {type === "SATELLITE" ? (
+          <Field>
+            <FieldLabel>{t("ops.staff.centres.mainCentre")}</FieldLabel>
+            <OptionSelect
+              value={mainId || null}
+              placeholder={t("common.form.choose")}
+              onValueChange={setMainId}
+              options={mains.map((c) => ({ value: c.id, label: c.name }))}
+              aria-invalid={!!errors.main}
+            />
+            {err("main")}
+          </Field>
+        ) : (
+          <div className="hidden sm:block" />
+        )}
+        <Field>
+          <FieldLabel>{t("ops.staff.centres.capacityKg")}</FieldLabel>
+          <Input type="number" inputMode="numeric" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} aria-invalid={!!errors.capacity} />
+          {err("capacity")}
+        </Field>
+        <Field>
+          <FieldLabel>{t("ops.officer.centres.manager")}</FieldLabel>
+          <OptionSelect value={managerId} onValueChange={setManagerId} options={managerOptions} />
+          <FieldDescription>{t("ops.staff.centres.managerHelp")}</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel>{t("ops.common.status")}</FieldLabel>
+          <OptionSelect value={status} onValueChange={setStatus} options={STATUSES.map((s) => ({ value: s, label: t(`ops.common.centreStatus.${s}`) }))} />
+        </Field>
       </div>
-
-      {/* Search and Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-1">
-              <IconSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                aria-label="Search centres" placeholder="Search by name, code, or location..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger aria-label="Centre type" className="w-full sm:w-[200px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="main">Main</SelectItem>
-                <SelectItem value="satellite">Satellite</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger aria-label="Status" className="w-full sm:w-[200px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="operational">Operational</SelectItem>
-                <SelectItem value="maintenance">Maintenance</SelectItem>
-                <SelectItem value="closed">Closed</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Centers Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>All Aggregation Centers ({filteredCenters.length})</CardTitle>
-          <CardDescription>Manage aggregation centers and their configurations</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
-              ))}
-            </div>
-          ) : filteredCenters.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Capacity</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCenters.map((center) => (
-                  <TableRow key={center.id}>
-                    <TableCell className="font-medium">{center.name}</TableCell>
-                    <TableCell>
-                      <code className="text-sm bg-muted px-2 py-1 rounded">{center.code ?? center.id.slice(0, 8)}</code>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
-                        {center.centerType === "main" ? "Main" : "Satellite"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-sm">
-                        <IconMapPin className="h-3 w-3" />
-                        {center.county}
-                        {center.subCounty && `, ${center.subCounty}`}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-sm">
-                        <IconPackage className="h-3 w-3" />
-                        {(center.currentStock || 0).toLocaleString()} / {(center.capacity || 0).toLocaleString()} kg
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={getStatusBadgeColor(center.status || "operational")}>
-                        {center.status || "operational"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openEditDialog(center)}
-                        title="Edit Center"
-                      >
-                        <IconEdit className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="text-center py-8">
-              <IconBuilding className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">No aggregation centers found</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Create Center Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Create New Aggregation Center</DialogTitle>
-            <DialogDescription>Create a new aggregation center with location and capacity details</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Center Name *</label>
-              <Input aria-label="Center Name"
-                placeholder="e.g., Kangundo Main Aggregation Center"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Location *</label>
-              <Input aria-label="Location"
-                placeholder="e.g., Kangundo Market"
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">County *</label>
-                <Select
-                  value={formData.county || ""}
-                  onValueChange={(value) => setFormData({ ...formData, county: value, subCounty: undefined, ward: undefined })}
-                >
-                  <SelectTrigger aria-label="County">
-                    <SelectValue>{formData.county || "Select county"}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {counties.map((c) => (
-                      <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Subcounty</label>
-                <Select
-                  value={formData.subCounty || ""}
-                  onValueChange={(value) => setFormData({ ...formData, subCounty: value || undefined, ward: undefined })}
-                  disabled={subCounties.length === 0}
-                >
-                  <SelectTrigger aria-label="Subcounty">
-                    <SelectValue>{formData.subCounty || "Select subcounty"}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">None</SelectItem>
-                    {subCounties.map((sc) => (
-                      <SelectItem key={sc.id} value={sc.name}>{sc.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Ward (Optional)</label>
-              <Select
-                value={formData.ward || ""}
-                onValueChange={(value) => setFormData({ ...formData, ward: value || undefined })}
-                disabled={wards.length === 0}
-              >
-                <SelectTrigger aria-label="Ward">
-                  <SelectValue>{formData.ward || "Select ward"}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">None</SelectItem>
-                  {wards.map((w) => (
-                    <SelectItem key={w.id} value={w.name}>{w.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Coordinates (lat,lng)</label>
-              <Input aria-label="Coordinates (lat,lng)"
-                placeholder="e.g., -1.2921,36.8219"
-                value={formData.coordinates ?? ""}
-                onChange={(e) => setFormData({ ...formData, coordinates: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Center Type *</label>
-              <Select
-                value={formData.centerType}
-                onValueChange={(value) => setFormData({ 
-                  ...formData, 
-                  centerType: value as "main" | "satellite",
-                  mainCenterId: value === "main" ? "" : formData.mainCenterId,
-                })}
-              >
-                <SelectTrigger aria-label="Center Type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="main">Main Center</SelectItem>
-                  <SelectItem value="satellite">Satellite Center</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {formData.centerType === "satellite" && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Main Center *</label>
-                <Select
-                  value={formData.mainCenterId}
-                  onValueChange={(value) => setFormData({ ...formData, mainCenterId: value })}
-                >
-                  <SelectTrigger aria-label="Main Center">
-                    <SelectValue>{formData.mainCenterId ? (mainCenters.find((c) => c.id === formData.mainCenterId)?.name ?? formData.mainCenterId) : "Select main center"}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {mainCenters.map((center) => (
-                      <SelectItem key={center.id} value={center.id}>
-                        {center.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Total Capacity (kg) *</label>
-              <Input aria-label="Total Capacity (kg)"
-                type="number"
-                placeholder="e.g., 10000"
-                value={formData.totalCapacity || ""}
-                onChange={(e) => setFormData({ ...formData, totalCapacity: parseFloat(e.target.value) || 0 })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Manager *</label>
-              <Select
-                value={formData.managerId}
-                onValueChange={(value) => setFormData({ ...formData, managerId: value })}
-              >
-                <SelectTrigger aria-label="Manager">
-                  <SelectValue>{formData.managerId ? (aggregationManagers.find((m) => m.id === formData.managerId)?.name ?? formData.managerId) : "Select aggregation manager"}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {aggregationManagers.map((manager) => (
-                    <SelectItem key={manager.id} value={manager.id}>
-                      {manager.name} ({manager.email})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Status</label>
-              <Select
-                value={formData.status}
-                onValueChange={(value) => setFormData({ ...formData, status: value as any })}
-              >
-                <SelectTrigger aria-label="Status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="operational">Operational</SelectItem>
-                  <SelectItem value="maintenance">Maintenance</SelectItem>
-                  <SelectItem value="closed">Closed</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleCreateCenter} 
-              disabled={
-                !formData.name || 
-                !formData.location || 
-                !formData.county || 
-                !formData.totalCapacity || 
-                !formData.managerId ||
-                (formData.centerType === "satellite" && !formData.mainCenterId)
-              }
-            >
-              Create Center
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Center Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Aggregation Center</DialogTitle>
-            <DialogDescription>Update aggregation center information</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Center Name *</label>
-              <Input aria-label="Center Name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Location *</label>
-              <Input aria-label="Location"
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">County *</label>
-                <Select
-                  value={formData.county || ""}
-                  onValueChange={(value) => setFormData({ ...formData, county: value, subCounty: undefined, ward: undefined })}
-                >
-                  <SelectTrigger aria-label="County">
-                    <SelectValue>{formData.county || "Select county"}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {counties.map((c) => (
-                      <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Subcounty</label>
-                <Select
-                  value={formData.subCounty || ""}
-                  onValueChange={(value) => setFormData({ ...formData, subCounty: value || undefined, ward: undefined })}
-                  disabled={subCounties.length === 0}
-                >
-                  <SelectTrigger aria-label="Subcounty">
-                    <SelectValue>{formData.subCounty || "Select subcounty"}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">None</SelectItem>
-                    {subCounties.map((sc) => (
-                      <SelectItem key={sc.id} value={sc.name}>{sc.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Ward (Optional)</label>
-              <Select
-                value={formData.ward || ""}
-                onValueChange={(value) => setFormData({ ...formData, ward: value || undefined })}
-                disabled={wards.length === 0}
-              >
-                <SelectTrigger aria-label="Ward">
-                  <SelectValue>{formData.ward || "Select ward"}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">None</SelectItem>
-                  {wards.map((w) => (
-                    <SelectItem key={w.id} value={w.name}>{w.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Coordinates</label>
-              <Input aria-label="Coordinates"
-                value={formData.coordinates ?? ""}
-                onChange={(e) => setFormData({ ...formData, coordinates: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Center Type</label>
-              <Select
-                value={formData.centerType}
-                onValueChange={(value) => setFormData({ 
-                  ...formData, 
-                  centerType: value as "main" | "satellite",
-                })}
-              >
-                <SelectTrigger aria-label="Center Type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="main">Main Center</SelectItem>
-                  <SelectItem value="satellite">Satellite Center</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {formData.centerType === "satellite" && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Main Center</label>
-                <Select
-                  value={formData.mainCenterId}
-                  onValueChange={(value) => setFormData({ ...formData, mainCenterId: value })}
-                >
-                  <SelectTrigger aria-label="Main Center">
-                    <SelectValue>{formData.mainCenterId ? (mainCenters.find((c) => c.id === formData.mainCenterId)?.name ?? formData.mainCenterId) : "Select main center"}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {mainCenters.map((center) => (
-                      <SelectItem key={center.id} value={center.id}>
-                        {center.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Total Capacity (kg) *</label>
-              <Input aria-label="Total Capacity (kg)"
-                type="number"
-                value={formData.totalCapacity || ""}
-                onChange={(e) => setFormData({ ...formData, totalCapacity: parseFloat(e.target.value) || 0 })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Manager</label>
-              <Select
-                value={formData.managerId}
-                onValueChange={(value) => setFormData({ ...formData, managerId: value })}
-              >
-                <SelectTrigger aria-label="Manager">
-                  <SelectValue>{formData.managerId ? (aggregationManagers.find((m) => m.id === formData.managerId)?.name ?? formData.managerId) : "Select aggregation manager"}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {aggregationManagers.map((manager) => (
-                    <SelectItem key={manager.id} value={manager.id}>
-                      {manager.name} ({manager.email})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Status</label>
-              <Select
-                value={formData.status}
-                onValueChange={(value) => setFormData({ ...formData, status: value as any })}
-              >
-                <SelectTrigger aria-label="Status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="operational">Operational</SelectItem>
-                  <SelectItem value="maintenance">Maintenance</SelectItem>
-                  <SelectItem value="closed">Closed</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleUpdateCenter} 
-              disabled={
-                !formData.name || 
-                !formData.location || 
-                !formData.county || 
-                !formData.totalCapacity
-              }
-            >
-              Update Center
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
   );
 }

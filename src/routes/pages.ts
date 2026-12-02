@@ -42,6 +42,7 @@ export const Users = lazyNamed(loaders.Users, "Users");
 export const Analytics = lazyNamed(loaders.Analytics, "Analytics");
 export const ActivityLogs = lazyNamed(loaders.ActivityLogs, "ActivityLogs");
 export const StaffReports = lazyNamed(loaders.StaffReports, "StaffReports");
+export const Messages = lazyNamed(loaders.Messages, "Messages");
 export const FarmerGroups = lazyNamed(loaders.FarmerGroups, "FarmerGroups");
 export const AggregationCenters = lazyNamed(loaders.AggregationCenters, "AggregationCenters");
 export const Locations = lazyNamed(loaders.Locations, "Locations");

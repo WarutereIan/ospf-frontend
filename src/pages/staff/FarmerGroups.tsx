@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { IconPlus } from "@tabler/icons-react";
+import { IconPlus, IconStar } from "@tabler/icons-react";
 import { useT } from "@/i18n";
 import { showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
@@ -303,7 +303,7 @@ function GroupPage({ id }: { id: string }) {
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-2 text-base font-semibold">
                       {memberName(m, t("ops.common.unknownFarmer"))}
-                      {isLead && <StatusChip tone="info" size="sm" label={t("ops.staff.groups.leadBadge")} />}
+                      {isLead && <StatusChip tone="info" size="sm" icon={IconStar} label={t("ops.staff.groups.leadBadge")} />}
                     </span>
                     <span className="text-sm text-muted-foreground">{[memberPhone(m) && displayPhone(memberPhone(m)!), m.ward ?? m.profile?.ward].filter(Boolean).join(" · ")}</span>
                   </span>

@@ -1,852 +1,358 @@
-import { useState, useEffect, useMemo } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+/**
+ * Staff / admin — the list of places (county → sub-county → ward → village)
+ * used by every location picker. One tab per level; add several names at once
+ * (comma separated); edit and delete with named buttons and a confirmation
+ * dialog (no browser pop-ups).
+ */
+import { useMemo, useState } from "react";
+import { IconArrowDown, IconArrowUp, IconPlus } from "@tabler/icons-react";
+import { useT } from "@/i18n";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api-client";
+import { showSuccess } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { SearchableSelect } from "@/components/ui/searchable-select";
-import { IconMapPin, IconPlus, IconTrash, IconEdit, IconArrowUp, IconArrowDown, IconSelector, IconSearch } from "@tabler/icons-react";
-import {
-  getCounties,
-  getSubCounties,
-  getWards,
-  getVillages,
-  createCounty,
-  createSubCounty,
-  createWard,
-  createVillage,
-  updateCounty,
-  updateSubCounty,
-  updateWard,
-  updateVillage,
-  deleteCounty,
-  deleteSubCounty,
-  deleteWard,
-  deleteVillage,
-} from "@/services/locationsService";
-import type { County, SubCounty, Ward, Village } from "@/types/locations";
-import { showSuccess, showError } from "@/lib/toast";
+import { DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { SkeletonList } from "@/components/ui/skeleton";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { InlineError, OpsCard, OpsDialog, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
+import type { County, SubCounty, Village, Ward } from "@/types/locations";
+import "@/i18n/ns/ops";
 
+const quiet = { showErrorToast: false } as const;
+const P = "/locations";
 type Level = "county" | "subcounty" | "ward" | "village";
+const LEVELS: Level[] = ["county", "subcounty", "ward", "village"];
+const PATH: Record<Level, string> = { county: "counties", subcounty: "subcounties", ward: "wards", village: "villages" };
+const PARENT_KEY: Record<Level, string | null> = { county: null, subcounty: "countyId", ward: "subCountyId", village: "wardId" };
+const PARENT_LEVEL: Record<Level, Level | null> = { county: null, subcounty: "county", ward: "subcounty", village: "ward" };
 
-/** Parse comma-separated names: trim, capitalize first letter of each word (spaces preserved). */
-function parseCommaSeparatedNames(input: string): string[] {
+type Place = { id: string; name: string; code?: string | null; parentId?: string };
+
+/** "kangundo north, kangundo west" → ["Kangundo North", "Kangundo West"]. */
+function splitNames(input: string): string[] {
   return input
     .split(",")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
-    .map((s) => s.replace(/(\S)(\S*)/g, (_, first, rest) => first.toUpperCase() + rest.toLowerCase()));
+    .map((s) => s.trim().replace(/\s+/g, " "))
+    .filter(Boolean)
+    .map((s) => s.replace(/(\S)(\S*)/g, (_, a: string, b: string) => a.toUpperCase() + b.toLowerCase()));
 }
 
+const asArray = <T,>(r: unknown): T[] => (Array.isArray(r) ? (r as T[]) : Array.isArray((r as { data?: unknown })?.data) ? (r as { data: T[] }).data : []);
+
 export function Locations() {
-  const [counties, setCounties] = useState<County[]>([]);
-  const [subCounties, setSubCounties] = useState<SubCounty[]>([]);
-  const [wards, setWards] = useState<Ward[]>([]);
-  const [villages, setVillages] = useState<Village[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [createOpen, setCreateOpen] = useState<Level | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null); // when set, dialog is in edit mode
-
-  const [activeTab, setActiveTab] = useState<Level>("county");
-  const [countySearch, setCountySearch] = useState("");
-  const [subCountySearch, setSubCountySearch] = useState("");
-  const [wardSearch, setWardSearch] = useState("");
-  const [villageSearch, setVillageSearch] = useState("");
-  const [countyForm, setCountyForm] = useState({ name: "", code: "" });
-  const [subCountyForm, setSubCountyForm] = useState({ name: "", countyId: "" });
-  const [wardForm, setWardForm] = useState({ name: "", subCountyId: "" });
-  const [villageForm, setVillageForm] = useState({ name: "", wardId: "" });
-
-  type SortDir = "asc" | "desc";
-  const [countySort, setCountySort] = useState<{ column: "name" | "code"; dir: SortDir }>({ column: "name", dir: "asc" });
-  const [subCountySort, setSubCountySort] = useState<{ column: "name" | "county"; dir: SortDir }>({ column: "county", dir: "asc" });
-  const [wardSort, setWardSort] = useState<{ column: "name" | "subCounty"; dir: SortDir }>({ column: "subCounty", dir: "asc" });
-  const [villageSort, setVillageSort] = useState<{ column: "name" | "ward"; dir: SortDir }>({ column: "ward", dir: "asc" });
-
-  const loadAll = async () => {
-    setLoading(true);
-    try {
-      const [c, s, w, v] = await Promise.all([
-        getCounties(),
-        getSubCounties(),
-        getWards(),
-        getVillages(),
-      ]);
-      setCounties(c);
-      setSubCounties(s);
-      setWards(w);
-      setVillages(v);
-    } catch (e) {
-      showError("Failed to load locations");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadAll();
+  const t = useT();
+  const [tab, setTab] = useState<Level>("county");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<{ col: "name" | "other"; dir: 1 | -1 }>({ col: "name", dir: 1 });
+  const data = useLoad(async () => {
+    const [c, s, w, v] = await Promise.all([
+      apiGet<unknown>(`${P}/counties`, undefined, quiet).then(asArray<County>),
+      apiGet<unknown>(`${P}/subcounties`, undefined, quiet).then(asArray<SubCounty>),
+      apiGet<unknown>(`${P}/wards`, undefined, quiet).then(asArray<Ward>),
+      apiGet<unknown>(`${P}/villages`, undefined, quiet).then(asArray<Village>),
+    ]);
+    const byLevel: Record<Level, Place[]> = {
+      county: c.map((x) => ({ id: x.id, name: x.name, code: x.code })),
+      subcounty: s.map((x) => ({ id: x.id, name: x.name, parentId: x.countyId })),
+      ward: w.map((x) => ({ id: x.id, name: x.name, parentId: x.subCountyId })),
+      village: v.map((x) => ({ id: x.id, name: x.name, parentId: x.wardId })),
+    };
+    return byLevel;
   }, []);
+  const [editing, setEditing] = useState<{ level: Level; place: Place | null } | null>(null);
+  const [deleting, setDeleting] = useState<{ level: Level; place: Place } | null>(null);
 
-  const handleSaveCounty = async () => {
-    if (selectedId) {
-      try {
-        await updateCounty(selectedId, { name: countyForm.name.trim(), code: countyForm.code.trim() || undefined });
-        showSuccess("County updated");
-        setCreateOpen(null);
-        setSelectedId(null);
-        setCountyForm({ name: "", code: "" });
-        loadAll();
-      } catch (e: any) {
-        showError(e?.message || "Failed to update county");
-      }
-      return;
-    }
-    const names = parseCommaSeparatedNames(countyForm.name);
-    if (names.length === 0) return;
-    const code = countyForm.code.trim() || undefined;
-    try {
-      let created = 0;
-      for (let i = 0; i < names.length; i++) {
-        await createCounty({ name: names[i], code: i === 0 ? code : undefined });
-        created += 1;
-      }
-      showSuccess(created === 1 ? "County created" : `${created} counties created`);
-      setCreateOpen(null);
-      setSelectedId(null);
-      setCountyForm({ name: "", code: "" });
-      loadAll();
-    } catch (e: any) {
-      showError(e?.message || "Failed to create county");
-    }
-  };
-
-  const handleSaveSubCounty = async () => {
-    if (selectedId) {
-      try {
-        await updateSubCounty(selectedId, { name: subCountyForm.name.trim(), countyId: subCountyForm.countyId });
-        showSuccess("Sub-county updated");
-        setCreateOpen(null);
-        setSelectedId(null);
-        setSubCountyForm({ name: "", countyId: "" });
-        loadAll();
-      } catch (e: any) {
-        showError(e?.message || "Failed to update sub-county");
-      }
-      return;
-    }
-    const names = parseCommaSeparatedNames(subCountyForm.name);
-    if (names.length === 0 || !subCountyForm.countyId) return;
-    try {
-      let created = 0;
-      for (const name of names) {
-        await createSubCounty({ name, countyId: subCountyForm.countyId });
-        created += 1;
-      }
-      showSuccess(created === 1 ? "Sub-county created" : `${created} sub-counties created`);
-      setCreateOpen(null);
-      setSelectedId(null);
-      setSubCountyForm({ name: "", countyId: "" });
-      loadAll();
-    } catch (e: any) {
-      showError(e?.message || "Failed to create sub-county");
-    }
-  };
-
-  const handleSaveWard = async () => {
-    if (selectedId) {
-      try {
-        await updateWard(selectedId, { name: wardForm.name.trim(), subCountyId: wardForm.subCountyId });
-        showSuccess("Ward updated");
-        setCreateOpen(null);
-        setSelectedId(null);
-        setWardForm({ name: "", subCountyId: "" });
-        loadAll();
-      } catch (e: any) {
-        showError(e?.message || "Failed to update ward");
-      }
-      return;
-    }
-    const names = parseCommaSeparatedNames(wardForm.name);
-    if (names.length === 0 || !wardForm.subCountyId) return;
-    try {
-      let created = 0;
-      for (const name of names) {
-        await createWard({ name, subCountyId: wardForm.subCountyId });
-        created += 1;
-      }
-      showSuccess(created === 1 ? "Ward created" : `${created} wards created`);
-      setCreateOpen(null);
-      setSelectedId(null);
-      setWardForm({ name: "", subCountyId: "" });
-      loadAll();
-    } catch (e: any) {
-      showError(e?.message || "Failed to create ward");
-    }
-  };
-
-  const handleSaveVillage = async () => {
-    if (selectedId) {
-      try {
-        await updateVillage(selectedId, { name: villageForm.name.trim(), wardId: villageForm.wardId });
-        showSuccess("Village updated");
-        setCreateOpen(null);
-        setSelectedId(null);
-        setVillageForm({ name: "", wardId: "" });
-        loadAll();
-      } catch (e: any) {
-        showError(e?.message || "Failed to update village");
-      }
-      return;
-    }
-    const names = parseCommaSeparatedNames(villageForm.name);
-    if (names.length === 0 || !villageForm.wardId) return;
-    try {
-      let created = 0;
-      for (const name of names) {
-        await createVillage({ name, wardId: villageForm.wardId });
-        created += 1;
-      }
-      showSuccess(created === 1 ? "Village created" : `${created} villages created`);
-      setCreateOpen(null);
-      setSelectedId(null);
-      setVillageForm({ name: "", wardId: "" });
-      loadAll();
-    } catch (e: any) {
-      showError(e?.message || "Failed to create village");
-    }
-  };
-
-  const handleDelete = async (level: Level, id: string) => {
-    if (!confirm("Delete this item? Child locations may also be removed.")) return;
-    try {
-      if (level === "county") await deleteCounty(id);
-      else if (level === "subcounty") await deleteSubCounty(id);
-      else if (level === "ward") await deleteWard(id);
-      else await deleteVillage(id);
-      showSuccess("Deleted");
-      setCreateOpen(null);
-      setSelectedId(null);
-      loadAll();
-    } catch (e: any) {
-      showError(e?.message || "Failed to delete");
-    }
-  };
-
-  const getSubCountyName = (id: string) => subCounties.find((s) => s.id === id)?.name ?? id;
-  const getWardName = (id: string) => wards.find((w) => w.id === id)?.name ?? id;
-  const getCountyName = (id: string) => counties.find((c) => c.id === id)?.name ?? id;
-
-  const sortedCounties = useMemo(() => {
-    const list = [...counties];
-    const { column, dir } = countySort;
-    list.sort((a, b) => {
-      const aVal = column === "name" ? a.name : (a.code ?? "");
-      const bVal = column === "name" ? b.name : (b.code ?? "");
-      const cmp = aVal.localeCompare(bVal, undefined, { sensitivity: "base" });
-      return dir === "asc" ? cmp : -cmp;
-    });
-    return list;
-  }, [counties, countySort]);
-
-  const sortedSubCounties = useMemo(() => {
-    const list = [...subCounties];
-    const { column, dir } = subCountySort;
-    const getCounty = (id: string) => counties.find((c) => c.id === id)?.name ?? id;
-    list.sort((a, b) => {
-      const aVal = column === "name" ? a.name : (a.county?.name ?? getCounty(a.countyId));
-      const bVal = column === "name" ? b.name : (b.county?.name ?? getCounty(b.countyId));
-      const cmp = aVal.localeCompare(bVal, undefined, { sensitivity: "base" });
-      return dir === "asc" ? cmp : -cmp;
-    });
-    return list;
-  }, [subCounties, subCountySort, counties]);
-
-  const sortedWards = useMemo(() => {
-    const list = [...wards];
-    const { column, dir } = wardSort;
-    const getSub = (id: string) => subCounties.find((s) => s.id === id)?.name ?? id;
-    list.sort((a, b) => {
-      const aVal = column === "name" ? a.name : (a.subCounty?.name ?? getSub(a.subCountyId));
-      const bVal = column === "name" ? b.name : (b.subCounty?.name ?? getSub(b.subCountyId));
-      const cmp = aVal.localeCompare(bVal, undefined, { sensitivity: "base" });
-      return dir === "asc" ? cmp : -cmp;
-    });
-    return list;
-  }, [wards, wardSort, subCounties]);
-
-  const sortedVillages = useMemo(() => {
-    const list = [...villages];
-    const { column, dir } = villageSort;
-    const getWard = (id: string) => wards.find((w) => w.id === id)?.name ?? id;
-    list.sort((a, b) => {
-      const aVal = column === "name" ? a.name : (a.ward?.name ?? getWard(a.wardId));
-      const bVal = column === "name" ? b.name : (b.ward?.name ?? getWard(b.wardId));
-      const cmp = aVal.localeCompare(bVal, undefined, { sensitivity: "base" });
-      return dir === "asc" ? cmp : -cmp;
-    });
-    return list;
-  }, [villages, villageSort, wards]);
-
-  const q = (s: string) => s.trim().toLowerCase();
-  const filteredCounties = useMemo(() => {
-    if (!countySearch.trim()) return sortedCounties;
-    const k = q(countySearch);
-    return sortedCounties.filter((c) => q(c.name).includes(k) || q(c.code ?? "").includes(k));
-  }, [sortedCounties, countySearch]);
-
-  const filteredSubCounties = useMemo(() => {
-    if (!subCountySearch.trim()) return sortedSubCounties;
-    const k = q(subCountySearch);
-    return sortedSubCounties.filter(
-      (s) => q(s.name).includes(k) || q(s.county?.name ?? getCountyName(s.countyId)).includes(k)
+  const nameOf = (level: Level | null, id?: string) => (level && id ? data.data?.[level].find((p) => p.id === id)?.name ?? "" : "");
+  const parentLevel = PARENT_LEVEL[tab];
+  const rows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const other = (p: Place) => (PARENT_LEVEL[tab] ? nameOf(PARENT_LEVEL[tab], p.parentId) : p.code ?? "");
+    const list = [...(data.data?.[tab] ?? [])].sort(
+      (a, b) => sort.dir * (sort.col === "name" ? a.name.localeCompare(b.name) : other(a).localeCompare(other(b)) || a.name.localeCompare(b.name)),
     );
-  }, [sortedSubCounties, subCountySearch, counties]);
-
-  const filteredWards = useMemo(() => {
-    if (!wardSearch.trim()) return sortedWards;
-    const k = q(wardSearch);
-    return sortedWards.filter(
-      (w) => q(w.name).includes(k) || q(w.subCounty?.name ?? getSubCountyName(w.subCountyId)).includes(k)
-    );
-  }, [sortedWards, wardSearch, subCounties]);
-
-  const filteredVillages = useMemo(() => {
-    if (!villageSearch.trim()) return sortedVillages;
-    const k = q(villageSearch);
-    return sortedVillages.filter(
-      (v) => q(v.name).includes(k) || q(v.ward?.name ?? getWardName(v.wardId)).includes(k)
-    );
-  }, [sortedVillages, villageSearch, wards]);
-
-  const SortableTh = ({
-    label,
-    column,
-    current,
-    dir,
-    onClick,
-  }: {
-    label: string;
-    column: string;
-    current: string;
-    dir: SortDir;
-    onClick: () => void;
-  }) => (
-    <TableHead>
+    if (!q) return list;
+    return list.filter((p) => [p.name, p.code, nameOf(PARENT_LEVEL[tab], p.parentId)].some((v) => String(v ?? "").toLowerCase().includes(q)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.data, tab, search, sort]);
+  const levelName = (l: Level) => t(`ops.staff.locations.levels.${l}.many`);
+  /** Column heading that sorts the list (click again to reverse). */
+  const sortHeader = (col: "name" | "other", label: string) => {
+    const active = sort.col === col;
+    const Icon = active && sort.dir === -1 ? IconArrowUp : IconArrowDown;
+    return (
       <button
         type="button"
-        onClick={onClick}
-        className="flex items-center gap-1 font-medium hover:text-foreground"
+        className="-mx-2 inline-flex min-h-10 items-center gap-1 rounded-md px-2 font-semibold hover:bg-muted"
+        onClick={() => setSort((s) => ({ col, dir: s.col === col ? ((s.dir * -1) as 1 | -1) : 1 }))}
+        aria-label={t("ops.staff.locations.sortBy", { column: label })}
+        aria-pressed={active}
       >
         {label}
-        {current === column ? dir === "asc" ? <IconArrowUp className="h-4 w-4" /> : <IconArrowDown className="h-4 w-4" /> : <IconSelector className="h-4 w-4 text-muted-foreground" />}
+        <Icon aria-hidden="true" className={cn("size-4", !active && "opacity-40")} />
       </button>
-    </TableHead>
+    );
+  };
+
+  const actions = (p: Place, full = false) => (
+    <div className={cn("flex gap-2", full ? "flex-col sm:flex-row" : "justify-end")}>
+      <Button variant="outline" size="sm" className={full ? "w-full sm:w-auto" : undefined} onClick={() => setEditing({ level: tab, place: p })} aria-label={t("ops.staff.locations.editNamed", { name: p.name })}>
+        {t("ops.staff.locations.edit")}
+      </Button>
+      <Button variant="destructive-outline" size="sm" className={full ? "w-full sm:w-auto" : undefined} onClick={() => setDeleting({ level: tab, place: p })} aria-label={t("ops.staff.locations.deleteNamed", { name: p.name })}>
+        {t("ops.staff.locations.delete")}
+      </Button>
+    </div>
   );
 
-  if (loading) {
-    return (
-      <div className="p-6">
-        <p className="text-muted-foreground">Loading locations...</p>
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t("ops.staff.locations.title")}
+        description={t("ops.staff.locations.description")}
+        actions={
+          <Button className="w-full md:w-auto" disabled={!data.data} onClick={() => setEditing({ level: tab, place: null })}>
+            <IconPlus aria-hidden="true" />
+            {t(`ops.staff.locations.levels.${tab}.add`)}
+          </Button>
+        }
+      />
+      <div role="tablist" aria-label={t("ops.staff.locations.title")} className="flex flex-wrap gap-2 border-b border-border">
+        {LEVELS.map((l) => (
+          <button
+            key={l}
+            role="tab"
+            type="button"
+            aria-selected={tab === l}
+            onClick={() => {
+              setTab(l);
+              setSearch("");
+            }}
+            className={cn(
+              "-mb-px min-h-12 border-b-2 px-4 text-base font-semibold",
+              tab === l ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {levelName(l)}
+            {data.data && <span className="ml-1.5 tabular-nums">({data.data[l].length})</span>}
+          </button>
+        ))}
       </div>
-    );
-  }
+      <div role="tabpanel" aria-label={levelName(tab)} className="flex flex-col gap-4">
+        <Field className="md:max-w-md">
+          <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>
+          <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t(`ops.staff.locations.levels.${tab}.search`)} />
+        </Field>
+        {data.error ? (
+          <ErrorState error={data.error} onRetry={data.reload} />
+        ) : !data.data ? (
+          <SkeletonList count={3} />
+        ) : (
+          <DataList<Place>
+            label={levelName(tab)}
+            items={rows}
+            getKey={(p) => p.id}
+            empty={<EmptyState title={search ? t("common.states.noResults") : t(`ops.staff.locations.levels.${tab}.empty`)} offlineAware={false} />}
+            renderCard={(p) => (
+              <OpsCard as="article">
+                <h3 className="text-lg font-bold">{p.name}</h3>
+                {parentLevel && <p className="text-base text-muted-foreground">{t("ops.staff.locations.inParent", { parent: nameOf(parentLevel, p.parentId) || t("ops.staff.users.notSet") })}</p>}
+                {tab === "county" && p.code && <p className="text-base text-muted-foreground">{t("ops.staff.locations.codeIs", { code: p.code })}</p>}
+                {actions(p, true)}
+              </OpsCard>
+            )}
+            columns={[
+              { id: "name", header: sortHeader("name", t("ops.common.name")), className: "font-semibold whitespace-normal", cell: (p) => p.name },
+              parentLevel
+                ? {
+                    id: "parent",
+                    header: sortHeader("other", t(`ops.staff.locations.levels.${parentLevel}.one`)),
+                    className: "whitespace-normal",
+                    cell: (p) => nameOf(parentLevel, p.parentId) || t("ops.staff.users.notSet"),
+                  }
+                : { id: "code", header: sortHeader("other", t("ops.staff.locations.code")), cell: (p) => p.code || t("ops.staff.users.notSet") },
+              { id: "act", header: <span className="sr-only">{t("ops.common.actions")}</span>, align: "right", cell: (p) => actions(p) },
+            ]}
+          />
+        )}
+      </div>
+      {editing && data.data && (
+        <PlaceDialog
+          level={editing.level}
+          place={editing.place}
+          parents={PARENT_LEVEL[editing.level] ? data.data[PARENT_LEVEL[editing.level] as Level] : []}
+          parentName={(id) => {
+            const pl = PARENT_LEVEL[editing.level];
+            const gp = pl ? PARENT_LEVEL[pl] : null;
+            const parent = pl ? data.data?.[pl].find((x) => x.id === id) : undefined;
+            return parent ? [parent.name, nameOf(gp, parent.parentId)].filter(Boolean).join(", ") : "";
+          }}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            void data.reload();
+          }}
+        />
+      )}
+      {deleting && (
+        <DeleteDialog
+          level={deleting.level}
+          place={deleting.place}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            void data.reload();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function PlaceDialog({
+  level,
+  place,
+  parents,
+  parentName,
+  onClose,
+  onSaved,
+}: {
+  level: Level;
+  place: Place | null;
+  parents: Place[];
+  parentName: (id: string) => string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const t = useT();
+  const errorText = useErrorText();
+  const parentLevel = PARENT_LEVEL[level];
+  const [names, setNames] = useState(place?.name ?? "");
+  const [code, setCode] = useState(place?.code ?? "");
+  const [parentId, setParentId] = useState(place?.parentId ?? "");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const list = place ? [names.trim()].filter(Boolean) : splitNames(names);
+    const e: Record<string, string> = {};
+    if (list.length === 0) e.names = t("ops.staff.locations.errors.name");
+    if (parentLevel && !parentId) e.parent = t(`ops.staff.locations.levels.${parentLevel}.choose`);
+    setErrors(e);
+    if (Object.keys(e).length) return focusFirstInvalid();
+    const key = PARENT_KEY[level];
+    setBusy(true);
+    setError(null);
+    let done = 0;
+    try {
+      if (place) {
+        await apiPut(`${P}/${PATH[level]}/${place.id}`, { name: list[0], ...(key ? { [key]: parentId } : { code: code.trim() || undefined }) }, quiet);
+        showSuccess(t("ops.staff.locations.saved", { name: list[0] }));
+      } else {
+        for (const [i, name] of list.entries()) {
+          await apiPost(`${P}/${PATH[level]}`, { name, ...(key ? { [key]: parentId } : i === 0 && code.trim() ? { code: code.trim() } : {}) }, quiet);
+          done += 1;
+        }
+        showSuccess(t("ops.staff.locations.added", { count: done }));
+      }
+      onSaved();
+    } catch (err) {
+      const msg = errorText(err, "ops.staff.locations.saveFailed");
+      setError(done > 0 ? `${t("ops.staff.locations.addedSome", { count: done })} ${msg}` : msg);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="p-6 space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <IconMapPin className="h-7 w-7" />
-          Location hierarchy
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Manage counties, sub-counties, wards and villages. Use these in user assignment and produce posting dropdowns.
-        </p>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-stone-200">
-        <div className="flex gap-2">
-          {(["county", "subcounty", "ward", "village"] as const).map((tab) => (
-            <Button
-              key={tab}
-              variant="ghost"
-              onClick={() => setActiveTab(tab)}
-              className={cn(
-                "rounded-none border-b-2 border-transparent -mb-px capitalize",
-                activeTab === tab
-                  ? "border-primary text-primary font-semibold"
-                  : "text-stone-600 hover:text-stone-900"
-              )}
-            >
-              {tab === "county" && "Counties"}
-              {tab === "subcounty" && "Sub-counties"}
-              {tab === "ward" && "Wards"}
-              {tab === "village" && "Villages"}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      {/* Tabular listing for active level */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>
-              {activeTab === "county" && "Counties"}
-              {activeTab === "subcounty" && "Sub-counties"}
-              {activeTab === "ward" && "Wards"}
-              {activeTab === "village" && "Villages"}
-            </CardTitle>
-            <CardDescription>
-              {activeTab === "county" && "Top-level administrative locations"}
-              {activeTab === "subcounty" && "Under a county"}
-              {activeTab === "ward" && "Under a sub-county"}
-              {activeTab === "village" && "Under a ward"}
-            </CardDescription>
-          </div>
-          <Button
-            size="sm"
-            onClick={() => {
-              setSelectedId(null);
-              setCreateOpen(activeTab);
-              if (activeTab === "county") setCountyForm({ name: "", code: "" });
-              if (activeTab === "subcounty") setSubCountyForm({ name: "", countyId: "" });
-              if (activeTab === "ward") setWardForm({ name: "", subCountyId: "" });
-              if (activeTab === "village") setVillageForm({ name: "", wardId: "" });
-            }}
-          >
-            <IconPlus className="h-4 w-4 mr-1" /> Add
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={place ? t("ops.staff.locations.editTitle", { name: place.name }) : t(`ops.staff.locations.levels.${level}.add`)}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
           </Button>
-        </CardHeader>
-        <CardContent>
-          {activeTab === "county" && (
-            <>
-              <div className="relative mb-4">
-                <IconSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  aria-label="Search counties" placeholder="Search counties by name or code..."
-                  value={countySearch}
-                  onChange={(e) => setCountySearch(e.target.value)}
-                  className="pl-8 max-w-sm"
-                />
-              </div>
-              <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableTh
-                    label="Name"
-                    column="name"
-                    current={countySort.column}
-                    dir={countySort.dir}
-                    onClick={() => setCountySort((s) => ({ column: "name", dir: s.column === "name" && s.dir === "asc" ? "desc" : "asc" }))}
-                  />
-                  <SortableTh
-                    label="Code"
-                    column="code"
-                    current={countySort.column}
-                    dir={countySort.dir}
-                    onClick={() => setCountySort((s) => ({ column: "code", dir: s.column === "code" && s.dir === "asc" ? "desc" : "asc" }))}
-                  />
-                  <TableHead className="w-24 text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCounties.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
-                      {countySearch.trim() ? "No counties match your search." : "No counties yet. Click Add to create one."}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredCounties.map((c) => (
-                    <TableRow key={c.id}>
-                      <TableCell>{c.name}</TableCell>
-                      <TableCell>{c.code ?? "—"}</TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedId(c.id);
-                            setCreateOpen("county");
-                            setCountyForm({ name: c.name, code: c.code ?? "" });
-                          }}
-                        >
-                          <IconEdit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete("county", c.id)}>
-                          <IconTrash className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-            </>
-          )}
-          {activeTab === "subcounty" && (
-            <>
-              <div className="relative mb-4">
-                <IconSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  aria-label="Search sub-counties" placeholder="Search sub-counties by name or county..."
-                  value={subCountySearch}
-                  onChange={(e) => setSubCountySearch(e.target.value)}
-                  className="pl-8 max-w-sm"
-                />
-              </div>
-              <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableTh
-                    label="Name"
-                    column="name"
-                    current={subCountySort.column}
-                    dir={subCountySort.dir}
-                    onClick={() => setSubCountySort((s) => ({ column: "name", dir: s.column === "name" && s.dir === "asc" ? "desc" : "asc" }))}
-                  />
-                  <SortableTh
-                    label="County"
-                    column="county"
-                    current={subCountySort.column}
-                    dir={subCountySort.dir}
-                    onClick={() => setSubCountySort((s) => ({ column: "county", dir: s.column === "county" && s.dir === "asc" ? "desc" : "asc" }))}
-                  />
-                  <TableHead className="w-24 text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredSubCounties.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
-                      {subCountySearch.trim() ? "No sub-counties match your search." : "No sub-counties yet. Add a county first, then click Add."}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredSubCounties.map((s) => (
-                    <TableRow key={s.id}>
-                      <TableCell>{s.name}</TableCell>
-                      <TableCell>{s.county?.name ?? getCountyName(s.countyId)}</TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedId(s.id);
-                            setCreateOpen("subcounty");
-                            setSubCountyForm({ name: s.name, countyId: s.countyId });
-                          }}
-                        >
-                          <IconEdit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete("subcounty", s.id)}>
-                          <IconTrash className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-            </>
-          )}
-          {activeTab === "ward" && (
-            <>
-              <div className="relative mb-4">
-                <IconSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  aria-label="Search wards" placeholder="Search wards by name or sub-county..."
-                  value={wardSearch}
-                  onChange={(e) => setWardSearch(e.target.value)}
-                  className="pl-8 max-w-sm"
-                />
-              </div>
-              <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableTh
-                    label="Name"
-                    column="name"
-                    current={wardSort.column}
-                    dir={wardSort.dir}
-                    onClick={() => setWardSort((s) => ({ column: "name", dir: s.column === "name" && s.dir === "asc" ? "desc" : "asc" }))}
-                  />
-                  <SortableTh
-                    label="Sub-county"
-                    column="subCounty"
-                    current={wardSort.column}
-                    dir={wardSort.dir}
-                    onClick={() => setWardSort((s) => ({ column: "subCounty", dir: s.column === "subCounty" && s.dir === "asc" ? "desc" : "asc" }))}
-                  />
-                  <TableHead className="w-24 text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredWards.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
-                      {wardSearch.trim() ? "No wards match your search." : "No wards yet. Add a sub-county first, then click Add."}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredWards.map((w) => (
-                    <TableRow key={w.id}>
-                      <TableCell>{w.name}</TableCell>
-                      <TableCell>{w.subCounty?.name ?? getSubCountyName(w.subCountyId)}</TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedId(w.id);
-                            setCreateOpen("ward");
-                            setWardForm({ name: w.name, subCountyId: w.subCountyId });
-                          }}
-                        >
-                          <IconEdit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete("ward", w.id)}>
-                          <IconTrash className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-            </>
-          )}
-          {activeTab === "village" && (
-            <>
-              <div className="relative mb-4">
-                <IconSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  aria-label="Search villages" placeholder="Search villages by name or ward..."
-                  value={villageSearch}
-                  onChange={(e) => setVillageSearch(e.target.value)}
-                  className="pl-8 max-w-sm"
-                />
-              </div>
-              <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableTh
-                    label="Name"
-                    column="name"
-                    current={villageSort.column}
-                    dir={villageSort.dir}
-                    onClick={() => setVillageSort((s) => ({ column: "name", dir: s.column === "name" && s.dir === "asc" ? "desc" : "asc" }))}
-                  />
-                  <SortableTh
-                    label="Ward"
-                    column="ward"
-                    current={villageSort.column}
-                    dir={villageSort.dir}
-                    onClick={() => setVillageSort((s) => ({ column: "ward", dir: s.column === "ward" && s.dir === "asc" ? "desc" : "asc" }))}
-                  />
-                  <TableHead className="w-24 text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredVillages.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
-                      {villageSearch.trim() ? "No villages match your search." : "No villages yet. Add a ward first, then click Add."}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredVillages.map((v) => (
-                    <TableRow key={v.id}>
-                      <TableCell>{v.name}</TableCell>
-                      <TableCell>{v.ward?.name ?? getWardName(v.wardId)}</TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedId(v.id);
-                            setCreateOpen("village");
-                            setVillageForm({ name: v.name, wardId: v.wardId });
-                          }}
-                        >
-                          <IconEdit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete("village", v.id)}>
-                          <IconTrash className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-            </>
-          )}
-        </CardContent>
-      </Card>
+          <Button className="w-full sm:w-auto" disabled={busy} onClick={save}>
+            {busy ? t("common.states.saving") : place ? t("common.actions.saveChanges") : t("ops.staff.locations.add")}
+          </Button>
+        </>
+      }
+    >
+      {parentLevel && (
+        <Field>
+          <FieldLabel>{t(`ops.staff.locations.levels.${parentLevel}.one`)}</FieldLabel>
+          <OptionSelect
+            value={parentId || null}
+            placeholder={t("common.form.choose")}
+            onValueChange={setParentId}
+            options={[...parents].sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ value: p.id, label: parentName(p.id) || p.name }))}
+            aria-invalid={!!errors.parent}
+          />
+          {errors.parent && <FieldError>{errors.parent}</FieldError>}
+        </Field>
+      )}
+      <Field>
+        <FieldLabel>{place ? t("ops.common.name") : t("ops.staff.locations.names")}</FieldLabel>
+        <Input value={names} onChange={(e) => setNames(e.target.value)} aria-invalid={!!errors.names} />
+        {!place && <FieldDescription>{t("ops.staff.locations.namesHelp")}</FieldDescription>}
+        {errors.names && <FieldError>{errors.names}</FieldError>}
+      </Field>
+      {level === "county" && (
+        <Field>
+          <FieldLabel>
+            {t("ops.staff.locations.code")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+          </FieldLabel>
+          <Input value={code} onChange={(e) => setCode(e.target.value)} />
+        </Field>
+      )}
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
+  );
+}
 
-      {/* Create / Edit County */}
-      <Dialog open={createOpen === "county"} onOpenChange={(o) => !o && (setCreateOpen(null), setSelectedId(null))}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{selectedId ? "Edit county" : "Add county"}</DialogTitle>
-            <DialogDescription>
-              {selectedId ? "Update the county name and code." : "Enter one or more names, comma-separated. Spaces are trimmed; first letter of each word is capitalized."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <label className="text-sm font-medium">{selectedId ? "Name" : "Name(s)"}</label>
-            <Input aria-label="Name"
-              value={countyForm.name}
-              onChange={(e) => setCountyForm((p) => ({ ...p, name: e.target.value }))}
-              placeholder={selectedId ? "e.g. Machakos" : "e.g. Machakos or Machakos, Nairobi, Kiambu"}
-            />
-            <label className="text-sm font-medium">Code (optional)</label>
-            <Input aria-label="Code"
-              value={countyForm.code}
-              onChange={(e) => setCountyForm((p) => ({ ...p, code: e.target.value }))}
-              placeholder="e.g. MCK"
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => (setCreateOpen(null), setSelectedId(null))}>Cancel</Button>
-            <Button
-              onClick={handleSaveCounty}
-              disabled={selectedId ? !countyForm.name.trim() : parseCommaSeparatedNames(countyForm.name).length === 0}
-            >
-              {selectedId ? "Save" : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Create / Edit SubCounty */}
-      <Dialog open={createOpen === "subcounty"} onOpenChange={(o) => !o && (setCreateOpen(null), setSelectedId(null))}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{selectedId ? "Edit sub-county" : "Add sub-county"}</DialogTitle>
-            <DialogDescription>
-              {selectedId ? "Update the sub-county name and county." : "Select a county and enter one or more names, comma-separated. Spaces are trimmed; first letter of each word is capitalized."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <label className="text-sm font-medium">County</label>
-            <SearchableSelect
-              options={counties.map((c) => ({ value: c.id, label: c.name, searchText: c.name }))}
-              value={subCountyForm.countyId}
-              onValueChange={(v) => setSubCountyForm((p) => ({ ...p, countyId: v }))}
-              placeholder="Select county"
-              searchPlaceholder="Search counties..."
-            />
-            <label className="text-sm font-medium">{selectedId ? "Name" : "Name(s)"}</label>
-            <Input aria-label="Name"
-              value={subCountyForm.name}
-              onChange={(e) => setSubCountyForm((p) => ({ ...p, name: e.target.value }))}
-              placeholder={selectedId ? "e.g. Kangundo" : "e.g. Kangundo or Kangundo, Kathiani, Masinga"}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => (setCreateOpen(null), setSelectedId(null))}>Cancel</Button>
-            <Button
-              onClick={handleSaveSubCounty}
-              disabled={selectedId ? !subCountyForm.name.trim() || !subCountyForm.countyId : parseCommaSeparatedNames(subCountyForm.name).length === 0 || !subCountyForm.countyId}
-            >
-              {selectedId ? "Save" : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Create / Edit Ward */}
-      <Dialog open={createOpen === "ward"} onOpenChange={(o) => !o && (setCreateOpen(null), setSelectedId(null))}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{selectedId ? "Edit ward" : "Add ward"}</DialogTitle>
-            <DialogDescription>
-              {selectedId ? "Update the ward name and sub-county." : "Select a sub-county and enter one or more names, comma-separated. Spaces are trimmed; first letter of each word is capitalized."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <label className="text-sm font-medium">Sub-county</label>
-            <SearchableSelect
-              options={subCounties.map((s) => ({
-                value: s.id,
-                label: `${s.name} (${s.county?.name ?? getCountyName(s.countyId)})`,
-                searchText: `${s.name} ${s.county?.name ?? getCountyName(s.countyId)}`,
-              }))}
-              value={wardForm.subCountyId}
-              onValueChange={(v) => setWardForm((p) => ({ ...p, subCountyId: v }))}
-              placeholder="Select sub-county"
-              searchPlaceholder="Search sub-counties..."
-            />
-            <label className="text-sm font-medium">{selectedId ? "Name" : "Name(s)"}</label>
-            <Input aria-label="Name"
-              value={wardForm.name}
-              onChange={(e) => setWardForm((p) => ({ ...p, name: e.target.value }))}
-              placeholder={selectedId ? "e.g. Kangundo North" : "e.g. Kangundo North or Kangundo North, Kangundo South"}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => (setCreateOpen(null), setSelectedId(null))}>Cancel</Button>
-            <Button
-              onClick={handleSaveWard}
-              disabled={selectedId ? !wardForm.name.trim() || !wardForm.subCountyId : parseCommaSeparatedNames(wardForm.name).length === 0 || !wardForm.subCountyId}
-            >
-              {selectedId ? "Save" : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Create / Edit Village */}
-      <Dialog open={createOpen === "village"} onOpenChange={(o) => !o && (setCreateOpen(null), setSelectedId(null))}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{selectedId ? "Edit village" : "Add village"}</DialogTitle>
-            <DialogDescription>
-              {selectedId ? "Update the village name and ward." : "Select a ward and enter one or more names, comma-separated. Spaces are trimmed; first letter of each word is capitalized."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <label className="text-sm font-medium">Ward</label>
-            <SearchableSelect
-              options={wards.map((w) => ({
-                value: w.id,
-                label: `${w.name} (${w.subCounty?.name ?? getSubCountyName(w.subCountyId)})`,
-                searchText: `${w.name} ${w.subCounty?.name ?? getSubCountyName(w.subCountyId)}`,
-              }))}
-              value={villageForm.wardId}
-              onValueChange={(v) => setVillageForm((p) => ({ ...p, wardId: v }))}
-              placeholder="Select ward"
-              searchPlaceholder="Search wards..."
-            />
-            <label className="text-sm font-medium">{selectedId ? "Name" : "Name(s)"}</label>
-            <Input aria-label="Name"
-              value={villageForm.name}
-              onChange={(e) => setVillageForm((p) => ({ ...p, name: e.target.value }))}
-              placeholder={selectedId ? "e.g. Masinga Central" : "e.g. Masinga Central or Masinga Central, Masinga East"}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => (setCreateOpen(null), setSelectedId(null))}>Cancel</Button>
-            <Button
-              onClick={handleSaveVillage}
-              disabled={selectedId ? !villageForm.name.trim() || !villageForm.wardId : parseCommaSeparatedNames(villageForm.name).length === 0 || !villageForm.wardId}
-            >
-              {selectedId ? "Save" : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+function DeleteDialog({ level, place, onClose, onDeleted }: { level: Level; place: Place; onClose: () => void; onDeleted: () => void }) {
+  const t = useT();
+  const errorText = useErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const del = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiDelete(`${P}/${PATH[level]}/${place.id}`, quiet);
+      showSuccess(t("ops.staff.locations.deleted", { name: place.name }));
+      onDeleted();
+    } catch (e) {
+      setError(errorText(e, "ops.staff.locations.deleteFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("ops.staff.locations.deleteTitle", { name: place.name })}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
+          </Button>
+          <Button variant="destructive" className="w-full sm:w-auto" disabled={busy} onClick={del}>
+            {t("ops.staff.locations.delete")}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-base">{level === "village" ? t("ops.staff.locations.deleteBodyVillage") : t("ops.staff.locations.deleteBody")}</p>
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
   );
 }

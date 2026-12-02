@@ -1,728 +1,307 @@
-import { useState, useEffect, useMemo } from "react";
-import { formatMoney } from "@/lib/format";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Officer (also staff/admin) — location summary: sales by the farmers' county,
+ * sub-county or ward (GET /analytics/location-summary: orders counted as sold
+ * only once delivered or collected — `countedStatuses` — next to every order
+ * that is not cancelled, so both are labelled honestly), and stock by place
+ * from the collection centres (stock now, received and sent out in the period).
+ * Charts sit next to tables with the same numbers; CSV = what is on screen.
+ */
+import { useMemo, useState } from "react";
+import { IconDownload } from "@tabler/icons-react";
+import { useFormat, useT } from "@/i18n";
+import { apiGet } from "@/lib/api-client";
+import { downloadCsv } from "@/lib/csv";
+import { nairobiToday } from "@/lib/format";
+import { aggApi, isNotSupported, num, type AggCenter, type StockTx } from "@/services/opsApi";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import {
-  IconMapPin,
-  IconTrendingUp,
-  IconTrendingDown,
-  IconDownload,
-} from "@tabler/icons-react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { LineChart } from "@/components/visualizations/charts/LineChart";
-import { HorizontalBarChart } from "@/components/visualizations/charts/HorizontalBarChart";
-import { PieChart } from "@/components/visualizations/charts/PieChart";
-import { useAggregation } from "@/contexts/AggregationContext";
-import { useAnalytics } from "@/contexts/AnalyticsContext";
-import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { SkeletonList } from "@/components/ui/skeleton";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
+import { LazyDeskChart } from "@/components/ops/LazyDeskChart";
+import "@/i18n/ns/ops";
 
-interface LocationSales {
-  location: string;
-  subCounty: string;
-  ward?: string;
-  totalSales: number; // kg
-  totalValue: number; // KES
-  orderCount: number;
-  activeFarmers: number;
-  avgPricePerKg: number;
-  growthRate: number;
+const quiet = { showErrorToast: false } as const;
+type View = "sales" | "stock";
+type Range = "week" | "month" | "quarter" | "year";
+type GroupBy = "county" | "subCounty" | "ward";
+const RANGES: Range[] = ["week", "month", "quarter", "year"];
+
+interface SummaryRow {
+  county: string | null;
+  subCounty: string | null;
+  ward: string | null;
+  orders: number;
+  value: number;
+  kg: number;
+  allOrders: number;
+  allValue: number;
+  allKg: number;
+  farmersWithOrders?: number;
 }
-
-interface LocationStock {
-  location: string;
-  subCounty: string;
-  currentStock: number; // kg
-  stockIn: number; // kg
-  stockOut: number; // kg
-  capacity: number; // kg
-  utilization: number; // %
-  centers: number;
+interface Summary {
+  groupBy: GroupBy;
+  countedStatuses?: string[];
+  period?: { start: string; end: string };
+  totals: { orders: number; value: number; kg: number; allOrders: number; allValue: number; allKg: number };
+  locations: SummaryRow[];
 }
+type StockRow = { place: string; centres: number; stock: number; capacity: number; received: number; sentOut: number };
 
-interface MonthlyLocationData {
-  month: string;
-  kangundo: number;
-  kathiani: number;
-  masinga: number;
-  yatta: number;
+/** Start of the backend's period, so stock movements match the sales figures. */
+function rangeStart(range: Range): string {
+  const today = nairobiToday();
+  const [y, m] = today.split("-").map(Number);
+  if (range === "week") {
+    const d = new Date(`${today}T00:00:00+03:00`);
+    d.setDate(d.getDate() - 7);
+    return d.toISOString();
+  }
+  if (range === "month") return new Date(`${y}-${String(m).padStart(2, "0")}-01T00:00:00+03:00`).toISOString();
+  if (range === "quarter") return new Date(`${y}-${String(Math.floor((m - 1) / 3) * 3 + 1).padStart(2, "0")}-01T00:00:00+03:00`).toISOString();
+  return new Date(`${y}-01-01T00:00:00+03:00`).toISOString();
 }
 
 export function LocationSalesSummary() {
-  const { centers, transactions, inventory, fetchCenters, fetchTransactions, fetchInventory, isLoading: aggregationLoading } = useAggregation();
-  const { fetchDashboardStats, fetchTrends, isLoading: analyticsLoading } = useAnalytics();
-  const { orders, fetchOrders, isLoading: marketplaceLoading } = useMarketplace();
-  
-  const [reportType, setReportType] = useState<"sales" | "stock">("sales");
-  const [dateRange, setDateRange] = useState<string>("month");
+  const t = useT();
+  const f = useFormat();
+  const [view, setView] = useState<View>("sales");
+  const [now] = useState(() => Date.now());
+  const [range, setRange] = useState<Range>("month");
+  const [groupBy, setGroupBy] = useState<GroupBy>("subCounty");
 
-  const isLoading = aggregationLoading || analyticsLoading || marketplaceLoading;
-
-  useEffect(() => {
-    fetchCenters();
-    fetchTransactions();
-    fetchInventory();
-    fetchOrders(); // Fetch marketplace orders for accurate order counts and values
-    fetchDashboardStats({ timeRange: "year" });
-    fetchTrends({ timeRange: "year" });
-  }, [fetchCenters, fetchTransactions, fetchInventory, fetchOrders, fetchDashboardStats, fetchTrends]);
-
-  // Resolve date range boundaries for filtering
-  const dateRangeBounds = useMemo(() => {
-    const end = new Date();
-    const start = new Date();
-
-    switch (dateRange) {
-      case "week":
-        start.setDate(start.getDate() - 7);
-        break;
-      case "month":
-        start.setMonth(start.getMonth() - 1);
-        break;
-      case "quarter":
-        start.setMonth(start.getMonth() - 3);
-        break;
-      case "year":
-        start.setFullYear(start.getFullYear() - 1);
-        break;
-      default:
-        start.setMonth(start.getMonth() - 1);
+  const sales = useLoad(async () => {
+    try {
+      return await apiGet<Summary>("/analytics/location-summary", { timeRange: range, groupBy }, quiet);
+    } catch (e) {
+      if (isNotSupported(e) || (e as { status?: number })?.status === 404) return null;
+      throw e;
     }
+  }, [range, groupBy]);
+  const stock = useLoad(async () => {
+    const [centres, tx] = await Promise.all([aggApi.centers(), aggApi.stockTransactions({ dateFrom: rangeStart(range), status: "CONFIRMED", limit: 1000 }).catch(() => [] as StockTx[])]);
+    return { centres: centres as (AggCenter & { ward?: string | null })[], tx };
+  }, [range], view === "stock");
 
-    return { start, end };
-  }, [dateRange]);
+  const placeOf = (r: SummaryRow) =>
+    (groupBy === "ward" ? r.ward : groupBy === "subCounty" ? r.subCounty : r.county) ||
+    t("ops.officer.location.placeNotSet");
+  const placeWithin = (r: SummaryRow) => (groupBy === "county" ? "" : [groupBy === "ward" ? r.subCounty : null, r.county].filter(Boolean).join(", "));
+  const salesRows = sales.data?.locations ?? [];
 
-  // Filter transactions for the selected date range and ignore rejected ones
-  const filteredTransactions = useMemo(() => {
-    const { start, end } = dateRangeBounds;
-    return transactions.filter((tx) => {
-      const createdAt = new Date(tx.createdAt);
-      if (isNaN(createdAt.getTime())) return false;
-      if (createdAt < start || createdAt > end) return false;
-      if (tx.status && tx.status === "REJECTED") return false;
-      return true;
-    });
-  }, [transactions, dateRangeBounds]);
-
-  // Filter orders for the selected date range - only completed/delivered orders count
-  const filteredOrders = useMemo(() => {
-    const { start, end } = dateRangeBounds;
-    const completedStatuses: string[] = ["completed", "delivered", "collected"];
-    
-    return orders.filter((order) => {
-      const createdAt = new Date(order.createdAt);
-      if (isNaN(createdAt.getTime())) return false;
-      if (createdAt < start || createdAt > end) return false;
-      // Only count completed/delivered orders for accurate sales metrics
-      if (!completedStatuses.includes(order.status.toLowerCase())) return false;
-      return true;
-    });
-  }, [orders, dateRangeBounds]);
-
-  // Calculate location sales from stock-out transactions (for volume) and orders (for order counts, values, farmers)
-  const locationSales: LocationSales[] = useMemo(() => {
-    const salesMap = new Map<string, LocationSales>();
-    const ordersByLocation = new Map<string, Set<string>>();
-    const farmersByLocation = new Map<string, Set<string>>();
-
-    // First, aggregate stock-out transactions for physical volume (totalSales)
-    filteredTransactions.forEach((tx) => {
-      if (tx.type !== "stock_out") return;
-      const center = centers.find((c) => c.id === tx.centerId);
-      if (!center) return;
-
-      const locationKey = center.subCounty || center.location || "Unknown";
-
-      if (!salesMap.has(locationKey)) {
-        salesMap.set(locationKey, {
-          location: locationKey,
-          subCounty: center.subCounty || "",
-          ward: center.ward,
-          totalSales: 0,
-          totalValue: 0,
-          orderCount: 0,
-          activeFarmers: 0,
-          avgPricePerKg: 0,
-          growthRate: 0,
-        });
+  const stockRows: StockRow[] = useMemo(() => {
+    const d = stock.data;
+    if (!d) return [];
+    const by = new Map<string, StockRow>();
+    for (const c of d.centres) {
+      const place = c.subCounty || c.location || t("ops.officer.location.placeNotSet");
+      const row = by.get(place) ?? { place, centres: 0, stock: 0, capacity: 0, received: 0, sentOut: 0 };
+      row.centres += 1;
+      row.stock += num(c.currentStock);
+      row.capacity += num(c.totalCapacity);
+      for (const x of d.tx.filter((x) => x.centerId === c.id)) {
+        if (String(x.type).toUpperCase() === "STOCK_IN") row.received += num(x.quantity);
+        if (String(x.type).toUpperCase() === "STOCK_OUT") row.sentOut += num(x.quantity);
       }
+      by.set(place, row);
+    }
+    return [...by.values()].sort((a, b) => b.stock - a.stock);
+  }, [stock.data, t]);
 
-      const entry = salesMap.get(locationKey)!;
-      entry.totalSales += tx.quantity || 0;
-    });
-
-    // Then, aggregate actual marketplace orders for order counts, values, and active farmers
-    filteredOrders.forEach((order) => {
-      // Determine location from order's centerLocation or find center by aggregationCenter
-      let locationKey = "Unknown";
-      let subCounty = "";
-      let ward: string | undefined;
-
-      if (order.centerLocation) {
-        // Use centerLocation if available
-        const center = centers.find((c) => c.name === order.centerLocation || c.location === order.centerLocation);
-        if (center) {
-          locationKey = center.subCounty || center.location || "Unknown";
-          subCounty = center.subCounty || "";
-          ward = center.ward;
-        } else {
-          // Fallback: use centerLocation as-is
-          locationKey = order.centerLocation;
-          subCounty = order.centerLocation;
-        }
-      } else if (order.aggregationCenter) {
-        // Find center by name
-        const center = centers.find((c) => c.name === order.aggregationCenter || c.id === order.aggregationCenter);
-        if (center) {
-          locationKey = center.subCounty || center.location || "Unknown";
-          subCounty = center.subCounty || "";
-          ward = center.ward;
-        }
-      } else {
-        // Try to find center from stock transactions linked to this order
-        const linkedTx = filteredTransactions.find((tx) => tx.orderId === order.id);
-        if (linkedTx) {
-          const center = centers.find((c) => c.id === linkedTx.centerId);
-          if (center) {
-            locationKey = center.subCounty || center.location || "Unknown";
-            subCounty = center.subCounty || "";
-            ward = center.ward;
-          }
-        }
-      }
-
-      // Initialize entry if needed
-      if (!salesMap.has(locationKey)) {
-        salesMap.set(locationKey, {
-          location: locationKey,
-          subCounty,
-          ward,
-          totalSales: 0,
-          totalValue: 0,
-          orderCount: 0,
-          activeFarmers: 0,
-          avgPricePerKg: 0,
-          growthRate: 0,
-        });
-      }
-
-      const entry = salesMap.get(locationKey)!;
-      
-      // Aggregate order value (use totalAmount from order, not stock transaction)
-      entry.totalValue += order.totalAmount || 0;
-
-      // Track distinct orders
-      if (!ordersByLocation.has(locationKey)) {
-        ordersByLocation.set(locationKey, new Set<string>());
-      }
-      ordersByLocation.get(locationKey)!.add(order.id);
-
-      // Track distinct active farmers (from orders, not stock transactions)
-      if (order.farmerId) {
-        if (!farmersByLocation.has(locationKey)) {
-          farmersByLocation.set(locationKey, new Set<string>());
-        }
-        farmersByLocation.get(locationKey)!.add(order.farmerId);
-      }
-    });
-
-    // Finalize derived metrics
-    const result: LocationSales[] = [];
-    salesMap.forEach((entry, locationKey) => {
-      const totalSales = entry.totalSales;
-      const totalValue = entry.totalValue;
-      const orderCount = ordersByLocation.get(locationKey)?.size ?? 0;
-      const activeFarmers = farmersByLocation.get(locationKey)?.size ?? 0;
-
-      result.push({
-        ...entry,
-        orderCount,
-        activeFarmers,
-        avgPricePerKg: totalSales > 0 ? Math.round((totalValue / totalSales) * 100) / 100 : 0,
-        // Growth rate can later be derived from analytics trends; for now, keep neutral
-        growthRate: 0,
-      });
-    });
-
-    // Sort by total sales descending for a more useful view
-    return result.sort((a, b) => b.totalSales - a.totalSales);
-  }, [filteredTransactions, filteredOrders, centers]);
-
-  // Calculate location stock summary grouped by center location
-  const locationStock: LocationStock[] = useMemo(() => {
-    const stockMap = new Map<string, LocationStock>();
-
-    // Aggregate current inventory by center
-    const inventoryByCenter = new Map<string, number>();
-    inventory.forEach((item) => {
-      const current = inventoryByCenter.get(item.centerId) || 0;
-      inventoryByCenter.set(item.centerId, current + (item.quantity || 0));
-    });
-
-    // Initialize per-location entries from centers
-    centers.forEach((center) => {
-      const locationKey = center.subCounty || center.location || "Unknown";
-      const existing = stockMap.get(locationKey);
-      const centerStock = inventoryByCenter.get(center.id) ?? center.currentStock ?? 0;
-
-      if (!existing) {
-        stockMap.set(locationKey, {
-          location: locationKey,
-          subCounty: center.subCounty || "",
-          currentStock: centerStock,
-          stockIn: 0,
-          stockOut: 0,
-          capacity: center.capacity || 0,
-          utilization: 0,
-          centers: 1,
-        });
-      } else {
-        existing.currentStock += centerStock;
-        existing.capacity += center.capacity || 0;
-        existing.centers += 1;
-      }
-    });
-
-    // Aggregate stock movements (stock in/out) from filtered transactions
-    filteredTransactions.forEach((tx) => {
-      const center = centers.find((c) => c.id === tx.centerId);
-      if (!center) return;
-      const locationKey = center.subCounty || center.location || "Unknown";
-
-      if (!stockMap.has(locationKey)) {
-        stockMap.set(locationKey, {
-          location: locationKey,
-          subCounty: center.subCounty || "",
-          currentStock: 0,
-          stockIn: 0,
-          stockOut: 0,
-          capacity: center.capacity || 0,
-          utilization: 0,
-          centers: 1,
-        });
-      }
-
-      const entry = stockMap.get(locationKey)!;
-      if (tx.type === "stock_in") {
-        entry.stockIn += tx.quantity || 0;
-      } else if (tx.type === "stock_out") {
-        entry.stockOut += tx.quantity || 0;
-      }
-    });
-
-    // Finalize utilization percentages
-    const result: LocationStock[] = [];
-    stockMap.forEach((entry) => {
-      const utilization =
-        entry.capacity > 0 ? Math.round(((entry.currentStock || 0) / entry.capacity) * 100) : 0;
-      result.push({
-        ...entry,
-        utilization,
-      });
-    });
-
-    // Sort by current stock descending
-    return result.sort((a, b) => b.currentStock - a.currentStock);
-  }, [centers, inventory, filteredTransactions]);
-
-  // Map orders into simple monthly series per key locations (sub-counties) for sales trends
-  const monthlyData: MonthlyLocationData[] = useMemo(() => {
-    // Determine up to four primary sub-counties to display
-    const distinctSubCounties = Array.from(
-      new Set(centers.map((c) => c.subCounty).filter((s): s is string => !!s))
-    );
-
-    const seriesKeys = ["kangundo", "kathiani", "masinga", "yatta"] as const;
-    type SeriesKey = (typeof seriesKeys)[number];
-
-    const subCountyToSeries = new Map<string, SeriesKey>();
-    distinctSubCounties.slice(0, seriesKeys.length).forEach((subCounty, index) => {
-      subCountyToSeries.set(subCounty.toLowerCase(), seriesKeys[index]);
-    });
-
-    const byMonth = new Map<string, MonthlyLocationData>();
-
-    // Use orders for monthly trends (more accurate than stock transactions)
-    filteredOrders.forEach((order) => {
-      // Determine location from order (same logic as locationSales)
-      let locationKey = "Unknown";
-      
-      if (order.centerLocation) {
-        const center = centers.find((c) => c.name === order.centerLocation || c.location === order.centerLocation);
-        if (center && center.subCounty) {
-          locationKey = center.subCounty;
-        } else {
-          locationKey = order.centerLocation;
-        }
-      } else if (order.aggregationCenter) {
-        const center = centers.find((c) => c.name === order.aggregationCenter || c.id === order.aggregationCenter);
-        if (center && center.subCounty) {
-          locationKey = center.subCounty;
-        }
-      } else {
-        // Try to find center from stock transactions linked to this order
-        const linkedTx = filteredTransactions.find((tx) => tx.orderId === order.id);
-        if (linkedTx) {
-          const center = centers.find((c) => c.id === linkedTx.centerId);
-          if (center && center.subCounty) {
-            locationKey = center.subCounty;
-          }
-        }
-      }
-
-      if (!locationKey || locationKey === "Unknown") return;
-
-      const seriesKey = subCountyToSeries.get(locationKey.toLowerCase());
-      if (!seriesKey) return; // Ignore locations beyond the primary four
-
-      const createdAt = new Date(order.createdAt);
-      if (isNaN(createdAt.getTime())) return;
-
-      const monthKey = `${createdAt.getFullYear()}-${createdAt.getMonth() + 1}`;
-      let entry = byMonth.get(monthKey);
-      if (!entry) {
-        entry = {
-          month: createdAt.toLocaleDateString("en-US", { month: "short", year: "2-digit" }),
-          kangundo: 0,
-          kathiani: 0,
-          masinga: 0,
-          yatta: 0,
-        };
-      }
-
-      // Use order quantity for monthly trends
-      entry[seriesKey] = (entry[seriesKey] || 0) + (order.quantity || 0);
-      byMonth.set(monthKey, entry);
-    });
-
-    return Array.from(byMonth.entries())
-      .sort(([a], [b]) => (a > b ? 1 : -1))
-      .map(([, entry]) => entry);
-  }, [filteredOrders, filteredTransactions, centers]);
-
-  const handleExport = () => {
-    // TODO: Implement export
-    alert(`Exporting ${reportType} summary report...`);
+  const groupName = t(`ops.officer.location.groupBy.${groupBy}`);
+  const exportCsv = () => {
+    if (view === "sales") {
+      downloadCsv(
+        `location-sales-${groupBy}-${range}-${nairobiToday()}`,
+        [groupName, t("ops.officer.location.soldOrders"), t("ops.officer.location.soldValue"), t("ops.officer.location.soldKg"), t("ops.officer.location.allOrders"), t("ops.officer.location.allValue"), t("ops.officer.location.farmers"), t("ops.officer.location.pricePerKg")],
+        salesRows.map((r) => [placeOf(r), r.orders, r.value, r.kg, r.allOrders, r.allValue, r.farmersWithOrders ?? "", r.kg > 0 ? Math.round((r.value / r.kg) * 100) / 100 : ""]),
+      );
+    } else {
+      downloadCsv(
+        `location-stock-${range}-${nairobiToday()}`,
+        [t("ops.officer.location.groupBy.subCounty"), t("ops.officer.location.centres"), t("ops.officer.centres.inStock"), t("ops.staff.centres.capacity"), t("ops.officer.location.received"), t("ops.officer.location.sentOut")],
+        stockRows.map((r) => [r.place, r.centres, r.stock, r.capacity, r.received, r.sentOut]),
+      );
+    }
   };
-
-  const totalSales = locationSales.reduce((sum, l) => sum + l.totalSales, 0);
-  const totalValue = locationSales.reduce((sum, l) => sum + l.totalValue, 0);
-  const totalOrders = locationSales.reduce((sum, l) => sum + l.orderCount, 0);
-  const totalFarmers = locationSales.reduce((sum, l) => sum + l.activeFarmers, 0);
+  const canExport = view === "sales" ? salesRows.length > 0 : stockRows.length > 0;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Location-Based Sales & Stock Summary</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Sales and stock summaries by location for planning and reporting
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExport}>
-            <IconDownload className="mr-2 h-4 w-4" />
-            Export Report
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("ops.officer.location.title")}
+        description={t("ops.officer.location.description")}
+        actions={
+          <Button variant="outline" className="w-full md:w-auto" disabled={!canExport} onClick={exportCsv}>
+            <IconDownload aria-hidden="true" />
+            {t("ops.common.downloadCsv")}
           </Button>
-        </div>
+        }
+      />
+      <div className="grid gap-3 sm:grid-cols-3 lg:max-w-4xl">
+        <Field>
+          <FieldLabel>{t("ops.officer.location.show")}</FieldLabel>
+          <OptionSelect value={view} onValueChange={(v) => setView(v as View)} options={(["sales", "stock"] as const).map((v) => ({ value: v, label: t(`ops.officer.location.views.${v}`) }))} />
+        </Field>
+        <Field>
+          <FieldLabel>{t("ops.common.period")}</FieldLabel>
+          <OptionSelect value={range} onValueChange={(v) => setRange(v as Range)} options={RANGES.map((r) => ({ value: r, label: t(`ops.staff.analytics.ranges.${r}`) }))} />
+        </Field>
+        {view === "sales" && (
+          <Field>
+            <FieldLabel>{t("ops.officer.location.groupByLabel")}</FieldLabel>
+            <OptionSelect value={groupBy} onValueChange={(v) => setGroupBy(v as GroupBy)} options={(["county", "subCounty", "ward"] as const).map((g) => ({ value: g, label: t(`ops.officer.location.groupBy.${g}`) }))} />
+          </Field>
+        )}
       </div>
 
-      {/* Report Type Toggle */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row gap-4 items-center">
-            <Label>Report Type:</Label>
-            <Select value={reportType} onValueChange={(value) => setReportType(value as "sales" | "stock")}>
-              <SelectTrigger aria-label="Report type" className="w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sales">Sales Summary</SelectItem>
-                <SelectItem value="stock">Stock Summary</SelectItem>
-              </SelectContent>
-            </Select>
-            <Label>Date Range:</Label>
-            <Select value={dateRange} onValueChange={setDateRange}>
-              <SelectTrigger aria-label="Date range" className="w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="week">Last Week</SelectItem>
-                <SelectItem value="month">Last Month</SelectItem>
-                <SelectItem value="quarter">Last Quarter</SelectItem>
-                <SelectItem value="year">Last Year</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Sales Summary */}
-      {reportType === "sales" && (
-        <>
-          {/* Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{totalSales.toLocaleString()} kg</div>
-                <p className="text-sm text-muted-foreground mt-1">Across all locations</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Value</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{formatMoney(totalValue)}</div>
-                <p className="text-sm text-muted-foreground mt-1">Total revenue</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{totalOrders.toLocaleString()}</div>
-                <p className="text-sm text-muted-foreground mt-1">Completed orders</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Active Farmers</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{totalFarmers}</div>
-                <p className="text-sm text-muted-foreground mt-1">Participating farmers</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Location Trends Chart */}
-          <LineChart
-            data={monthlyData.map((m) => ({
-              name: m.month,
-              Kangundo: m.kangundo,
-              Kathiani: m.kathiani,
-              Masinga: m.masinga,
-              Yatta: m.yatta,
-            }))}
-            lines={[
-              { dataKey: "Kangundo", name: "Kangundo", color: "#3B82F6" },
-              { dataKey: "Kathiani", name: "Kathiani", color: "#22C55E" },
-              { dataKey: "Masinga", name: "Masinga", color: "#F59E0B" },
-              { dataKey: "Yatta", name: "Yatta", color: "#EF4444" },
-            ]}
-            title="Sales Trends by Location"
-            description="Monthly sales volume by sub-county"
-            height={300}
-          />
-
-          {/* Location Sales Table */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Sales by Location</CardTitle>
-              <CardDescription>Detailed sales breakdown by sub-county</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Total Sales (kg)</TableHead>
-                    <TableHead>Total value</TableHead>
-                    <TableHead>Orders</TableHead>
-                    <TableHead>Active Farmers</TableHead>
-                    <TableHead>Avg Price/Kg</TableHead>
-                    <TableHead>Growth Rate</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {locationSales.map((location) => (
-                    <TableRow key={location.location}>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <IconMapPin className="h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">{location.location}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-medium">{location.totalSales.toLocaleString()} kg</TableCell>
-                      <TableCell className="font-medium">{formatMoney(location.totalValue)}</TableCell>
-                      <TableCell>{location.orderCount}</TableCell>
-                      <TableCell>{location.activeFarmers}</TableCell>
-                      <TableCell>{formatMoney(location.avgPricePerKg)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          {location.growthRate > 0 ? (
-                            <IconTrendingUp className="h-4 w-4 text-success" />
-                          ) : (
-                            <IconTrendingDown className="h-4 w-4 text-destructive" />
-                          )}
-                          <span className={location.growthRate > 0 ? "text-success" : "text-destructive"}>
-                            {location.growthRate > 0 ? "+" : ""}{location.growthRate}%
+      {view === "sales" ? (
+        sales.error ? (
+          <ErrorState error={sales.error} onRetry={sales.reload} />
+        ) : sales.data === undefined ? (
+          <SkeletonList count={3} />
+        ) : sales.data === null ? (
+          <EmptyState title={t("ops.officer.location.notAvailable")} description={t("ops.officer.location.notAvailableBody")} offlineAware={false} />
+        ) : (
+          <>
+            <OpsCard>
+              {sales.data.period && (
+                <p className="text-base text-muted-foreground">
+                  {t("ops.staff.analytics.between", { from: f.date(sales.data.period.start), to: f.date(Math.min(Date.parse(sales.data.period.end), now)) })}
+                </p>
+              )}
+              <Facts className="sm:grid-cols-3">
+                <Fact label={t("ops.officer.location.soldOrders")}>{f.number(num(sales.data.totals.orders))}</Fact>
+                <Fact label={t("ops.officer.location.soldValue")}>{f.money(num(sales.data.totals.value))}</Fact>
+                <Fact label={t("ops.officer.location.soldKg")}>{f.kg(num(sales.data.totals.kg))}</Fact>
+                <Fact label={t("ops.officer.location.allOrders")}>{f.number(num(sales.data.totals.allOrders))}</Fact>
+                <Fact label={t("ops.officer.location.allValue")}>{f.money(num(sales.data.totals.allValue))}</Fact>
+                <Fact label={t("ops.officer.location.allKg")}>{f.kg(num(sales.data.totals.allKg))}</Fact>
+              </Facts>
+              <p className="text-sm text-muted-foreground">{t("ops.officer.location.countedNote")}</p>
+            </OpsCard>
+            {salesRows.length === 0 ? (
+              <EmptyState title={t("ops.officer.location.noSales")} description={t("ops.officer.location.noSalesBody")} offlineAware={false} />
+            ) : (
+              <>
+                <Section id="chart" title={t("ops.officer.location.chartTitle", { place: groupName.toLowerCase() })}>
+                  <OpsCard>
+                    <LazyDeskChart
+                      kind="bar"
+                      label={t("ops.officer.location.chartTitle", { place: groupName.toLowerCase() })}
+                      data={salesRows.slice(0, 12).map((r) => ({ place: placeOf(r), sold: r.value, all: r.allValue }))}
+                      xKey="place"
+                      series={[
+                        { key: "sold", label: t("ops.officer.location.soldValue") },
+                        { key: "all", label: t("ops.officer.location.allValue") },
+                      ]}
+                      format={(v) => f.money(v)}
+                    />
+                  </OpsCard>
+                </Section>
+                <Section id="table" title={t("ops.officer.location.byPlace", { place: groupName.toLowerCase() })} count={salesRows.length}>
+                  <DataList<SummaryRow>
+                    label={t("ops.officer.location.byPlace", { place: groupName.toLowerCase() })}
+                    items={salesRows}
+                    getKey={(r) => [r.county, r.subCounty, r.ward].join("|")}
+                    renderCard={(r) => (
+                      <OpsCard as="article">
+                        <h3 className="text-lg font-bold">{placeOf(r)}</h3>
+                        {placeWithin(r) && <p className="text-base text-muted-foreground">{placeWithin(r)}</p>}
+                        <Facts>
+                          <Fact label={t("ops.officer.location.soldValue")}>{f.money(r.value)}</Fact>
+                          <Fact label={t("ops.officer.location.soldKg")}>{f.kg(r.kg)}</Fact>
+                          <Fact label={t("ops.officer.location.allOrders")}>{f.number(r.allOrders)}</Fact>
+                          <Fact label={t("ops.officer.location.farmers")}>{f.number(num(r.farmersWithOrders))}</Fact>
+                        </Facts>
+                      </OpsCard>
+                    )}
+                    columns={[
+                      {
+                        id: "place",
+                        header: groupName,
+                        className: "whitespace-normal",
+                        cell: (r) => (
+                          <span className="flex flex-col">
+                            <span className="font-semibold">{placeOf(r)}</span>
+                            {placeWithin(r) && <span className="text-sm text-muted-foreground">{placeWithin(r)}</span>}
                           </span>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {/* Sales Distribution Chart */}
-          <HorizontalBarChart
-            data={locationSales.map((l) => ({ name: l.location, value: l.totalSales }))}
-            title="Sales Distribution by Location"
-            description="Sales volume comparison across locations"
-            color="#3B82F6"
-            height={250}
-            sorted={true}
-            formatter={(value) => `${value} kg`}
-          />
-        </>
-      )}
-
-      {/* Stock Summary */}
-      {reportType === "stock" && (
+                        ),
+                      },
+                      { id: "sold", header: t("ops.officer.location.soldShort"), align: "right", className: "whitespace-normal", cell: (r) => <span className="flex flex-col items-end"><span>{f.money(r.value)}</span><span className="text-sm text-muted-foreground">{t("ops.officer.location.ordersKg", { count: r.orders, kg: f.kg(r.kg) })}</span></span> },
+                      { id: "all", header: t("ops.officer.location.allShort"), align: "right", className: "whitespace-normal", cell: (r) => <span className="flex flex-col items-end"><span>{f.money(r.allValue)}</span><span className="text-sm text-muted-foreground">{t("ops.officer.location.ordersKg", { count: r.allOrders, kg: f.kg(r.allKg) })}</span></span> },
+                      { id: "farmers", header: t("ops.officer.location.farmers"), align: "right", priority: 2, cell: (r) => f.number(num(r.farmersWithOrders)) },
+                      { id: "price", header: t("ops.officer.location.pricePerKg"), align: "right", priority: 2, cell: (r) => (r.kg > 0 ? f.pricePerKg(r.value / r.kg) : "–") },
+                    ]}
+                  />
+                </Section>
+              </>
+            )}
+          </>
+        )
+      ) : stock.error ? (
+        <ErrorState error={stock.error} onRetry={stock.reload} />
+      ) : !stock.data ? (
+        <SkeletonList count={3} />
+      ) : stockRows.length === 0 ? (
+        <EmptyState title={t("ops.officer.centres.empty")} description={t("ops.officer.centres.emptyBody")} offlineAware={false} />
+      ) : (
         <>
-          {/* Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Current Stock</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {locationStock.reduce((sum, l) => sum + l.currentStock, 0).toLocaleString()} kg
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">Across all centers</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Stock In</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {locationStock.reduce((sum, l) => sum + l.stockIn, 0).toLocaleString()} kg
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">This period</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Stock Out</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {locationStock.reduce((sum, l) => sum + l.stockOut, 0).toLocaleString()} kg
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">This period</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Capacity</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {locationStock.reduce((sum, l) => sum + l.capacity, 0).toLocaleString()} kg
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">System capacity</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Stock Distribution Chart */}
-          <PieChart
-            data={locationStock.map((l) => ({ name: l.location, value: l.currentStock }))}
-            title="Stock Distribution by Location"
-            description="Current stock levels by sub-county"
-            height={300}
-            showLegend={true}
-          />
-
-          {/* Location Stock Table */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Stock by Location</CardTitle>
-              <CardDescription>Detailed stock breakdown by sub-county</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Current Stock (kg)</TableHead>
-                    <TableHead>Stock In (kg)</TableHead>
-                    <TableHead>Stock Out (kg)</TableHead>
-                    <TableHead>Capacity (kg)</TableHead>
-                    <TableHead>Utilization</TableHead>
-                    <TableHead>Centers</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {locationStock.map((location) => (
-                    <TableRow key={location.location}>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <IconMapPin className="h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">{location.location}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-medium">{location.currentStock.toLocaleString()} kg</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1 text-success">
-                          <IconTrendingUp className="h-3 w-3" />
-                          <span>{location.stockIn.toLocaleString()} kg</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1 text-primary">
-                          <IconTrendingDown className="h-3 w-3" />
-                          <span>{location.stockOut.toLocaleString()} kg</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>{location.capacity.toLocaleString()} kg</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">{location.utilization}%</span>
-                          <div className="w-20 h-2 bg-muted rounded-full overflow-hidden">
-                            <div
-                              className={`h-full ${
-                                location.utilization >= 80
-                                  ? "bg-red-500"
-                                  : location.utilization >= 60
-                                  ? "bg-yellow-500"
-                                  : "bg-green-500"
-                              }`}
-                              style={{ width: `${location.utilization}%` }}
-                            />
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{location.centers} centers</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <OpsCard>
+            <Facts className="sm:grid-cols-4">
+              <Fact label={t("ops.officer.location.centres")}>{f.number(stockRows.reduce((s, r) => s + r.centres, 0))}</Fact>
+              <Fact label={t("ops.officer.centres.inStock")}>{f.kg(stockRows.reduce((s, r) => s + r.stock, 0))}</Fact>
+              <Fact label={t("ops.officer.location.received")}>{f.kg(stockRows.reduce((s, r) => s + r.received, 0))}</Fact>
+              <Fact label={t("ops.officer.location.sentOut")}>{f.kg(stockRows.reduce((s, r) => s + r.sentOut, 0))}</Fact>
+            </Facts>
+            <p className="text-sm text-muted-foreground">{t("ops.officer.location.stockNote")}</p>
+          </OpsCard>
+          <Section id="stockchart" title={t("ops.officer.location.stockChart")}>
+            <OpsCard>
+              <LazyDeskChart
+                kind="bar"
+                label={t("ops.officer.location.stockChart")}
+                data={stockRows.map((r) => ({ place: r.place, stock: r.stock, received: r.received, sentOut: r.sentOut }))}
+                xKey="place"
+                series={[
+                  { key: "stock", label: t("ops.officer.centres.inStock") },
+                  { key: "received", label: t("ops.officer.location.received") },
+                  { key: "sentOut", label: t("ops.officer.location.sentOut") },
+                ]}
+                format={(v) => f.kg(v)}
+              />
+            </OpsCard>
+          </Section>
+          <Section id="stocktable" title={t("ops.officer.location.stockByPlace")} count={stockRows.length}>
+            <DataList<StockRow>
+              label={t("ops.officer.location.stockByPlace")}
+              items={stockRows}
+              getKey={(r) => r.place}
+              renderCard={(r) => (
+                <OpsCard as="article">
+                  <h3 className="text-lg font-bold">{r.place}</h3>
+                  <Facts>
+                    <Fact label={t("ops.officer.centres.inStock")}>{f.kg(r.stock)}</Fact>
+                    <Fact label={t("ops.officer.centres.used")}>{r.capacity > 0 ? t("ops.officer.centres.usedValue", { pct: Math.round((r.stock / r.capacity) * 100) }) : "–"}</Fact>
+                    <Fact label={t("ops.officer.location.received")}>{f.kg(r.received)}</Fact>
+                    <Fact label={t("ops.officer.location.sentOut")}>{f.kg(r.sentOut)}</Fact>
+                  </Facts>
+                </OpsCard>
+              )}
+              columns={[
+                { id: "place", header: t("ops.officer.location.groupBy.subCounty"), className: "whitespace-normal font-semibold", cell: (r) => r.place },
+                { id: "centres", header: t("ops.officer.location.centres"), align: "right", priority: 2, cell: (r) => r.centres },
+                { id: "stock", header: t("ops.officer.centres.inStock"), align: "right", cell: (r) => f.kg(r.stock) },
+                { id: "used", header: t("ops.officer.centres.used"), align: "right", cell: (r) => (r.capacity > 0 ? t("ops.officer.centres.usedValue", { pct: Math.round((r.stock / r.capacity) * 100) }) : "–") },
+                { id: "in", header: t("ops.officer.location.received"), align: "right", cell: (r) => f.kg(r.received) },
+                { id: "out", header: t("ops.officer.location.sentOut"), align: "right", cell: (r) => f.kg(r.sentOut) },
+              ]}
+            />
+          </Section>
         </>
       )}
     </div>

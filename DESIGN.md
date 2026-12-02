@@ -93,7 +93,7 @@ and so does any route the role may not open. ⚑ = placeholder screen (see below
 | Transporter | `/dashboard/transport-provider/jobs` | Jobs `/dashboard/transport-provider/jobs` · Active `/dashboard/deliveries` · Earnings `/dashboard/earnings` | Pickup schedules `/dashboard/transport-provider/pickup-schedules` (detail `/:id`: confirm pickups) · Profile. `/dashboard/transport-provider`, `/dashboard/transport-requests`, `/dashboard/collection` → Jobs; `/dashboard/completed-deliveries` → Earnings. |
 | Input provider | `/dashboard/input-orders` | Orders `/dashboard/input-orders` · Products `/dashboard/inputs` · Customers `/dashboard/customers` (detail `/:id`) | Sales `/dashboard/input-provider` · Payments · Profile |
 | Extension officer | `/dashboard/county-officer` ("My area this week") | — (sidebar: My area · Farmers `/dashboard/county-officer/farmers` (page `/:id`) · Quality standards · Location summary · Centres · Advisory `/dashboard/county-officer/advisory?farmer=&name=`) | — (`/dashboard/county-officer/reports` redirects home) |
-| Staff | `/dashboard/staff` | — (sidebar; farmer group page `/dashboard/staff/farmer-groups/:id`; `/dashboard/staff/settings` redirects home) | — |
+| Staff | `/dashboard/staff` | — (sidebar; Messages to users `/dashboard/staff/messages` (SMS + in-app outreach); farmer group page `/dashboard/staff/farmer-groups/:id`; `/dashboard/staff/settings` redirects home) | — |
 | Admin (`admin` role, backend ADMIN) | `/dashboard/staff` | — (sidebar, same as staff for now) | — |
 
 Every "More" sheet also has the language switch, Help (call support when `VITE_SUPPORT_PHONE` is set;

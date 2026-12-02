@@ -5,10 +5,10 @@
  * area scope, "Set password") are shown only to administrators.
  */
 import { useEffect, useMemo, useState } from "react";
-import { IconChevronDown, IconPlus, IconUpload } from "@tabler/icons-react";
+import { IconChevronDown, IconLock, IconPlus, IconUpload } from "@tabler/icons-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat, useT } from "@/i18n";
-import { showSuccess } from "@/lib/toast";
+import { showSuccess, showWarning } from "@/lib/toast";
 import { announce } from "@/lib/announce";
 import { aggApi, personName, staffApi, type AdminUser } from "@/services/opsApi";
 import { PageHeader } from "@/components/ui/page-header";
@@ -21,7 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { InlineError, OpsCard, OpsDialog, displayPhone, useErrorText, useLoad } from "@/components/ops/kit";
+import { InlineError, OpsCard, OpsDialog, displayPhone, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
 import { BulkUploadDialog } from "@/components/ops/BulkUpload";
 import { LocationPickers } from "@/components/ops/LocationPickers";
 import "@/i18n/ns/ops";
@@ -53,6 +53,24 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 type Action = "edit" | "reset" | "setPassword" | "suspend" | "activate" | "role";
+
+const SCOPED = ["EXTENSION_OFFICER", "STAFF"];
+
+/** The area an officer / staff member can see: "Kangundo, Machakos", "All counties" or a warning. */
+function AreaScope({ user }: { user: AdminUser }) {
+  const t = useT();
+  if (!SCOPED.includes(user.role)) return null;
+  const p = user.profile;
+  // Fix round: the list sends `areaScope`; older servers only have the profile fields.
+  const s = (user as AdminUser & { areaScope?: { county: string | null; subCounty: string | null; ward: string | null; allAccess: boolean } | null }).areaScope;
+  const warn = (user as AdminUser & { warnings?: string[] }).warnings?.includes("NO_AREA_SCOPE");
+  if (s ? s.allAccess : p?.hasAllAccess) return <span>{t("ops.staff.users.allCounties")}</span>;
+  const area = (s ? [s.ward, s.subCounty, s.county] : [p?.assignedWard, p?.assignedSubCounty, p?.assignedCounty]).filter(Boolean).join(", ");
+  if (area && !warn) return <span>{area}</span>;
+  // NO_AREA_SCOPE: an officer then sees no farmers; staff without an area see every county.
+  if (user.role === "STAFF") return <span>{t("ops.staff.users.allCountiesNoArea")}</span>;
+  return <StatusChip tone="warning" size="sm" label={t("ops.staff.users.noArea")} />;
+}
 
 export function Users() {
   const t = useT();
@@ -96,7 +114,7 @@ export function Users() {
       return u.id === user?.id ? (
         <span className="text-sm text-muted-foreground">{t("ops.staff.users.you")}</span>
       ) : (
-        <StatusChip tone="neutral" size="sm" label={t("ops.common.adminOnly")} />
+        <StatusChip tone="neutral" size="sm" icon={IconLock} label={t("ops.common.adminOnly")} />
       );
     }
     if (!compact) {
@@ -180,6 +198,11 @@ export function Users() {
               </div>
               <StatusBadge status={u.status} />
             </div>
+            {SCOPED.includes(u.role) && (
+              <p className="flex flex-wrap items-center gap-2 text-base">
+                <span className="text-muted-foreground">{t("ops.staff.users.areaShort")}:</span> <AreaScope user={u} />
+              </p>
+            )}
             <p className="text-sm text-muted-foreground">{t("ops.staff.users.lastLogin", { when: u.lastLogin ? f.date(u.lastLogin) : t("ops.common.never") })}</p>
             {rowActions(u, false)}
           </OpsCard>
@@ -196,7 +219,21 @@ export function Users() {
               </span>
             ),
           },
-          { id: "role", header: t("ops.staff.users.role"), cell: (u) => roleLabel(u.role) },
+          {
+            id: "role",
+            header: t("ops.staff.users.role"),
+            className: "whitespace-normal",
+            cell: (u) => (
+              <span className="flex flex-col items-start gap-1">
+                <span>{roleLabel(u.role)}</span>
+                {SCOPED.includes(u.role) && (
+                  <span className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+                    {t("ops.staff.users.areaShort")}: <AreaScope user={u} />
+                  </span>
+                )}
+              </span>
+            ),
+          },
           { id: "status", header: t("ops.common.status"), cell: (u) => <StatusBadge status={u.status} /> },
           { id: "login", header: t("ops.staff.users.lastLoginHeader"), cell: (u) => (u.lastLogin ? f.date(u.lastLogin) : t("ops.common.never")), priority: 3 },
           { id: "act", header: <span className="sr-only">{t("ops.common.actions")}</span>, cell: (u) => rowActions(u, true), align: "right" },
@@ -264,6 +301,7 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
   const [centreId, setCentreId] = useState<string>(p?.aggregationCenterId ?? "none");
   const [assignedCounty, setAssignedCounty] = useState(p?.assignedCounty ?? "");
   const [assignedSubCounty, setAssignedSubCounty] = useState(p?.assignedSubCounty ?? "");
+  const [assignedWard, setAssignedWard] = useState(p?.assignedWard ?? "");
   const [allAccess, setAllAccess] = useState(!!p?.hasAllAccess);
   const [setOwnPassword, setSetOwnPassword] = useState(false);
   const [password, setPassword] = useState("");
@@ -288,15 +326,21 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
     if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) e.email = t("ops.staff.users.errors.email");
     if (isManager && centreId === "none") e.centre = t("ops.staff.users.errors.centre");
     if (!editing && setOwnPassword && password.length < 8) e.password = t("ops.staff.users.errors.password");
+    if (isAdmin && isScoped && !allAccess && !assignedCounty.trim()) e.scope = t("ops.staff.users.errors.scope");
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) return focusFirstInvalid();
     setBusy(true);
     setError(null);
     const location = { county: county.trim() || undefined, subcounty: subCounty.trim() || undefined, ward: ward.trim() || undefined };
-    const scope = isAdmin && isScoped ? { assignedCounty: assignedCounty.trim() || undefined, assignedSubCounty: assignedSubCounty.trim() || undefined, hasAllAccess: allAccess } : {};
+    const scope =
+      isAdmin && isScoped
+        ? allAccess
+          ? { hasAllAccess: true }
+          : { assignedCounty: assignedCounty.trim() || undefined, assignedSubCounty: assignedSubCounty.trim() || undefined, assignedWard: assignedWard.trim() || undefined, hasAllAccess: false }
+        : {};
     try {
       if (!editing) {
-        await staffApi.createUser({
+        const created = await staffApi.createUser({
           phone: phone.replace(/\s/g, ""),
           email: email.trim() || undefined,
           password: setOwnPassword && isAdmin ? password : generatePassword(),
@@ -311,6 +355,8 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           },
         });
         showSuccess(setOwnPassword && isAdmin ? t("ops.staff.users.createdOwnPassword") : t("ops.staff.users.created"));
+        if ((created as AdminUser & { warnings?: string[] })?.warnings?.includes("NO_AREA_SCOPE"))
+          showWarning(role === "STAFF" ? t("ops.staff.users.noAreaWarningStaff") : t("ops.staff.users.noAreaWarning"));
       } else {
         if (email.trim() !== (user.email ?? "")) await staffApi.updateUser(user.id, { email: email.trim() || undefined });
         await staffApi.updateProfile(user.id, {
@@ -357,6 +403,34 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           {!isAdmin && <FieldDescription>{t("ops.staff.users.staffRolesNote")}</FieldDescription>}
         </Field>
       )}
+      {isScoped &&
+        (isAdmin ? (
+          <fieldset className="grid gap-4 rounded-lg border-2 border-primary/40 p-4 sm:grid-cols-2" data-invalid-scope={errors.scope ? "" : undefined}>
+            <legend className="px-1 text-base font-semibold">{t("ops.staff.users.scope")}</legend>
+            <p className="text-base text-muted-foreground sm:col-span-2">{t("ops.staff.users.scopeHelp")}</p>
+            <label className="flex min-h-12 items-center gap-3 text-base sm:col-span-2">
+              <input type="checkbox" className="size-5" checked={allAccess} onChange={(e) => setAllAccess(e.target.checked)} />
+              {t("ops.staff.users.allAccess")}
+            </label>
+            {!allAccess && (
+              <LocationPickers
+                value={{ county: assignedCounty, subCounty: assignedSubCounty, ward: assignedWard }}
+                onChange={(v) => {
+                  setAssignedCounty(v.county);
+                  setAssignedSubCounty(v.subCounty);
+                  setAssignedWard(v.ward);
+                }}
+                labels={{ county: t("ops.staff.users.assignedCounty"), subCounty: t("ops.staff.users.assignedSubCounty"), ward: t("ops.staff.users.assignedWard") }}
+                emptyLabel={{ county: t("common.form.choose"), subCounty: t("ops.staff.users.wholeCounty"), ward: t("ops.staff.users.wholeSubCounty") }}
+                errors={{ county: errors.scope }}
+              />
+            )}
+          </fieldset>
+        ) : (
+          <p role="note" className="rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-ink">
+            {t("ops.staff.users.scopeAdminOnly")}
+          </p>
+        ))}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field data-invalid={!!errors.firstName || undefined}>
           <FieldLabel>{t("ops.staff.users.firstName")}</FieldLabel>
@@ -381,14 +455,17 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} />
           {err("email")}
         </Field>
-        <LocationPickers
-          value={{ county, subCounty, ward }}
-          onChange={(v) => {
-            setCounty(v.county);
-            setSubCounty(v.subCounty);
-            setWard(v.ward);
-          }}
-        />
+        <fieldset className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+          <legend className="mb-2 text-base font-semibold">{t("ops.staff.users.homeArea")}</legend>
+          <LocationPickers
+            value={{ county, subCounty, ward }}
+            onChange={(v) => {
+              setCounty(v.county);
+              setSubCounty(v.subCounty);
+              setWard(v.ward);
+            }}
+          />
+        </fieldset>
         {isFarmer && (
           <Field>
             <FieldLabel>{t("ops.staff.users.group")}</FieldLabel>
@@ -411,28 +488,6 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           </Field>
         )}
       </div>
-      {isScoped &&
-        (isAdmin ? (
-          <fieldset className="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-2">
-            <legend className="px-1 text-base font-semibold">{t("ops.staff.users.scope")}</legend>
-            <LocationPickers
-              showWard={false}
-              value={{ county: assignedCounty, subCounty: assignedSubCounty, ward: "" }}
-              onChange={(v) => {
-                setAssignedCounty(v.county);
-                setAssignedSubCounty(v.subCounty);
-              }}
-              labels={{ county: t("ops.staff.users.assignedCounty"), subCounty: t("ops.staff.users.assignedSubCounty") }}
-              emptyLabel={{ county: t("ops.staff.users.anyCounty"), subCounty: t("ops.staff.users.wholeCounty") }}
-            />
-            <label className="flex min-h-12 items-center gap-3 text-base sm:col-span-2">
-              <input type="checkbox" className="size-5" checked={allAccess} onChange={(e) => setAllAccess(e.target.checked)} />
-              {t("ops.staff.users.allAccess")}
-            </label>
-          </fieldset>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t("ops.staff.users.scopeAdminOnly")}</p>
-        ))}
       {!editing &&
         (isAdmin ? (
           <fieldset className="flex flex-col gap-3">
@@ -443,7 +498,7 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
             </label>
             <label className="flex min-h-12 items-center gap-3 text-base">
               <input type="radio" name="pw" className="size-5" checked={setOwnPassword} onChange={() => setSetOwnPassword(true)} />
-              {t("ops.staff.users.passwordOwn")} <StatusChip tone="info" size="sm" label={t("ops.common.adminOnly")} />
+              {t("ops.staff.users.passwordOwn")} <StatusChip tone="neutral" size="sm" icon={IconLock} label={t("ops.common.adminOnly")} />
             </label>
             {setOwnPassword && (
               <Field data-invalid={!!errors.password || undefined}>
@@ -596,7 +651,7 @@ function PasswordDialog({ user, manual, onClose }: { user: AdminUser; manual: bo
             {t("common.actions.cancel")}
           </Button>
           <Button className="w-full sm:w-auto" disabled={busy} onClick={save}>
-            {manual ? t("ops.staff.users.actions.setPassword") : t("ops.staff.users.sendNewPassword")}
+            {manual ? t("ops.staff.users.savePassword") : t("ops.staff.users.sendNewPassword")}
           </Button>
         </>
       }
