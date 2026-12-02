@@ -119,7 +119,7 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section aria-labelledby={id ? `${id}-h` : undefined} className={cn("flex flex-col gap-3", className)}>
+    <section aria-labelledby={id ? `${id}-h` : undefined} className={cn("flex min-w-0 flex-col gap-3", className)}>
       <div className="flex min-h-12 items-center justify-between gap-3">
         <h2 id={id ? `${id}-h` : undefined} className="text-xl font-bold">
           {title}

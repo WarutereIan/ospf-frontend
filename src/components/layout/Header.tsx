@@ -32,7 +32,8 @@ export function Header({ navItems, homePath, title }: { navItems: NavItem[]; hom
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card">
-      <div className="flex min-h-16 items-center gap-2 px-2 lg:px-6">
+      {/* Wraps at large text sizes (200 %) so the language switch and bell never leave the screen. */}
+      <div className="flex min-h-16 flex-wrap items-center gap-2 px-2 lg:px-6">
         {isCompact && (
           <>
             <Button
@@ -46,14 +47,14 @@ export function Header({ navItems, homePath, title }: { navItems: NavItem[]; hom
             >
               <IconMenu2 aria-hidden="true" className="size-6" />
             </Button>
-            <Link to={homePath} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-base font-bold text-foreground">
+            <Link to={homePath} className="flex min-h-12 min-w-[7rem] flex-1 items-center gap-2 text-base font-bold text-foreground">
               <BrandMark />
               <span className="truncate">{title}</span>
             </Link>
           </>
         )}
         {!isCompact && <p className="min-w-0 flex-1 truncate text-lg font-bold text-foreground">{title}</p>}
-        <LanguageSwitch variant={isCompact ? "compact" : "full"} />
+        <LanguageSwitch variant={isCompact ? "compact" : "full"} className="ml-auto" />
         <NotificationBell />
         {!isCompact && user && (
           <>
