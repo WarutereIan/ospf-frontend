@@ -78,11 +78,11 @@ export const officer: HelpGuide[] = [
     summary: "Tuma ushauri kwa SMS na kwenye programu kwa eneo lako, wadi, kikundi au mkulima mmoja.",
     keywords: ["ushauri", "ushauri wa kilimo", "sms", "tuma kwa wakulima", "tuma", "advice", "advisory"],
     steps: [
-      { title: "Fungua Ushauri wa kilimo", body: ["Fungua **Ushauri wa kilimo** (au **Tuma ushauri** kwenye **Eneo langu**, au **Tuma ushauri kwa mkulima huyu** kwenye ukurasa wa mkulima)."] },
+      { title: "Fungua Tuma ushauri", body: ["Fungua **Tuma ushauri** kwenye menyu (au kitufe cha **Tuma ushauri** kwenye **Eneo langu**, au **Tuma ushauri kwa mkulima huyu** kwenye ukurasa wa mkulima)."] },
       {
         title: "Chagua atakayeupata",
         body: ["Chini ya **Nani aupate?** (1) chagua eneo lako lote, kaunti ndogo moja, wadi moja, kikundi kimoja, au mkulima mmoja. Skrini inaonyesha utawafikia wakulima wangapi, kwa SMS na kwenye programu."],
-        figure: { kind: "shot", id: "o-advice", alt: "Ushauri wa kilimo: Nani aupate? (1), Kichwa (2) na Ujumbe (3)." },
+        figure: { kind: "shot", id: "o-advice", alt: "Tuma ushauri: Nani aupate? (1), Kichwa (2) na Ujumbe (3)." },
       },
       { title: "Andika ushauri", body: ["Chagua mada, andika **Kichwa** (2) na **Ujumbe** (3). Andika kwa lugha wakulima wanayoisoma (Kiswahili kwa wengi). Kihesabu kinaonyesha herufi na SMS ngapi (herufi 160 ni SMS moja)."] },
       { title: "Utume", body: ["Bonyeza **Tuma kwa wakulima …**. Kwa zaidi ya watu 20 unaulizwa uangalie tena kabla haujaenda."] },
@@ -91,7 +91,7 @@ export const officer: HelpGuide[] = [
       { tone: "warning", text: "SMS haiwezi kurudishwa. Angalia eneo na maneno kabla ya kutuma." },
       { tone: "note", text: "**Ushauri uliotumwa** inaorodhesha ulichotuma na uliwafikia wangapi. Wakulima wanaupata pia kwenye **Zaidi** → **Ushauri** na kwenye USSD (**7**)." },
     ],
-    action: { label: "Fungua Ushauri wa kilimo", to: "/dashboard/county-officer/advisory" },
+    action: { label: "Fungua Tuma ushauri", to: "/dashboard/county-officer/advisory" },
     related: ["officer-farmers", "farmer-advice"],
     legacyIds: [`${O}#9-send-advice-to-farmers`],
   },

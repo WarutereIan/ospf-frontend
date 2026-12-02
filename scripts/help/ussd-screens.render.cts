@@ -57,7 +57,7 @@ for (const lang of ['en', 'sw']) {
   o.variety = S.varietyChoice(L);
   o.grade = S.gradeChoice(L);
   o.collectedOk = t(L, 'ussd.pickups.collectedOk');
-  o.prices = S.pricesScreen(L, [{ variety: 'KABODE', grade: 'B', avgPricePerKg: 39.25, listings: 2 }, { variety: 'KENYA', grade: 'A', avgPricePerKg: 45, listings: 1 }]);
+  o.prices = S.pricesScreen(L, [{ variety: 'KABODE', label: 'Kabode', grade: 'B', pricePerKg: 39, avgPricePerKg: 39, minPricePerKg: 36, maxPricePerKg: 42, sampleSize: 6, sellers: 4, listings: 6, source: 'SALES', reason: null, windowDays: 30 }, { variety: 'KENYA', label: 'Kenya', grade: 'A', pricePerKg: 45, avgPricePerKg: 45, minPricePerKg: 43, maxPricePerKg: 47, sampleSize: 3, sellers: 3, listings: 3, source: 'SALES', reason: null, windowDays: 30 }]);
   const req = [{ id: 'r', buyerName: 'Sarah Mwangi', variety: 'KABODE', quantity: 300, unit: 'kg', pricePerUnit: 44, priceUnit: 'kg', deadline: new Date('2026-12-09T09:00:00Z') }];
   o.requests = S.renderListPage(L, S.requestsHeader(L), req, S.requestLine(L), 0).text;
   o.requestDetail = S.requestDetail(L, req[0]);

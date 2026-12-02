@@ -273,14 +273,14 @@ export const farmer: HelpGuide[] = [
       {
         title: "Read the message",
         body: [
-          "You get an SMS and a card on Home (1), for example *Your 50 kg Kabode is at Kangundo centre. Sell at KSh 38.50/kg?*",
+          "You get an SMS and a card on Home (1), for example *Your 50 kg Kabode is at Kangundo Aggregation Center. Sell at KSh 38.50 per kg?* It also shows what buyers paid recently.",
         ],
-        figure: { kind: "shot", id: "f-ready-to-sell", alt: "Produce a centre received, on Home: the price asked (1), Yes, sell (2) and Change price (3)." },
+        figure: { kind: "shot", id: "f-ready-to-sell", alt: "Produce a centre received, on Home: the price asked (1), Yes, sell at KSh … (2) and Change price (3)." },
       },
       {
         title: "Say yes, or change the price",
         body: [
-          "Press **Yes, sell** (2) to sell at that price, or **Change price** (3) to type your own price first. When there are too few sales to suggest a price, you type your price.",
+          "Press **Yes, sell at KSh …** (2) to sell at that price, or **Change price** (3) to type your own price first and press **Sell at KSh …**. When there are too few sales to suggest a price, press **Set your price**.",
         ],
       },
       {
@@ -289,7 +289,7 @@ export const farmer: HelpGuide[] = [
       },
     ],
     callouts: [
-      { tone: "note", text: "Until you say yes, the produce stays at the centre and buyers do not see it. You can also answer on USSD: **{{ussd}}** → **9. My produce**." },
+      { tone: "note", text: "Until you say yes, the produce stays at the centre and buyers do not see it. Not ready to sell? Press **Keep it at the centre for now**; you can put it on sale later from **My produce**. You can also answer on USSD: **{{ussd}}** → **9. My produce**." },
     ],
     related: ["sell-produce", "my-produce", "ussd-my-produce"],
     legacyIds: [`${F}#produce-you-delivered-to-a-centre`],

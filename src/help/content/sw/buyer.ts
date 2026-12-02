@@ -74,10 +74,10 @@ export const buyer: HelpGuide[] = [
       {
         title: "Tuma pesa",
         body: ["Fomu inaonyesha **Kiasi cha kulipa** na **Namba ya M-Pesa** ya mkulima (1) (**Nakili namba**). Tuma pesa kwa simu au benki yako."],
-        figure: { kind: "shot", id: "b-pay", alt: "Fomu ya kulipa: namba ya M-Pesa ya mkulima (1), Ulilipa vipi? (2), namba ya muamala (3), Nimetuma … (4) na Tuma — nimelipa (5)." },
+        figure: { kind: "shot", id: "b-pay", alt: "Fomu ya kulipa: namba ya M-Pesa ya mkulima (1), Ulilipa vipi? (2), namba ya muamala (3) na Nimetuma KSh … kwa … (4)." },
       },
-      { title: "Andika namba ya muamala", body: ["Chagua **Ulilipa vipi?** (2) (**M-Pesa** au **Benki**), andika namba ya muamala (3) (kwa mfano SKX7Y2QW1P) au **Namba ya kumbukumbu ya benki**, **Tarehe uliyolipa** na ujumbe ukipenda."] },
-      { title: "Thibitisha na utume", body: ["Weka alama kwenye **Nimetuma KSh … kwa …** (4) na ubonyeze **Tuma — nimelipa** (5). Agizo linaonyesha umelipa na unasubiri mkulima athibitishe. Kisha kituo kinaandaa agizo lako."] },
+      { title: "Andika namba ya muamala", body: ["Chagua **Ulilipa vipi?** (2): **M-Pesa**, **Benki** au taslimu. Andika namba ya muamala (3) (kwa mfano SKX7Y2QW1P) au **Namba ya kumbukumbu ya benki**, **Tarehe uliyolipa** na ujumbe. Kwa taslimu, ujumbe unahitajika: nani alipokea na wapi."] },
+      { title: "Mwambie mkulima umelipa", body: ["Bonyeza **Nimetuma KSh … kwa …** (4). Agizo linaonyesha umelipa na unasubiri mkulima athibitishe. Kisha kituo kinaandaa agizo lako."] },
     ],
     callouts: [
       { tone: "warning", text: "Andika namba ya muamala kama ilivyo kwenye SMS ya M-Pesa. Namba moja inatumika mara moja tu." },

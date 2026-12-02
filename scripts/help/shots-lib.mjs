@@ -68,8 +68,18 @@ export class Api {
     this.apiBase = apiBase.replace(/\/$/, "");
     this.base = base;
   }
+  /** Sign in through the API only (accounts the browser never uses). */
+  async loginAs(role, identifier, password) {
+    this.tokens ??= {};
+    if (this.tokens[role]) return this.tokens[role];
+    const r = await fetch(`${this.apiBase}/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: identifier, password }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`login ${identifier} → ${r.status}`);
+    this.tokens[role] = j.data?.accessToken ?? j.accessToken;
+    return this.tokens[role];
+  }
   async call(role, method, p, body, { ok = true } = {}) {
-    const token = accessToken(this.base, role);
+    const token = this.tokens?.[role] ?? accessToken(this.base, role);
     if (!token) throw new Error(`no session for ${role} (sign-in first)`);
     const isForm = typeof FormData !== "undefined" && body instanceof FormData;
     const r = await fetch(this.apiBase + p, {

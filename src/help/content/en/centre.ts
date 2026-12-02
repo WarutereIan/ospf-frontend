@@ -19,9 +19,9 @@ export const centre: HelpGuide[] = [
       {
         title: "What is on Today?",
         body: [
-          "In and out today (1): kg, deliveries, dispatches and orders. Stock at the centre against your space. **Age of the stock** (2): *Fresh* (under 5 days), *Ageing* (5 to 7 days), *Critical* (over 7 days); press a band to open **Stock** filtered to it. Then your work (3): deliveries to weigh, farm pickups to receive, orders to quality check, orders to prepare and orders ready to release.",
+          "Your work comes first (1): **Deliveries to weigh**, farm pickups to receive, orders to quality check and orders to prepare, each with its button. Below, a summary (2) shows **In today**, **Out today** and the stock in now against your space; press it to open **Stock**, where the age bands are: *Fresh* (under 5 days), *Ageing* (5 to 7 days), *Critical* (over 7 days).",
         ],
-        figure: { kind: "shot", id: "c-today", alt: "Today: in and out today (1), the age of the stock (2) and your work (3)." },
+        figure: { kind: "shot", id: "c-today", alt: "Today: your work (1) and in and out today (2)." },
       },
       {
         title: "What are the alerts?",
@@ -65,7 +65,7 @@ export const centre: HelpGuide[] = [
       {
         title: "Confirm",
         body: [
-          "Confirm the weight. The produce is in stock but not on sale yet: the farmer is asked to confirm the price first (an SMS and a card on their Home). After the farmer says yes and the lead farmer checks it, buyers can see it.",
+          "Press **Confirm weight**. The produce is in stock but not on sale yet: the farmer is asked to confirm the price first (an SMS and a card on their Home). After the farmer says yes and the lead farmer checks it, buyers can see it.",
         ],
       },
     ],
@@ -160,7 +160,7 @@ export const centre: HelpGuide[] = [
       {
         title: "What is on a receipt?",
         body: [
-          "The centre, receipt number, date, farmer, variety, grade, quantity, notes, who recorded it, the batch code and a QR code. Anyone can scan the QR code to see where the produce came from. Use **Save picture**, **Save PDF** or **Print**.",
+          "The centre, receipt number, date, farmer, variety, grade, quantity, notes, who recorded it, the batch code and a QR code. Anyone can scan the QR code to see where the produce came from. Use **Save picture**, **Save PDF** or **Print**, and **Print bag label** for a label to stick on the bags.",
         ],
         figure: { kind: "illustration", name: "receipt-qr", alt: "A receipt with a QR code being scanned by a phone." },
       },
@@ -189,14 +189,14 @@ export const centre: HelpGuide[] = [
       {
         title: "Check it and start",
         body: [
-          "The order page shows the steps (1), the produce, grade and quantity, the payment, how it is collected, the batch and the buyer and farmer with **Call** buttons. Press the next action (2): **Start preparing**.",
+          "The order page shows the steps (1), the produce, grade and quantity, the payment, how it is collected, the batch and the buyer and farmer with **Call** buttons. Press the next action (2): **Start preparing**, then **Ready: tell the buyer to come** when it is packed.",
         ],
         figure: { kind: "shot", id: "c-order", alt: "An order at the centre: the steps (1) and the next action (2)." },
       },
       {
         title: "Choose the batch and quantity",
         body: [
-          "When it is ready, the release sheet opens. Under **Take it from batch** (1), stock set aside for the order comes first, then the right grade, oldest first; a warning shows if the grade differs. Under **Quantity to release** (2) you can release part now and the rest later.",
+          "Press **Release to buyer** to open the release sheet. Under **Take it from batch** (1), stock set aside for the order comes first, then the right grade, oldest first; a warning shows if the grade differs. Under **Quantity to release** (2) you can release part now and the rest later.",
         ],
         figure: { kind: "shot", id: "c-release", alt: "Release sheet: Take it from batch (1), Quantity to release (2) and Release … kg (3)." },
       },

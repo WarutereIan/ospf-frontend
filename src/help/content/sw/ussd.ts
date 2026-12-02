@@ -242,7 +242,7 @@ export const ussd: HelpGuide[] = [
       {
         title: "Uza mazao yaliyopokelewa kituoni",
         body: ["Kituo kikipima mazao yako unapata SMS. Fungua **9**, chagua mazao yanayokusubiri, kisha chagua kuuza kwa bei iliyoonyeshwa, kubadilisha bei, au kuyaacha kituoni."],
-        figure: { kind: "ussd", screen: "produceAwaiting", alt: "USSD: Kabode kilo 50 daraja A Kangundo, 1 Uza kwa KSh 38.50/kg, 2 Badilisha bei, 3 Acha kituoni." },
+        figure: { kind: "ussd", screen: "produceAwaiting", alt: "USSD: Kabode daraja A kilo 50 kituo Kangundo. Uza kwa KSh 38.50/kg? 1 Ndiyo, uza, 2 Badilisha bei, 3 Acha kituoni." },
       },
     ],
     callouts: [{ tone: "note", text: "Mkulima kiongozi wako anakagua, kisha wanunuzi wanaweza kuyaona. Mpaka ujibu, wanunuzi hawayaoni." }],

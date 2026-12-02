@@ -16,8 +16,8 @@ export const centre: HelpGuide[] = [
     points: [
       {
         title: "Leo kuna nini?",
-        body: ["Kilichoingia na kutoka leo (1): kilo, mizigo, mizigo iliyotoka na maagizo. Mzigo kituoni ukilinganisha na nafasi. **Umri wa mzigo** (2): *mpya* (chini ya siku 5), *unazeeka* (siku 5 hadi 7), *hatari* (zaidi ya siku 7); bonyeza kundi kufungua **Mzigo** ukiwa umechujwa. Kisha kazi zako (3): mizigo ya kupima, uchukuzi wa mashambani wa kupokea, maagizo ya kukagua, maagizo ya kuandaa na maagizo tayari kutolewa."],
-        figure: { kind: "shot", id: "c-today", alt: "Leo: kilichoingia na kutoka leo (1), umri wa mzigo (2) na kazi zako (3)." },
+        body: ["Kazi yako inakuja kwanza (1): **Mizigo ya kupima**, uchukuzi wa shambani wa kupokea, maagizo ya kukagua na maagizo ya kuandaa, kila moja na kitufe chake. Chini, muhtasari (2) unaonyesha kilichoingia leo, kilichotoka leo na mzigo uliopo ukilinganisha na nafasi; ubonyeze kufungua **Mzigo**, ambako kuna makundi ya umri: *mpya* (chini ya siku 5), *unazeeka* (siku 5 hadi 7), *hatari* (zaidi ya siku 7)."],
+        figure: { kind: "shot", id: "c-today", alt: "Leo: kazi yako (1) na kilichoingia na kutoka leo (2)." },
       },
       { title: "Tahadhari ni zipi?", body: ["Mzigo mdogo, mafungu ya zaidi ya siku 7 na ghala karibu kujaa. Unazipata pia kwa SMS."] },
       { title: "Vingine viko wapi?", body: ["Vitufe vya chini: **Leo**, **Pokea mzigo**, **Maagizo**, **Mzigo**. **Zaidi** ina **Pokea kutoka wadi**, **Toa mzigo**, **Linganisha maagizo na mzigo**, **Ripoti**, **Wakulima**, **Wasifu na lugha**, msaada na kutoka."] },
@@ -42,7 +42,7 @@ export const centre: HelpGuide[] = [
       },
       { title: "Upime", body: ["Weka mazao kwenye mizani na uandike **Uzito kwenye mizani (kg)**."] },
       { title: "Panga daraja", body: ["Chagua daraja, au tumia **Panga daraja kwa orodha ya ukaguzi**. Andika maelezo ukihitaji (kwa mfano *uzito pungufu, madaraja mchanganyiko*)."] },
-      { title: "Thibitisha", body: ["Thibitisha uzito. Mazao yamo kwenye mzigo lakini bado hayajawekwa sokoni: mkulima anaombwa kwanza akubali bei (SMS na kadi kwenye Mwanzo wake). Akikubali na mkulima kiongozi akikagua, wanunuzi wanaweza kuyaona."] },
+      { title: "Thibitisha", body: ["Bonyeza **Thibitisha uzito**. Mazao yamo kwenye mzigo lakini bado hayajawekwa sokoni: mkulima anaombwa kwanza akubali bei (SMS na kadi kwenye Mwanzo wake). Akikubali na mkulima kiongozi akikagua, wanunuzi wanaweza kuyaona."] },
     ],
     callouts: [{ tone: "note", text: "Kukataa mzigo, bonyeza **Kataa mzigo**, chagua au andika sababu (kwa mfano **Imeoza au imeharibika**) na uthibitishe. Mkulima anapata SMS." }],
     action: { label: "Fungua Pokea mzigo", to: "/dashboard/aggregation/stock-in" },
@@ -107,7 +107,7 @@ export const centre: HelpGuide[] = [
       { title: "Kuna risiti gani?", body: ["Mazao yaliyopokelewa, yaliyopokelewa kutoka kituo cha wadi, hati za kutoa mzigo na uchukuzi uliopokelewa. Bonyeza **Risiti** kwenye kumbukumbu ya karibuni, au **Onyesha risiti** baada ya kuhifadhi."] },
       {
         title: "Risiti ina nini?",
-        body: ["Kituo, namba ya risiti, tarehe, mkulima, aina, daraja, kiasi, maelezo, aliyerekodi, namba ya fungu na QR. Yeyote anaweza kuskani QR kuona mazao yalikotoka. Tumia **Hifadhi picha**, **Hifadhi PDF** au **Chapisha**."],
+        body: ["Kituo, namba ya risiti, tarehe, mkulima, aina, daraja, kiasi, maelezo, aliyerekodi, namba ya fungu na QR. Yeyote anaweza kuskani QR kuona mazao yalikotoka. Tumia **Hifadhi picha**, **Hifadhi PDF** au **Chapisha**, na **Chapisha lebo ya magunia** upate lebo ya kubandika kwenye magunia."],
         figure: { kind: "illustration", name: "receipt-qr", alt: "Risiti yenye QR ikiskaniwa kwa simu." },
       },
       { title: "Kwa nini namba za fungu ni fupi?", body: ["Namba mpya za fungu ni kama *KNG-0212-07* (kituo, siku na mwezi, namba), ili uziandike kwenye magunia kwa mkono. Namba ndefu za zamani bado zinafanya kazi kila mahali."] },
@@ -131,12 +131,12 @@ export const centre: HelpGuide[] = [
       },
       {
         title: "Liangalie na uanze",
-        body: ["Ukurasa wa agizo unaonyesha hatua (1), mazao, daraja na kiasi, malipo, jinsi litakavyochukuliwa, fungu, na mnunuzi na mkulima pamoja na vitufe vya **Piga simu**. Bonyeza hatua inayofuata (2): **Anza kuandaa**."],
+        body: ["Ukurasa wa agizo unaonyesha hatua (1), mazao, daraja na kiasi, malipo, jinsi litakavyochukuliwa, fungu, na mnunuzi na mkulima pamoja na vitufe vya **Piga simu**. Bonyeza hatua inayofuata (2): **Anza kuandaa**, kisha **Tayari: mwambie mnunuzi aje** likishafungwa."],
         figure: { kind: "shot", id: "c-order", alt: "Agizo kituoni: hatua (1) na hatua inayofuata (2)." },
       },
       {
         title: "Chagua fungu na kiasi",
-        body: ["Likiwa tayari, fomu ya kutoa inafunguka. Chini ya **Toa kutoka fungu** (1), mzigo uliowekwa kando kwa agizo hili unakuja kwanza, kisha daraja sahihi, la zamani kwanza; onyo linaonekana daraja likitofautiana. Chini ya **Kiasi cha kutoa** (2) unaweza kutoa sehemu sasa na iliyobaki baadaye."],
+        body: ["Bonyeza **Toa kwa mnunuzi** kufungua fomu ya kutoa. Chini ya **Toa kutoka fungu** (1), mzigo uliowekwa kando kwa agizo hili unakuja kwanza, kisha daraja sahihi, la zamani kwanza; onyo linaonekana daraja likitofautiana. Chini ya **Kiasi cha kutoa** (2) unaweza kutoa sehemu sasa na iliyobaki baadaye."],
         figure: { kind: "shot", id: "c-release", alt: "Fomu ya kutoa: Toa kutoka fungu (1), Kiasi cha kutoa (2) na Toa … kg (3)." },
       },
       { title: "Weka gari na picha", body: ["Jaza **Gari na dereva** (si lazima: namba ya gari, jina na simu ya dereva), maelezo ya kutoa na picha za mzigo."] },
@@ -156,13 +156,13 @@ export const centre: HelpGuide[] = [
     keywords: ["namba ya kuchukua", "kukabidhi", "amechukua", "mnunuzi anachukua", "kitambulisho", "hana namba", "hand over", "pickup code"],
     hero: { kind: "illustration", name: "pickup-code", alt: "" },
     steps: [
-      { title: "Fungua agizo mnunuzi akifika", body: ["Fungua agizo lililotolewa na ubonyeze kitufe cha kumkabidhi mnunuzi."] },
+      { title: "Fungua agizo mnunuzi akifika", body: ["Fungua agizo lililotolewa na ubonyeze **Mkabidhi mnunuzi**."] },
       {
         title: "Omba namba ya kuchukua",
         body: ["Omba **Namba ya kuchukua ya mnunuzi** (1): tarakimu 6 zilizo kwenye agizo lake au SMS yake. Iandike. Inahakikiwa na agizo; namba isiyo sahihi inakataliwa."],
         figure: { kind: "shot", id: "c-collect", alt: "Kukabidhi: Namba ya kuchukua ya mnunuzi (1) na kitufe cha kurekodi kukabidhi (2)." },
       },
-      { title: "Hana namba? Andika anayechukua", body: ["Mtu asipoweza kutoa namba (kwa mfano mtu anamchukulia mnunuzi), chagua kwamba mnunuzi hana namba. Angalia kitambulisho chake na uandike jina lake kama lilivyo kwenye kitambulisho, simu, namba ya kitambulisho na kwa nini hakuna namba. Mnunuzi anapata SMS ya aliyechukua."] },
+      { title: "Hana namba? Andika anayechukua", body: ["Mtu asipoweza kutoa namba (kwa mfano mtu anamchukulia mnunuzi), chagua **Mnunuzi hana namba**. Angalia kitambulisho chake na uandike jina lake kama lilivyo kwenye kitambulisho, simu, **Namba ya kitambulisho** na kwa nini hakuna namba. Mnunuzi anapata SMS ya aliyechukua."] },
       { title: "Rekodi kukabidhi", body: ["Bonyeza kitufe (2) kurekodi. Agizo linaonyesha limekabidhiwa."] },
     ],
     callouts: [{ tone: "warning", text: "Kabidhi tu kwa namba sahihi, au ukiwa umeandika maelezo ya kitambulisho cha anayechukua. Usimkabidhi mtu usiyeweza kumtambua." }],

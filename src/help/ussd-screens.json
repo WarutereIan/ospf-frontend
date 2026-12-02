@@ -1,7 +1,5 @@
 {
-  "pending": [
-    "produceAwaiting"
-  ],
+  "pending": [],
   "en": {
     "pinSetup": "Welcome to OFSP Marketplace.\nCreate a 4-digit PIN to protect your account.\nEnter new PIN:",
     "pinEnter": "OFSP Marketplace\nEnter your 4-digit PIN:",
@@ -17,8 +15,8 @@
     "dates": "Kangundo Aggregation Center\n1. 3 Dec 2026 11:00 am (850 kg free)\n2. 5 Dec 2026 9:00 am (1,000 kg free)\n98. Back 99. Main",
     "pickupConfirm": "Book this pickup?\nKangundo Aggregation Center\n3 Dec 2026 11:00 am\n150 kg\n1. Yes, book\n2. Cancel",
     "bookingDetail": "Kivaani, near the church\n3 Dec 2026 11:00 am\n150 kg\nBooked\n1. Cancel pickup\n2. My produce was collected\n98. Back 99. Main",
-    "grade": "Which grade?\n1. Grade A\n2. Grade B\n3. Grade C\n98. Back 99. Main",
-    "prices": "Prices now (per kg)\nKabode grade B: KSh 39.25\nKenya grade A: KSh 45\n98. Back 99. Main",
+    "grade": "Which grade?\n1. Grade A\n2. Grade B\n3. Grade C\n4. Not sure (centre grades it)\n98. Back 99. Main",
+    "prices": "Prices now (per kg)\nKabode grade B: KSh 39\nKenya grade A: KSh 45\n98. Back 99. Main",
     "requestDetail": "Sarah Mwangi wants 300 kg Kabode\nBy: 9 Dec 2026\nPrice: KSh 44 per kg\n1. Offer my produce\n98. Back 99. Main",
     "offerConfirm": "Send this offer?\n150 kg Kabode at KSh 44/kg\nTotal: KSh 6,600\n1. Yes, send\n2. Cancel",
     "inputDetail": "Kabode vines (certified)\nKSh 5 per cutting\nAvailable: 800\nCollect at: Nairobi\nHow many (cutting)?\n98. Back 99. Main",
@@ -26,32 +24,32 @@
     "language": "Chagua lugha / Choose language\n1. Kiswahili\n2. English",
     "produce": "My produce\n1. Kabode 200 kg KSh 40/kg on sale\n2. Kakamega 120 kg KSh 42/kg fix it\n3. Kabode B 260 kg at centre\n98. Back 99. Main",
     "producePriceConfirm": "Change the price to KSh 42/kg?\nThe lead farmer must approve it again.\n1. Yes, change\n2. Cancel",
-    "produceAwaiting": "50kg Kabode A at Kangundo\n1. Sell at KSh 38.50/kg\n2. Change price\n3. Keep at centre\n0. Back"
+    "produceAwaiting": "Kabode A 50 kg at Kangundo\nSell at KSh 38.50/kg?\n1. Yes, sell\n2. Change price\n3. Keep at centre\n98. Back 99. Main"
   },
   "sw": {
     "pinSetup": "Karibu OFSP Marketplace.\nTengeneza PIN ya tarakimu 4 kulinda akaunti yako.\nWeka PIN mpya:",
     "pinEnter": "OFSP Marketplace\nWeka PIN yako ya tarakimu 4:",
     "pinWrong": "PIN si sahihi. Majaribio 2 yamebaki.\nWeka PIN yako ya tarakimu 4:",
     "pinLocked": "Umekosea PIN mara nyingi. Huduma imefungwa. Jaribu tena baada ya dakika 30 au piga simu kwa msaada wa OFSP.",
-    "main": "OFSP Marketplace\n1. Maagizo yangu\n2. Malipo yangu\n3. Ukusanyaji\n4. Bei za soko\n5. Maombi ya wanunuzi\n6. Pembejeo\n7. Ushauri wa kilimo\n8. Lugha/Language\n9. Mazao yangu\n0. Toka",
+    "main": "OFSP Marketplace\n1. Maagizo yangu\n2. Malipo yangu\n3. Uchukuzi\n4. Bei za soko\n5. Maombi ya wanunuzi\n6. Pembejeo\n7. Ushauri wa kilimo\n8. Lugha/Language\n9. Mazao yangu\n0. Toka",
     "orders": "Maagizo yangu\n1. 50 kg KSh 2,000 - Jipya - kubali?\n2. 40 kg KSh 1,540 - Amesema amelipa\n3. 20 kg KSh 900 - Inasubiri malipo\n4. 10 kg KSh 450 - Imekamilika\n98. Rudi 99. Mwanzo",
     "orderNew": "ORD-20261202-000005\nMnunuzi: Sarah Mwangi\n50 kg Kabode kwa KSh 40/kg\nJumla: KSh 2,000\n1. Kubali agizo\n2. Kataa agizo\n98. Rudi 99. Mwanzo",
-    "orderPaid": "ORD-20261202-000001\nSarah Mwangi amesema amelipa KSh 1,540.\nNamba ya M-Pesa: QJK3XYZ7AB\nAngalia M-Pesa yako.\n1. Ndiyo, nimepokea KSh 1,540\n2. Sijapokea pesa\n98. Rudi 99. Mwanzo",
+    "orderPaid": "ORD-20261202-000001\nSarah Mwangi amesema amelipa KSh 1,540.\nNamba ya M-Pesa: QJK3XYZ7AB\nAngalia M-Pesa yako.\n1. Ndiyo, nimepokea KSh 1,540\n2. Sijapokea\n98. Rudi 99. Mwanzo",
     "disputeAsk": "Ripoti kwamba hujapokea KSh 1,540? Tutamjulisha mnunuzi na kukupigia simu.\n1. Ndiyo, ripoti\n98. Rudi",
     "payments": "Malipo yangu\n1. KSh 1,540 - Angalia M-Pesa\n2. KSh 450 - Imepokelewa\n98. Rudi 99. Mwanzo",
-    "pickupsMenu": "Ukusanyaji\n1. Panga ukusanyaji\n2. Ukusanyaji wangu\n98. Rudi 99. Mwanzo",
+    "pickupsMenu": "Uchukuzi\n1. Panga uchukuzi\n2. Uchukuzi wangu\n98. Rudi 99. Mwanzo",
     "dates": "Kangundo Aggregation Center\n1. 3 Des 2026 11:00 (nafasi 850 kg)\n2. 5 Des 2026 09:00 (nafasi 1,000 kg)\n98. Rudi 99. Mwanzo",
-    "pickupConfirm": "Panga ukusanyaji huu?\nKangundo Aggregation Center\n3 Des 2026 11:00\n150 kg\n1. Ndiyo, panga\n2. Ghairi",
-    "bookingDetail": "Kivaani, near the church\n3 Des 2026 11:00\n150 kg\nImepangwa\n1. Ghairi ukusanyaji\n2. Mazao yangu yamechukuliwa\n98. Rudi 99. Mwanzo",
-    "grade": "Daraja gani?\n1. Daraja A\n2. Daraja B\n3. Daraja C\n98. Rudi 99. Mwanzo",
-    "prices": "Bei za sasa (kwa kilo)\nKabode daraja B: KSh 39.25\nKenya daraja A: KSh 45\n98. Rudi 99. Mwanzo",
+    "pickupConfirm": "Panga uchukuzi huu?\nKangundo Aggregation Center\n3 Des 2026 11:00\n150 kg\n1. Ndiyo, panga\n2. Ghairi",
+    "bookingDetail": "Kivaani, near the church\n3 Des 2026 11:00\n150 kg\nImepangwa\n1. Ghairi uchukuzi\n2. Mazao yangu yamechukuliwa\n98. Rudi 99. Mwanzo",
+    "grade": "Daraja gani?\n1. Daraja A\n2. Daraja B\n3. Daraja C\n4. Sijui (kituo kitapanga)\n98. Rudi 99. Mwanzo",
+    "prices": "Bei za sasa (kwa kilo)\nKabode daraja B: KSh 39\nKenya daraja A: KSh 45\n98. Rudi 99. Mwanzo",
     "requestDetail": "Sarah Mwangi anataka Kabode 300 kg\nKabla ya: 9 Des 2026\nBei: KSh 44 kwa kg\n1. Toa mazao yangu\n98. Rudi 99. Mwanzo",
     "offerConfirm": "Tuma ofa hii?\n150 kg Kabode kwa KSh 44/kg\nJumla: KSh 6,600\n1. Ndiyo, tuma\n2. Ghairi",
-    "inputDetail": "Kabode vines (certified)\nKSh 5 kwa cutting\nZipo: 800\nChukua: Nairobi\nNgapi (cutting)?\n98. Rudi 99. Mwanzo",
+    "inputDetail": "Kabode vines (certified)\nKSh 5 kwa kipandikizi\nZipo: 800\nChukua: Nairobi\nNgapi (kipandikizi)?\n98. Rudi 99. Mwanzo",
     "advice": "Ushauri wa kilimo\n1. Keep roots in the shade\n98. Rudi 99. Mwanzo",
     "language": "Chagua lugha / Choose language\n1. Kiswahili\n2. English",
     "produce": "Mazao yangu\n1. Kabode 200 kg KSh 40/kg inauzwa\n2. Kakamega 120 kg KSh 42/kg rekebisha\n3. Kabode B 260 kg kituoni\n98. Rudi 99. Mwanzo",
     "producePriceConfirm": "Badilisha bei iwe KSh 42/kg?\nMkulima kiongozi ataidhinisha tena.\n1. Ndiyo, badilisha\n2. Ghairi",
-    "produceAwaiting": "50kg Kabode A Kangundo\n1. Uza kwa KSh 38.50/kg\n2. Badilisha bei\n3. Acha kituoni\n0. Rudi"
+    "produceAwaiting": "Kabode A 50 kg kituo Kangundo\nUza kwa KSh 38.50/kg?\n1. Ndiyo, uza\n2. Badilisha bei\n3. Acha kituoni\n98. Rudi 99. Mwanzo"
   }
 }

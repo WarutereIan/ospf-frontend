@@ -89,7 +89,7 @@ export const farmer: HelpGuide[] = [
     points: [
       {
         title: "Hatua nne zinamaanisha nini?",
-        body: ["Kila agizo linaonyesha kinachofuata na hatua nne (2): **Imekubaliwa** → **Imelipwa** → **Imekusanywa** → **Imekamilika**. *Unasubiri mnunuzi alipe* (1) ina maana umekubali na mnunuzi bado hajalipa. *Inakusanywa* ina maana mazao yako njiani kwenda kituoni, au yako kituoni. *Imekamilika* ina maana mnunuzi ameyapata."],
+        body: ["Kila agizo linaonyesha kinachofuata na hatua nne (2): **Imekubaliwa** → **Imelipwa** → **Iko kituoni** → **Imekamilika**. *Unasubiri mnunuzi alipe* (1) ina maana umekubali na mnunuzi bado hajalipa. *Inakusanywa* ina maana mazao yako njiani kwenda kituoni, au yako kituoni. *Imekamilika* ina maana mnunuzi ameyapata."],
         figure: { kind: "shot", id: "f-order-accepted", alt: "Agizo lililokubaliwa: Unasubiri mnunuzi alipe (1) na hatua nne (2)." },
       },
       {
@@ -219,13 +219,13 @@ export const farmer: HelpGuide[] = [
     steps: [
       {
         title: "Soma ujumbe",
-        body: ["Utapata SMS na kadi kwenye Mwanzo (1), kwa mfano *Kabode yako kilo 50 iko kituo cha Kangundo. Uza kwa KSh 38.50/kg?*"],
-        figure: { kind: "shot", id: "f-ready-to-sell", alt: "Mazao yaliyopokelewa kituoni, kwenye Mwanzo: bei inayoulizwa (1), Ndiyo, uza (2) na Badilisha bei (3)." },
+        body: ["Utapata SMS na kadi kwenye Mwanzo (1), kwa mfano *Kabode yako kilo 50 iko Kangundo Aggregation Center. Uza kwa KSh 38.50 kwa kilo?* Inaonyesha pia wanunuzi walilipa kiasi gani hivi karibuni."],
+        figure: { kind: "shot", id: "f-ready-to-sell", alt: "Mazao yaliyopokelewa kituoni, kwenye Mwanzo: bei inayoulizwa (1), Ndiyo, uza kwa KSh … (2) na Badilisha bei (3)." },
       },
-      { title: "Kubali, au badilisha bei", body: ["Bonyeza **Ndiyo, uza** (2) kuuza kwa bei hiyo, au **Badilisha bei** (3) kuandika bei yako kwanza. Mauzo yakiwa machache mno kupendekeza bei, utaandika bei yako."] },
+      { title: "Kubali, au badilisha bei", body: ["Bonyeza **Ndiyo, uza kwa KSh …** (2) kuuza kwa bei hiyo, au **Badilisha bei** (3) kuandika bei yako kwanza kisha ubonyeze **Uza kwa KSh …**. Mauzo yakiwa machache mno kupendekeza bei, bonyeza **Weka bei yako**."] },
       { title: "Subiri mkulima kiongozi wako", body: ["Mkulima kiongozi wako anakagua kama kawaida. Kisha wanunuzi wanaweza kuyaona na kuyaagiza."] },
     ],
-    callouts: [{ tone: "note", text: "Mpaka ukubali, mazao yanabaki kituoni na wanunuzi hawayaoni. Unaweza pia kujibu kwa USSD: **{{ussd}}** → **9. Mazao yangu**." }],
+    callouts: [{ tone: "note", text: "Mpaka ukubali, mazao yanabaki kituoni na wanunuzi hawayaoni. Hutaki kuuza sasa? Bonyeza **Yaache kituoni kwa sasa**; unaweza kuyaweka sokoni baadaye kutoka **Mazao yangu**. Unaweza pia kujibu kwa USSD: **{{ussd}}** → **9. Mazao yangu**." }],
     related: ["sell-produce", "my-produce", "ussd-my-produce"],
     legacyIds: [`${F}#produce-you-delivered-to-a-centre`],
   },

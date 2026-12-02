@@ -102,15 +102,15 @@ export const officer: HelpGuide[] = [
     keywords: ["advice", "advisory", "sms", "message farmers", "send", "broadcast", "ushauri"],
     steps: [
       {
-        title: "Open Advisory",
-        body: ["Open **Advisory** (or **Send advice** on **My area**, or **Send advice to this farmer** on a farmer page)."],
+        title: "Open Send advice",
+        body: ["Open **Send advice** in the menu (or **Send advice** on **My area**, or **Send advice to this farmer** on a farmer page)."],
       },
       {
         title: "Choose who gets it",
         body: [
           "Under **Who should get it?** (1) choose your whole area, one sub-county, one ward, one farmer group, or one farmer. The screen shows how many farmers it will reach, by SMS and in the app.",
         ],
-        figure: { kind: "shot", id: "o-advice", alt: "Advisory: Who should get it? (1), Title (2) and Message (3)." },
+        figure: { kind: "shot", id: "o-advice", alt: "Send advice: Who should get it? (1), Title (2) and Message (3)." },
       },
       {
         title: "Write the advice",
@@ -127,7 +127,7 @@ export const officer: HelpGuide[] = [
       { tone: "warning", text: "An SMS cannot be taken back. Check the area and the words before you send." },
       { tone: "note", text: "**Advice sent** lists what you sent and how many it reached. Farmers also find it in **More** → **Advice** and on USSD (**7. Farming advice**)." },
     ],
-    action: { label: "Open Advisory", to: "/dashboard/county-officer/advisory" },
+    action: { label: "Open Send advice", to: "/dashboard/county-officer/advisory" },
     related: ["officer-farmers", "farmer-advice"],
     legacyIds: [`${O}#9-send-advice-to-farmers`],
   },

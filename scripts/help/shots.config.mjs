@@ -122,6 +122,63 @@ const kabodeStock = memo("kabodeStock", async () => {
   return api.post("centre", "/aggregation/stock-in", { centerId: c.id, farmerId: f.id, variety: "KABODE", quantity: 300, qualityGrade: "B", notes: "Sorted roots" }, { ok: false });
 });
 
+/**
+ * Today's price needs at least 3 other farmers selling the same kind (AUDIT3 §2),
+ * so the stack gets two more demo farmers (made by the administrator) who, with
+ * the lead farmer, put Kabode grade B on sale. Without this the "Sell at KSh …?"
+ * card has no price to suggest.
+ */
+const SELLERS = [
+  { phone: "+254700100201", email: "mary.mutiso@example.com", firstName: "Mary", lastName: "Mutiso", price: 37 },
+  { phone: "+254700100202", email: "peter.kioko@example.com", firstName: "Peter", lastName: "Kioko", price: 41 },
+];
+const SELLER_PASSWORD = "Demo#Pass123";
+const marketSellers = memo("marketSellers", async () => {
+  const existing = list(await api.get("admin", "/users?limit=200&role=FARMER"));
+  for (const sl of SELLERS) {
+    if (!existing.some((u) => u.email === sl.email || u.phone === sl.phone)) {
+      await api.post("admin", "/users", {
+        email: sl.email, phone: sl.phone, password: SELLER_PASSWORD, role: "FARMER",
+        profile: { firstName: sl.firstName, lastName: sl.lastName, county: "Machakos", subcounty: "Kangundo", ward: "Kangundo" },
+      }, { ok: false });
+    }
+    await api.loginAs(sl.email, sl.email, SELLER_PASSWORD).catch(() => null);
+  }
+  const sellers = [...SELLERS.map((x) => ({ role: x.email, price: x.price })), { role: "lead", price: 39 }];
+  const c = await centre();
+  for (const sl of sellers) {
+    const mine = list(await api.get(sl.role, "/marketplace/listings?mine=true").catch(() => [])).concat(list(await api.get("buyer", "/marketplace/listings?status=ACTIVE&limit=100")));
+    const meId = (await api.get(sl.role, "/users/me").catch(() => null))?.id;
+    if (!meId) continue;
+    if (mine.some((l) => (l.farmerId === meId || l.farmer?.id === meId) && l.status === "ACTIVE" && String(l.variety).toUpperCase() === "KABODE")) continue;
+    const l = await api.post(sl.role, "/marketplace/listings", {
+      variety: "KABODE", quantity: 300, pricePerKg: sl.price, qualityGrade: "B", harvestDate: new Date().toISOString(),
+      location: "Kangundo", county: "Machakos", productType: "FRESH_ROOTS", aggregationCenterId: c?.id,
+    }, { ok: false });
+    if (l?.id) {
+      const ok = await api.post("lead", `/marketplace/listings/${l.id}/approve`, {}, { ok: false });
+      if (ok?.error) await api.post("staff", `/marketplace/listings/${l.id}/approve`, {}, { ok: false });
+    }
+  }
+  return true;
+});
+
+/** Produce the centre weighed for John, waiting for him to say yes, with a suggested price. */
+const readyToSell = memo("readyToSell", async () => {
+  await marketSellers();
+  const f = (await me()).farmer;
+  const mine = list(await api.get("farmer", `/marketplace/listings?farmerId=${f.id}`));
+  const waiting = mine.filter((l) => l.status === "AWAITING_FARMER");
+  // Older waiting produce without a price would crowd Home: keep it at the centre.
+  for (const l of waiting.filter((x) => !(Number(x.suggestedPricePerKg ?? x.pricePerKg) > 0))) {
+    await api.post("farmer", `/marketplace/listings/${l.id}/keep-at-centre`, {}, { ok: false });
+  }
+  const priced = waiting.find((x) => Number(x.suggestedPricePerKg ?? x.pricePerKg) > 0);
+  if (priced) return priced;
+  const c = await centre();
+  return api.post("centre", "/aggregation/stock-in", { centerId: c.id, farmerId: f.id, variety: "KABODE", quantity: 50, qualityGrade: "B", notes: "Sorted roots" }, { ok: false });
+});
+
 async function farmerListings() {
   const f = (await me()).farmer;
   return list(await api.get("farmer", `/marketplace/listings?farmerId=${f.id}`));
@@ -175,10 +232,12 @@ async function orderProcessing() {
   await kabodeStock();
   const f = (await me()).farmer;
   const orders = await buyerOrders();
-  const found = orders.find((o) => ["PROCESSING", "READY_TO_PROCESS"].includes(o.status) && (o.farmerId === f.id || o.farmer?.id === f.id) && o.fulfillmentType !== "request_transport");
-  if (found?.status === "PROCESSING") return found;
-  const o = found ?? (await orderIn("PAYMENT_CONFIRMED_ANY"));
+  const mineOrder = (o) => (o.farmerId === f.id || o.farmer?.id === f.id) && o.fulfillmentType !== "request_transport";
+  const ready = orders.find((o) => o.status === "READY_FOR_COLLECTION" && mineOrder(o));
+  if (ready) return ready;
+  const o = orders.find((x) => ["PROCESSING", "READY_TO_PROCESS"].includes(x.status) && mineOrder(x)) ?? (await orderIn("PAYMENT_CONFIRMED_ANY"));
   await api.put("centre", `/marketplace/orders/${o.id}/start-processing`, {}, { ok: false });
+  await api.put("centre", `/marketplace/orders/${o.id}/ready-for-collection`, {}, { ok: false });
   return api.get("buyer", `/marketplace/orders/${o.id}`);
 }
 
@@ -197,7 +256,7 @@ async function orderReleased() {
   const orders = await buyerOrders();
   const released = orders.find((o) => o.status === "RELEASED" && mineOrder(o));
   if (released) return released;
-  const o = orders.find((x) => ["READY_FOR_COLLECTION", "PROCESSING"].includes(x.status) && mineOrder(x)) ?? (await orderProcessing());
+  const o = await orderProcessing();
   const full = await api.get("buyer", `/marketplace/orders/${o.id}`);
   const variety = String(full.variety ?? full.listing?.variety ?? "").toUpperCase();
   const c = await centre();
@@ -620,11 +679,12 @@ const recipes = {
     return { crop: [review, submit], marks: [[1, card(review)], [2, submit]] };
   }),
   "f-ready-to-sell": phone("farmer", async (page) => {
+    await readyToSell();
     await go(page, "/dashboard/farmer/home");
     const yes = page.getByRole("button", { name: /^(Yes, sell|Ndiyo, uza)/i }).first();
     if (!(await yes.count())) throw new Error("no 'Sell at KSh …?' card on Home (needs the audit-3 Ready to sell screen and produce a centre weighed for this farmer)");
     const c = card(yes);
-    return { crop: [c], marks: [[1, c.locator("h2, h3, p").first()], [2, yes], [3, c.getByRole("button", { name: /Change price|Badilisha bei/i }).first()]] };
+    return { crop: [c], marks: [[1, c.getByRole("heading").first()], [2, yes], [3, c.getByRole("button", { name: /^(Change price|Badilisha bei)$/i }).first()]] };
   }),
   "f-my-produce": phone("farmer", async (page, ctx) => {
     await activeListing();
@@ -693,15 +753,16 @@ const recipes = {
   "f-requests": phone("farmer", async (page, ctx) => {
     await openRequest();
     await go(page, "/dashboard/farmer/sell");
-    const send = page.getByRole("button", { name: /Send your price|Make an offer|Tuma bei|Toa ofa/i }).first();
-    await send.scrollIntoViewIfNeeded();
-    return { crop: [card(send)], marks: [[1, card(send)], [2, send]] };
+    const region = page.getByRole("region", { name: R(ctx, "farmer.a3.looking.title") });
+    const send = region.getByRole("button", { name: R(ctx, "farmer.a3.looking.sendPrice") }).first();
+    const item = send.locator("xpath=ancestor::article[1]");
+    return { crop: [item], marks: [[1, item], [2, send]] };
   }),
-  "f-request-price": phone("farmer", async (page) => {
+  "f-request-price": phone("farmer", async (page, ctx) => {
     await tall(page);
     await openRequest();
     await go(page, "/dashboard/farmer/sell");
-    await page.getByRole("button", { name: /Send your price|Make an offer|Tuma bei|Toa ofa/i }).first().click();
+    await page.getByRole("region", { name: R(ctx, "farmer.a3.looking.title") }).getByRole("button", { name: R(ctx, "farmer.a3.looking.sendPrice") }).last().click();
     const d = dialog(page);
     await d.waitFor();
     await page.waitForTimeout(400);
@@ -847,7 +908,7 @@ const recipes = {
     await code.fill("SKX7Y2QW1P");
     return {
       crop: [d], within: d, fixed: true,
-      marks: [[1, d.getByRole("region").first()], [2, d.getByRole("group").first()], [3, code], [4, d.getByRole("checkbox").first()], [5, button(d, ctx, "buyer.pay.submit")]],
+      marks: [[1, d.getByRole("region").first()], [2, d.getByRole("group").first()], [3, code], [4, d.getByRole("button", { name: R(ctx, "buyer.pay.confirm") }).last()]],
       after: () => closeDialogs(page),
     };
   }),
@@ -920,10 +981,9 @@ const recipes = {
   // ---- collection centre
   "c-today": phone("centre", async (page, ctx) => {
     await go(page, "/dashboard/aggregation/today");
-    const inToday = text(page, ctx, "ops.aggregation.todayPlus.inToday");
-    const age = heading(page, ctx, "ops.aggregation.todayPlus.ageTitle");
-    const work = page.getByRole("heading", { name: /Deliveries to weigh|Your work|Orders to prepare|Kazi|Mizigo ya kupima/i }).first();
-    return { crop: [card(inToday), work], marks: [[1, card(inToday)], [2, card(age)], [3, work]] };
+    const work = page.locator("main").getByRole("region").first();
+    const summary = page.locator("main").getByRole("link").filter({ hasText: R(ctx, "ops.aggregation.todayPlus.inToday") }).first();
+    return { crop: [work.getByRole("heading").first(), work.locator("article").first(), summary], marks: [[1, work.getByRole("heading").first()], [2, summary]] };
   }),
   "c-stock-in": phone("centre", async (page, ctx) => {
     await go(page, "/dashboard/aggregation/stock-in");
@@ -999,12 +1059,7 @@ const recipes = {
     await tall(page);
     const o = await orderProcessing();
     await go(page, `/dashboard/aggregation/orders/${o.id}`);
-    const start = page.locator("main").getByRole("button", { name: R(ctx, "ops.aggregation.orders.startAction") });
-    if (await start.count()) {
-      await start.first().click();
-      await page.waitForTimeout(1500);
-    }
-    await page.locator("main").getByRole("button").filter({ hasText: /Ready for collection|Release to buyer|Tayari|Toa/i }).first().click();
+    await page.locator("main").getByRole("button", { name: R(ctx, "ops.aggregation.orders.releaseAction") }).first().click();
     const d = dialog(page);
     await d.waitFor();
     await page.waitForTimeout(500);
@@ -1217,9 +1272,12 @@ const recipes = {
   }),
   "s-messages": desk("staff", async (page, ctx) => {
     await go(page, "/dashboard/staff/messages");
+    await page.getByRole("group", { name: R(ctx, "ops.staff.messages.who") }).getByRole("checkbox").first().check().catch(() => {});
+    await page.waitForTimeout(1500);
     const who = page.getByText(R(ctx, "ops.staff.messages.who")).first().locator("xpath=..");
     const en = page.getByLabel(R(ctx, "ops.staff.messages.messageEn")).first();
     const sw = page.getByText(R(ctx, "ops.staff.messages.swTitle")).first().locator("xpath=..");
+    if (!(await sw.count())) return { crop: [who, en], marks: [[1, who], [2, en]], missing: [3], why: "this backend does not offer the Kiswahili version yet" };
     return { crop: [who, sw], marks: [[1, who], [2, en], [3, sw]] };
   }),
   "s-groups": desk("staff", async (page, ctx) => {

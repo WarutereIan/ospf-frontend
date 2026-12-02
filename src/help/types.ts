@@ -158,7 +158,7 @@ export const SHOTS = {
   "b-order": "Order sheet: (1) How many kg?, (2) How will you get it?, (3) Place order",
   "b-orders": "Orders: (1) the groups, (2) an order",
   "b-order-pay": "An accepted order: (1) Accepted — pay …, (2) Pay KSh …",
-  "b-pay": "Pay sheet: (1) the farmer's M-Pesa number, (2) How did you pay?, (3) the code, (4) I sent …, (5) Send — I have paid",
+  "b-pay": "Pay sheet: (1) the farmer's M-Pesa number, (2) How did you pay?, (3) the code, (4) I sent KSh … to …",
   "b-order-ready": "Ready at the centre: (1) Your pickup code, (2) I collected it — all good",
   "b-track": "Track: (1) an order on its way",
   "b-offer": "Offer a price: (1) Your price per kg (KSh), (2) How many kg?, (3) Send offer",
@@ -169,7 +169,7 @@ export const SHOTS = {
   "b-spending": "Spending: (1) this month, (2) by variety",
 
   // Collection centre
-  "c-today": "Today: (1) in and out today, (2) age of the stock, (3) your work",
+  "c-today": "Today: (1) your work, (2) in and out today",
   "c-stock-in": "Stock in: (1) Record a delivery, (2) Deliveries to weigh",
   "c-walkin": "Record a delivery: (1) Farmer (Optional), (2) Variety, (3) Weight on the scale (kg)",
   "c-walkin-saved": "Delivery saved: (1) the batch code, (2) Show receipt",
@@ -204,7 +204,7 @@ export const SHOTS = {
   "o-area": "My area this week: (1) last 7 days, (2) Reports for your area",
   "o-farmers": "Farmers: (1) Find a farmer, (2) Filter, (3) Download farmers (CSV)",
   "o-quality": "Quality standards: (1) the filters, (2) Download CSV",
-  "o-advice": "Advisory: (1) Who should get it?, (2) Title, (3) Message",
+  "o-advice": "Send advice: (1) Who should get it?, (2) Title, (3) Message",
   "o-centres": "Collection centres: (1) the totals, (2) a centre",
 
   // Staff and admin (desk)

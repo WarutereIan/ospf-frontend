@@ -285,7 +285,7 @@ export const ussd: HelpGuide[] = [
         body: [
           "When a centre weighs your produce you get an SMS. Open **9**, choose the produce waiting for you and choose to sell at the price shown, change the price, or keep it at the centre.",
         ],
-        figure: { kind: "ussd", screen: "produceAwaiting", alt: "USSD: 50 kg Kabode grade A at Kangundo, 1 Sell at KSh 38.50/kg, 2 Change price, 3 Keep at centre." },
+        figure: { kind: "ussd", screen: "produceAwaiting", alt: "USSD: Kabode grade A 50 kg at Kangundo. Sell at KSh 38.50/kg? 1 Yes, sell, 2 Change price, 3 Keep at centre." },
       },
     ],
     callouts: [{ tone: "note", text: "Your lead farmer checks it, then buyers can see it. Until you answer, buyers do not see it." }],
