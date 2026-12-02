@@ -1,7 +1,9 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { Link, useSearchParams } from "react-router-dom";
-import { IconChevronRight } from "@tabler/icons-react";
+import { IconChevronRight, IconSearch, IconStar } from "@tabler/icons-react";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,7 +12,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useFormat, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { PATHS } from "@/lib/navigation";
-import { getOrders, personName, type Order } from "@/services/buyerService";
+import { getMyRatingsOf, getOrders, personName, type Order } from "@/services/buyerService";
 import { BUYER_GROUPS, buyerGroup, buyerStage, orderPath, type BuyerGroup, type BuyerStage } from "./shared/stage";
 import { StageChip, useBuyerLabels } from "./shared/ui";
 import "@/i18n/ns/buyer";
@@ -23,10 +25,35 @@ export function BuyerOrders() {
   const f = useFormat();
   const labels = useBuyerLabels();
   const [params, setParams] = useSearchParams();
-  const groupParam = params.get("show") as BuyerGroup | null;
-  const group: BuyerGroup = groupParam && BUYER_GROUPS.includes(groupParam) ? groupParam : "active";
+  const { user } = useAuth();
+  const groupParam = params.get("show");
+  const toRateView = groupParam === "toRate";
+  const group: BuyerGroup = groupParam && BUYER_GROUPS.includes(groupParam as BuyerGroup) ? (groupParam as BuyerGroup) : toRateView ? "done" : "active";
+  const [query, setQuery] = useState("");
   const { data, error, loading, reload: load } = useLoad(getOrders, []);
   const orders = useMemo(() => data ?? [], [data]);
+
+  // "To rate": finished orders you have not rated yet (ratings are read per farmer, at most 15 farmers).
+  const [rated, setRated] = useState<Set<string> | null>(null);
+  const doneFarmers = useMemo(
+    () => [...new Set(orders.filter((o) => buyerStage(o) === "done").map((o) => o.farmerId))].slice(0, 15),
+    [orders],
+  );
+  useEffect(() => {
+    let alive = true;
+    if (doneFarmers.length === 0 || !user?.id) return;
+    Promise.all(doneFarmers.map((id) => getMyRatingsOf(id).catch(() => null))).then((lists) => {
+      if (!alive || lists.some((l) => l === null)) return; // unknown: hide the chip rather than guess
+      setRated(new Set(lists.flatMap((l) => (l ?? []).filter((r) => !r.raterId || r.raterId === user.id).map((r) => r.orderId ?? "")).filter(Boolean)));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [doneFarmers, user?.id]);
+  const toRate = useMemo(
+    () => (rated ? orders.filter((o) => buyerStage(o) === "done" && doneFarmers.includes(o.farmerId) && !rated.has(o.id)) : []),
+    [orders, rated, doneFarmers],
+  );
 
   const withStage = useMemo(
     () =>
@@ -41,7 +68,13 @@ export function BuyerOrders() {
     for (const { stage } of withStage) c[buyerGroup(stage)] += 1;
     return c;
   }, [withStage]);
-  const items = withStage.filter((x) => buyerGroup(x.stage) === group);
+  const q = query.trim().toLowerCase();
+  const toRateIds = new Set(toRate.map((o) => o.id));
+  const items = withStage.filter(
+    (x) =>
+      (toRateView ? toRateIds.has(x.order.id) : buyerGroup(x.stage) === group) &&
+      (!q || [x.order.orderNumber, personName(x.order.farmer), labels.variety(x.order.variety)].some((v) => String(v ?? "").toLowerCase().includes(q))),
+  );
   type Row = (typeof items)[number];
 
   const title = (o: Order) => `${f.kg(o.quantity)} · ${labels.variety(o.variety)}`;
@@ -50,9 +83,19 @@ export function BuyerOrders() {
     <div className="mx-auto w-full max-w-5xl">
       <PageHeader title={t("buyer.orders.title")} />
 
+      {orders.length > 3 && (
+        <div className="relative mb-3">
+          <label htmlFor="buyer-orders-search" className="sr-only">
+            {t("buyer.buyMore.ordersSearchLabel")}
+          </label>
+          <IconSearch aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input id="buyer-orders-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("buyer.buyMore.ordersSearchPlaceholder")} className="pl-10" />
+        </div>
+      )}
+
       <div role="group" aria-label={t("buyer.groups.label")} className="mb-4 flex flex-wrap gap-2">
         {BUYER_GROUPS.map((g) => {
-          const active = g === group;
+          const active = g === group && !toRateView;
           return (
             <button
               key={g}
@@ -69,6 +112,21 @@ export function BuyerOrders() {
             </button>
           );
         })}
+        {toRate.length > 0 && (
+          <button
+            type="button"
+            aria-pressed={toRateView}
+            onClick={() => setParams({ show: "toRate" }, { replace: true })}
+            className={cn(
+              "inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border px-4 text-base font-semibold whitespace-nowrap",
+              toRateView ? "border-primary bg-primary text-primary-foreground" : "border-input/60 bg-card text-foreground hover:bg-accent",
+            )}
+          >
+            <IconStar aria-hidden="true" className="size-5" />
+            {t("buyer.buyMore.toRate")}
+            <span className={cn("tabular-nums", toRateView ? "" : "text-muted-foreground")}>{toRate.length}</span>
+          </button>
+        )}
       </div>
 
       <DataList<Row>

@@ -4,7 +4,8 @@
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { IconChevronRight } from "@tabler/icons-react";
+import { IconChevronRight, IconSearch } from "@tabler/icons-react";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList, type DataColumn } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -72,6 +73,7 @@ export function FarmerOrders() {
   const f = useFormat();
   const variety = useVarietyLabel();
   const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
   const { data, error, loading, reload } = useLoad((signal) => getFarmerOrders(signal), []);
 
   const orders = useMemo(() => {
@@ -82,8 +84,11 @@ export function FarmerOrders() {
       if (an !== bn) return an - bn;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-    return filter === "all" ? list : list.filter((o) => filterOf(o) === filter);
-  }, [data, filter]);
+    const q = query.trim().toLowerCase();
+    const matches = (o: FarmerOrder) =>
+      !q || [o.orderNumber, personName(o.buyer), variety(o.variety ?? "")].some((v) => String(v ?? "").toLowerCase().includes(q));
+    return list.filter((o) => (filter === "all" || filterOf(o) === filter) && matches(o));
+  }, [data, filter, query, variety]);
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: data?.length ?? 0, needsYou: 0, active: 0, finished: 0 };
@@ -128,6 +133,15 @@ export function FarmerOrders() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col">
       <PageHeader title={t("farmer.orders.title")} description={t("farmer.orders.description")} />
+      {data && data.length > 3 && (
+        <div className="relative mb-3">
+          <label htmlFor="orders-search" className="sr-only">
+            {t("farmer.ordersMore.searchLabel")}
+          </label>
+          <IconSearch aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input id="orders-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("farmer.ordersMore.searchPlaceholder")} className="pl-10" />
+        </div>
+      )}
       {data && data.length > 0 && (
         <div role="group" aria-label={t("farmer.orders.filterLabel")} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
           {FILTERS.map((key) => (

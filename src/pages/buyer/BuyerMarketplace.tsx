@@ -22,23 +22,33 @@ import { getImageFullUrl } from "@/services/uploadService";
 import { getCentres, getListings, personName, type Centre, type Listing, type ListingQuery } from "@/services/buyerService";
 import { OrderSheet } from "./shared/OrderSheet";
 import { OriginSheet } from "./shared/OriginSheet";
+import { OfferPriceSheet } from "./shared/OfferPriceSheet";
+import { getCounties, getSubCounties } from "@/services/locationsService";
+import type { County, SubCounty } from "@/types/locations";
 import { useBuyerLabels } from "./shared/ui";
 import { gradeLetter } from "./shared/stage";
 import "@/i18n/ns/buyer";
 
-type Sort = "newest" | "priceLow" | "kgHigh";
+type Sort = "newest" | "priceLow" | "priceHigh" | "rating" | "kgHigh";
 interface Filters {
   variety: string;
   grade: string;
+  minPrice: string;
   maxPrice: string;
   minKg: string;
+  /** County and sub-county names (the listing fields); ids only to load the sub-county list. */
+  county: string;
+  countyId: string;
+  subCounty: string;
   sort: Sort;
 }
-const NO_FILTERS: Filters = { variety: "all", grade: "all", maxPrice: "", minKg: "", sort: "newest" };
+const NO_FILTERS: Filters = { variety: "all", grade: "all", minPrice: "", maxPrice: "", minKg: "", county: "", countyId: "", subCounty: "", sort: "newest" };
 const VARIETIES = ["KENYA", "KABODE", "KAKAMEGA", "SPK004", "OTHER"] as const;
+const SERVER_SORT: Record<Sort, string> = { newest: "newest", priceLow: "price_asc", priceHigh: "price_desc", rating: "rating", kgHigh: "quantity" };
+const SORTS: Sort[] = ["newest", "priceLow", "priceHigh", "rating", "kgHigh"];
 
 function activeFilterCount(f: Filters): number {
-  return [f.variety !== "all", f.grade !== "all", !!f.maxPrice, !!f.minKg, f.sort !== "newest"].filter(Boolean).length;
+  return [f.variety !== "all", f.grade !== "all", !!f.minPrice, !!f.maxPrice, !!f.minKg, !!f.county, !!f.subCounty, f.sort !== "newest"].filter(Boolean).length;
 }
 
 /** Buy: search + Filters sheet, listing cards, order sheet. Two requests: listings and centres. */
@@ -51,6 +61,7 @@ export function BuyerMarketplace() {
   const [centres, setCentres] = useState<Map<string, Centre>>(new Map());
   const [ordering, setOrdering] = useState<Listing | null>(null);
   const [originBatch, setOriginBatch] = useState<string | null>(null);
+  const [offering, setOffering] = useState<Listing | null>(null);
 
   // Search waits for a pause in typing (fewer requests on slow networks).
   useEffect(() => {
@@ -78,8 +89,13 @@ export function BuyerMarketplace() {
     if (filters.maxPrice && Number.isFinite(max) && max > 0) q.maxPrice = max;
     const min = Number(filters.minKg);
     if (filters.minKg && Number.isFinite(min) && min > 0) q.minQuantity = min;
+    const minP = Number(filters.minPrice);
+    if (filters.minPrice && Number.isFinite(minP) && minP > 0) q.minPrice = minP;
+    if (filters.county) q.county = filters.county;
+    if (filters.subCounty) q.subCounty = filters.subCounty;
+    if (filters.sort !== "newest") q.sort = SERVER_SORT[filters.sort];
     return q;
-  }, [query, filters.variety, filters.grade, filters.maxPrice, filters.minKg]);
+  }, [query, filters.variety, filters.grade, filters.maxPrice, filters.minKg, filters.minPrice, filters.county, filters.subCounty, filters.sort]);
 
   const { data, error, loading, reload: retry } = useLoad(() => getListings(serverQuery), [serverQuery]);
   const listings = useMemo(() => data ?? [], [data]);
@@ -88,11 +104,20 @@ export function BuyerMarketplace() {
     const items = listings.filter((l) => l.availableQuantity > 0);
     const min = Number(filters.minKg);
     const max = Number(filters.maxPrice);
+    const minP = Number(filters.minPrice);
+    const sub = filters.subCounty.trim().toLowerCase();
     const filtered = items.filter(
-      (l) => (!(min > 0) || l.availableQuantity >= min) && (!(max > 0) || l.pricePerKg <= max),
+      (l) =>
+        (!(min > 0) || l.availableQuantity >= min) &&
+        (!(max > 0) || l.pricePerKg <= max) &&
+        (!(minP > 0) || l.pricePerKg >= minP) &&
+        (!sub || String(l.subCounty ?? l.aggregationCenter?.subCounty ?? "").toLowerCase() === sub),
     );
     const sorted = [...filtered];
+    const rating = (l: Listing) => Number(l.farmer?.profile?.rating ?? 0);
     if (filters.sort === "priceLow") sorted.sort((a, b) => a.pricePerKg - b.pricePerKg);
+    else if (filters.sort === "priceHigh") sorted.sort((a, b) => b.pricePerKg - a.pricePerKg);
+    else if (filters.sort === "rating") sorted.sort((a, b) => rating(b) - rating(a));
     else if (filters.sort === "kgHigh") sorted.sort((a, b) => b.availableQuantity - a.availableQuantity);
     else sorted.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     return sorted;
@@ -174,6 +199,7 @@ export function BuyerMarketplace() {
                 listing={l}
                 centre={l.aggregationCenterId ? centres.get(l.aggregationCenterId) : undefined}
                 onOrder={() => setOrdering(l)}
+                onOffer={() => setOffering(l)}
                 onOrigin={l.batchId ? () => setOriginBatch(l.batchId ?? null) : undefined}
               />
             </li>
@@ -184,6 +210,7 @@ export function BuyerMarketplace() {
       <FiltersSheet open={filtersOpen} onOpenChange={setFiltersOpen} value={filters} onApply={setFilters} />
       <OrderSheet listing={ordering} onClose={() => setOrdering(null)} />
       <OriginSheet batchId={originBatch} onClose={() => setOriginBatch(null)} />
+      <OfferPriceSheet listing={offering} onClose={() => setOffering(null)} />
     </div>
   );
 }
@@ -192,11 +219,13 @@ function ListingCard({
   listing,
   centre,
   onOrder,
+  onOffer,
   onOrigin,
 }: {
   listing: Listing;
   centre?: Centre;
   onOrder: () => void;
+  onOffer: () => void;
   onOrigin?: () => void;
 }) {
   const t = useT();
@@ -208,7 +237,7 @@ function ListingCard({
   const ratings = Number(listing.farmer?.profile?.totalRatings ?? 0);
   const photo = listing.photos?.find(Boolean);
   const grade = gradeLetter(listing.qualityGrade);
-  const place = centre?.name ?? listing.location ?? listing.subCounty ?? "";
+  const place = centre?.name ?? listing.aggregationCenter?.name ?? listing.location ?? listing.subCounty ?? "";
   const readyDate = listing.expectedReadyAt && listing.expectedReadyAt.slice(0, 10) > nairobiToday() ? listing.expectedReadyAt : null;
 
   return (
@@ -296,8 +325,11 @@ function ListingCard({
         <Button onClick={onOrder} className="w-full sm:flex-1 md:min-h-11" aria-label={t("buyer.buy.orderFrom", { farmer: farmer || variety })}>
           {t("buyer.buy.order")}
         </Button>
+        <Button variant="outline" onClick={onOffer} className="w-full sm:flex-1 md:min-h-11" aria-label={t("buyer.offers.offerTo", { farmer: farmer || variety })}>
+          {t("buyer.offers.offerPrice")}
+        </Button>
         {onOrigin && (
-          <Button variant="outline" onClick={onOrigin} className="w-full sm:flex-1 md:min-h-11">
+          <Button variant="ghost" onClick={onOrigin} className="w-full sm:flex-1 md:min-h-11">
             {t("buyer.buy.whereFrom")}
           </Button>
         )}
@@ -331,6 +363,29 @@ function FiltersForm({ value, onApply, onDone }: { value: Filters; onApply: (f: 
   const labels = useBuyerLabels();
   const [draft, setDraft] = useState<Filters>(value);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const [counties, setCounties] = useState<County[]>([]);
+  const [subCounties, setSubCounties] = useState<SubCounty[]>([]);
+  useEffect(() => {
+    let alive = true;
+    getCounties().then(
+      (list) => alive && setCounties([...list].sort((a, b) => a.name.localeCompare(b.name))),
+      () => undefined, // location filter stays empty when the list cannot load
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    if (!draft.countyId) return;
+    getSubCounties(draft.countyId).then(
+      (list) => alive && setSubCounties([...list].sort((a, b) => a.name.localeCompare(b.name))),
+      () => alive && setSubCounties([]),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [draft.countyId]);
   return (
       <form
         onSubmit={(e) => {
@@ -364,6 +419,31 @@ function FiltersForm({ value, onApply, onDone }: { value: Filters; onApply: (f: 
             />
           </Field>
           <Field>
+            <FieldLabel>{t("buyer.buyMore.county")}</FieldLabel>
+            <OptionSelect
+              value={draft.countyId || "any"}
+              onValueChange={(v) => {
+                const c = counties.find((x) => x.id === v);
+                setDraft((d) => ({ ...d, countyId: c?.id ?? "", county: c?.name ?? "", subCounty: "" }));
+              }}
+              options={[{ value: "any", label: t("buyer.buyMore.anyCounty") }, ...counties.map((c) => ({ value: c.id, label: c.name }))]}
+            />
+          </Field>
+          {draft.countyId && subCounties.length > 0 && (
+            <Field>
+              <FieldLabel>{t("buyer.buyMore.subCounty")}</FieldLabel>
+              <OptionSelect
+                value={draft.subCounty || "any"}
+                onValueChange={(v) => set("subCounty", v === "any" ? "" : v)}
+                options={[{ value: "any", label: t("buyer.buyMore.anySubCounty") }, ...subCounties.map((s) => ({ value: s.name, label: s.name }))]}
+              />
+            </Field>
+          )}
+          <Field>
+            <FieldLabel>{t("buyer.buyMore.minPrice")}</FieldLabel>
+            <Input inputMode="decimal" value={draft.minPrice} onChange={(e) => set("minPrice", e.target.value.replace(/[^\d.]/g, ""))} />
+          </Field>
+          <Field>
             <FieldLabel>{t("buyer.buy.filtersSheet.maxPrice")}</FieldLabel>
             <Input inputMode="decimal" value={draft.maxPrice} onChange={(e) => set("maxPrice", e.target.value.replace(/[^\d.]/g, ""))} />
           </Field>
@@ -376,11 +456,19 @@ function FiltersForm({ value, onApply, onDone }: { value: Filters; onApply: (f: 
             <OptionSelect<Sort>
               value={draft.sort}
               onValueChange={(v) => set("sort", v)}
-              options={[
-                { value: "newest", label: t("buyer.buy.filtersSheet.sortNewest") },
-                { value: "priceLow", label: t("buyer.buy.filtersSheet.sortPriceLow") },
-                { value: "kgHigh", label: t("buyer.buy.filtersSheet.sortKgHigh") },
-              ]}
+              options={SORTS.map((s) => ({
+                value: s,
+                label:
+                  s === "newest"
+                    ? t("buyer.buy.filtersSheet.sortNewest")
+                    : s === "priceLow"
+                      ? t("buyer.buy.filtersSheet.sortPriceLow")
+                      : s === "kgHigh"
+                        ? t("buyer.buy.filtersSheet.sortKgHigh")
+                        : s === "priceHigh"
+                          ? t("buyer.buyMore.sortPriceHigh")
+                          : t("buyer.buyMore.sortRating"),
+              }))}
             />
           </Field>
         </div>

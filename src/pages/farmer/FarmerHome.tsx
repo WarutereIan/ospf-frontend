@@ -16,6 +16,8 @@ import {
   IconTruck,
   IconArrowBackUp,
   IconCash,
+  IconArrowsExchange,
+  IconChartBar,
   type Icon,
 } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
@@ -28,7 +30,13 @@ import { useFormat, useT } from "@/i18n";
 import { PATHS } from "@/lib/navigation";
 import { setNavBadge } from "@/lib/nav-badges";
 import { cn } from "@/lib/utils";
-import { getFarmerHome, getFarmerOrder, escrowIdOf, type FarmerHomeData, type NeedsAction } from "@/services/farmerService";
+import { dismissPriceCheck, getFarmerHome, getFarmerOrder, escrowIdOf, type FarmerHomeData, type NeedsAction } from "@/services/farmerService";
+import { getNegotiations, type Negotiation } from "@/services/negotiationService";
+import { personName } from "@/services/farmerService";
+import { ChangePriceSheet } from "@/components/farmer/MyProduce";
+import { actionError } from "@/components/farmer/farmer-utils";
+import { showError, showSuccess } from "@/lib/toast";
+import { announce } from "@/lib/announce";
 import { useLoad, useVarietyLabel, nairobiDate, returnedReasonText } from "@/components/farmer/farmer-utils";
 import { PaymentClaimCard } from "@/components/farmer/PaymentClaim";
 import { MpesaNumberSheet } from "@/components/farmer/MpesaNumberSheet";
@@ -89,10 +97,23 @@ function RowLink({ to, children, icon: IconCmp }: { to: string; children: ReactN
   );
 }
 
-function NeedsActionCard({ item, onChanged, onMpesa }: { item: NeedsAction; onChanged: () => void; onMpesa: () => void }) {
+type PriceCheck = Extract<NeedsAction, { type: "CHECK_PRICE" }>;
+
+function NeedsActionCard({
+  item,
+  onChanged,
+  onMpesa,
+  onPrice,
+}: {
+  item: NeedsAction;
+  onChanged: () => void;
+  onMpesa: () => void;
+  onPrice: (item: PriceCheck) => void;
+}) {
   const t = useT();
   const f = useFormat();
   const variety = useVarietyLabel();
+  const [keeping, setKeeping] = useState(false);
   switch (item.type) {
     case "CONFIRM_PAYMENT":
       return (
@@ -152,14 +173,46 @@ function NeedsActionCard({ item, onChanged, onMpesa }: { item: NeedsAction; onCh
           icon={IconCash}
           title={item.variety ? t("farmer.home.checkPriceTitleVariety", { variety: variety(item.variety) }) : t("farmer.home.checkPriceTitle")}
           body={
-            item.pricePerKg != null && item.averagePricePerKg != null
-              ? t("farmer.home.checkPriceBody", { yours: f.pricePerKg(item.pricePerKg), average: f.pricePerKg(item.averagePricePerKg) })
-              : t("farmer.home.checkPriceBodyPlain")
+            <>
+              {item.kg ? <p>{t("farmer.produce.what", { kg: f.kg(item.kg), variety: variety(item.variety ?? "") })}</p> : null}
+              <p>
+                {item.pricePerKg != null && item.marketAvgPricePerKg != null
+                  ? t("farmer.home.checkPriceBody", { yours: f.pricePerKg(item.pricePerKg), average: f.pricePerKg(item.marketAvgPricePerKg) })
+                  : item.pricePerKg != null
+                    ? t("farmer.homeMore.listedAt", { price: f.pricePerKg(item.pricePerKg) })
+                    : t("farmer.home.checkPriceBodyPlain")}
+              </p>
+            </>
           }
         >
-          <Button size="lg" variant="outline" className="w-full" nativeButton={false} render={<Link to={`${PATHS.farmerSell}#my-produce`} />}>
-            {t("farmer.home.checkPriceAction")}
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button size="lg" className="w-full sm:flex-1" onClick={() => onPrice(item)}>
+              {t("farmer.sell.changePrice")}
+            </Button>
+            {item.notificationId && (
+              <Button
+                size="lg"
+                variant="outline"
+                className="w-full sm:flex-1"
+                disabled={keeping}
+                onClick={async () => {
+                  setKeeping(true);
+                  try {
+                    await dismissPriceCheck(item.notificationId!);
+                    showSuccess(t("farmer.homeMore.priceKept"));
+                    announce(t("farmer.homeMore.priceKept"));
+                    onChanged();
+                  } catch (e) {
+                    showError(actionError(t, e, "farmer.homeMore.keepFailed"));
+                  } finally {
+                    setKeeping(false);
+                  }
+                }}
+              >
+                {t("farmer.homeMore.keepPrice")}
+              </Button>
+            )}
+          </div>
         </ActionCard>
       );
     default:
@@ -167,14 +220,39 @@ function NeedsActionCard({ item, onChanged, onMpesa }: { item: NeedsAction; onCh
   }
 }
 
-function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: () => void; isLead: boolean }) {
+/** A buyer's price offer waiting for the farmer's answer. */
+function OfferCard({ offer }: { offer: Negotiation }) {
+  const t = useT();
+  const f = useFormat();
+  const variety = useVarietyLabel();
+  return (
+    <ActionCard
+      icon={IconArrowsExchange}
+      tone="warning"
+      title={t("farmer.homeMore.offerTitle", { name: personName(offer.buyer) || t("farmer.common.buyer") })}
+      body={t("farmer.homeMore.offerBody", {
+        kg: f.kg(offer.quantityKg),
+        variety: variety(offer.listing?.variety ?? ""),
+        price: f.pricePerKg(offer.pricePerKg),
+        yours: f.pricePerKg(offer.listing?.pricePerKg ?? offer.originalPricePerKg),
+      })}
+    >
+      <Button size="lg" className="w-full" nativeButton={false} render={<Link to={`${PATHS.farmerOffers}/${encodeURIComponent(offer.id)}`} />}>
+        {t("farmer.homeMore.offerAction")}
+      </Button>
+    </ActionCard>
+  );
+}
+
+function HomeContent({ data, reload, isLead, offers }: { data: FarmerHomeData; reload: () => void; isLead: boolean; offers: Negotiation[] }) {
   const t = useT();
   const f = useFormat();
   const variety = useVarietyLabel();
   const [mpesaOpen, setMpesaOpen] = useState(false);
+  const [priceItem, setPriceItem] = useState<PriceCheck | null>(null);
   const pending = data.pendingApprovals ?? 0;
   const actions = data.needsAction ?? [];
-  const nothing = actions.length === 0 && !(isLead && pending > 0);
+  const nothing = actions.length === 0 && offers.length === 0 && !(isLead && pending > 0);
 
   return (
     <div className="flex flex-col gap-8">
@@ -191,7 +269,12 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
           )}
           {actions.map((item, i) => (
             <li key={"orderId" in item ? `${item.type}-${item.orderId}` : "listingId" in item ? `${item.type}-${item.listingId}` : `${item.type}-${i}`}>
-              <NeedsActionCard item={item} onChanged={reload} onMpesa={() => setMpesaOpen(true)} />
+              <NeedsActionCard item={item} onChanged={reload} onMpesa={() => setMpesaOpen(true)} onPrice={setPriceItem} />
+            </li>
+          ))}
+          {offers.map((o) => (
+            <li key={`offer-${o.id}`}>
+              <OfferCard offer={o} />
             </li>
           ))}
         </ul>
@@ -304,14 +387,22 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
       )}
 
       <Section id="home-month" title={t("farmer.home.monthTitle")}>
-        <p className="rounded-xl border border-border bg-card p-4 text-lg">
-          {data.month.kgSold > 0 || data.month.amountConfirmed > 0
-            ? t("farmer.home.monthBody", { kg: f.kg(data.month.kgSold), amount: f.money(data.month.amountConfirmed) })
-            : t("farmer.home.monthNone")}
-        </p>
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <p className="p-4 text-lg">
+            {data.month.kgSold > 0 || data.month.amountConfirmed > 0
+              ? t("farmer.home.monthBody", { kg: f.kg(data.month.kgSold), amount: f.money(data.month.amountConfirmed) })
+              : t("farmer.home.monthNone")}
+          </p>
+          <div className="border-t border-border">
+            <RowLink to={PATHS.farmerSales} icon={IconChartBar}>
+              <span className="font-semibold">{t("farmer.homeMore.seeSales")}</span>
+            </RowLink>
+          </div>
+        </div>
       </Section>
 
       <MpesaNumberSheet open={mpesaOpen} onOpenChange={setMpesaOpen} onSaved={reload} />
+      <ChangePriceSheet item={priceItem} prices={data.prices} onClose={() => setPriceItem(null)} onSaved={reload} />
     </div>
   );
 }
@@ -321,6 +412,9 @@ export function FarmerHome() {
   const { user, role } = useAuth();
   const isLead = role === "lead_farmer";
   const { data, error, loading, reload } = useLoad((signal) => getFarmerHome(signal), []);
+  // Buyers' price offers waiting for an answer (second, small request; ignored if it fails).
+  const negotiations = useLoad((signal) => getNegotiations(user?.id, signal).catch(() => [] as Negotiation[]), [user?.id]);
+  const offers = (negotiations.data ?? []).filter((n) => n.farmerId === user?.id && n.canAccept);
   const firstName = user?.name?.split(/\s+/)[0] ?? "";
 
   useEffect(() => {
@@ -343,7 +437,15 @@ export function FarmerHome() {
           <SkeletonCard />
         </div>
       ) : (
-        <HomeContent data={data} reload={reload} isLead={isLead} />
+        <HomeContent
+          data={data}
+          reload={() => {
+            reload();
+            negotiations.reload();
+          }}
+          isLead={isLead}
+          offers={offers}
+        />
       )}
     </div>
   );

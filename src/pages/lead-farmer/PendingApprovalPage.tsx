@@ -7,7 +7,7 @@
  * an older backend without it falls back to today's approvals + returns from this phone.
  */
 import { useEffect, useMemo, useState } from "react";
-import { IconCheck, IconClipboardCheck, IconLoader2, IconMapPin, IconPhone, IconPhoto, IconCalendarEvent } from "@tabler/icons-react";
+import { IconBuildingWarehouse, IconCheck, IconClipboardCheck, IconLoader2, IconMapPin, IconPhone, IconPhoto, IconCalendarEvent } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -207,10 +207,22 @@ function ApprovalCard({
       )}
 
       <ul className="flex flex-col gap-1 text-base">
-        {listing.expectedReadyAt && (
+        {listing.harvestDate && (
           <li className="flex items-start gap-2">
             <IconCalendarEvent aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-            {t("farmer.approvals.ready", { date: f.date(listing.expectedReadyAt) })}
+            {t("farmer.produce.harvested", { date: f.date(listing.harvestDate) })}
+          </li>
+        )}
+        {(listing.readyFrom ?? (!listing.harvestDate ? listing.expectedReadyAt : null)) && (
+          <li className="flex items-start gap-2">
+            <IconCalendarEvent aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+            {t("farmer.approvals.ready", { date: f.date((listing.readyFrom ?? listing.expectedReadyAt)!) })}
+          </li>
+        )}
+        {listing.aggregationCenter?.name && (
+          <li className="flex items-start gap-2">
+            <IconBuildingWarehouse aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+            {t("farmer.produce.centre", { centre: listing.aggregationCenter.name })}
           </li>
         )}
         {place && (
@@ -220,6 +232,7 @@ function ApprovalCard({
           </li>
         )}
       </ul>
+      {listing.description && <p className="text-base break-words">{listing.description}</p>}
 
       {confirming ? (
         <div role="group" aria-labelledby={`confirm-${listing.id}`} className="flex flex-col gap-2 rounded-lg border-2 border-success p-3">

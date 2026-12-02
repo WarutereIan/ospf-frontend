@@ -36,7 +36,11 @@ export type StatusKind =
   | "inputOrder"
   | "inputPayment"
   | "listing"
-  | "transportRequest";
+  | "transportRequest"
+  | "rfq"
+  | "quote"
+  | "negotiation"
+  | "recurring";
 
 export interface StatusMeta {
   /** Translation key, e.g. "status.farmerOrder.ORDER_PLACED". Use with `t.dynamic()`. */
@@ -218,6 +222,36 @@ const TONES: Partial<Record<StatusKind, Record<string, [StatusTone, Icon?]>>> = 
     COMPLETED: ["success"],
     REJECTED: ["neutral", IconBan],
     CANCELLED: ["neutral", IconBan],
+  },
+  // Requests for quotes, quotes and price offers: one vocabulary for farmers and buyers.
+  rfq: {
+    DRAFT: ["neutral"],
+    PUBLISHED: ["info", IconClock],
+    CLOSED: ["warning", IconHandStop],
+    EVALUATING: ["warning", IconHandStop],
+    AWARDED: ["success"],
+    CANCELLED: ["neutral", IconBan],
+  },
+  quote: {
+    SUBMITTED: ["info", IconClock],
+    UNDER_REVIEW: ["info", IconClock],
+    SHORTLISTED: ["info", IconClock],
+    AWARDED: ["success"],
+    REJECTED: ["neutral", IconBan],
+    WITHDRAWN: ["neutral", IconBan],
+  },
+  negotiation: {
+    PENDING: ["warning", IconHandStop],
+    COUNTER_OFFER: ["warning", IconHandStop],
+    ACCEPTED: ["success"],
+    CONVERTED: ["success"],
+    REJECTED: ["neutral", IconBan],
+    EXPIRED: ["neutral", IconClock],
+  },
+  recurring: {
+    ACTIVE: ["info", IconClock],
+    PAUSED: ["warning", IconHandStop],
+    STOPPED: ["neutral", IconBan],
   },
 };
 

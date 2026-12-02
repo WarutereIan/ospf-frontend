@@ -157,6 +157,38 @@ const status = {
     COMPLETED: "Completed",
     CANCELLED: "Cancelled",
   },
+  /** Requests for quotes (the same words for farmers and buyers). */
+  rfq: {
+    DRAFT: "Draft — not sent yet",
+    PUBLISHED: "Open for quotes",
+    CLOSED: "Closed for quotes",
+    EVALUATING: "Quotes being compared",
+    AWARDED: "Awarded",
+    CANCELLED: "Cancelled",
+  },
+  quote: {
+    DRAFT: "Not sent yet",
+    SUBMITTED: "Quote sent",
+    UNDER_REVIEW: "Being compared",
+    SHORTLISTED: "Being compared",
+    AWARDED: "Chosen — order made",
+    REJECTED: "Not chosen",
+    WITHDRAWN: "Withdrawn",
+  },
+  /** Price offers on a listing. */
+  negotiation: {
+    PENDING: "Waiting for an answer",
+    COUNTER_OFFER: "New price offered",
+    ACCEPTED: "Price agreed",
+    CONVERTED: "Price agreed — order made",
+    REJECTED: "Declined",
+    EXPIRED: "Expired",
+  },
+  recurring: {
+    ACTIVE: "Repeats",
+    PAUSED: "Paused",
+    STOPPED: "Stopped",
+  },
   unknown: "Unknown status",
 };
 
