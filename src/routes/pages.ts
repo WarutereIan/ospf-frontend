@@ -57,7 +57,6 @@ export const InputManagement = lazy(loaders.InputManagement);
 export const InputOrders = lazy(loaders.InputOrders);
 export const InputCustomers = lazy(loaders.InputCustomers);
 export const InputCustomerDetails = lazy(loaders.InputCustomerDetails);
-export const ActiveDeliveries = lazy(loaders.ActiveDeliveries);
 export const FarmerHome = lazyNamed(loaders.FarmerHome, "FarmerHome");
 export const FarmerSell = lazyNamed(loaders.FarmerSell, "FarmerSell");
 export const FarmerAdvice = lazyNamed(loaders.FarmerAdvice, "FarmerAdvice");

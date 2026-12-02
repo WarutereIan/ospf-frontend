@@ -92,6 +92,7 @@ const common: PartialMessages<typeof en> = {
     reports: "Ripoti",
     farmers: "Wakulima",
     pickupSchedules: "Ratiba za kuchukua",
+    pickupTrips: "Safari za kuchukua",
     transportRequests: "Maombi ya usafiri",
     completed: "Zilizokamilika",
     inventory: "Hifadhi ya mzigo",

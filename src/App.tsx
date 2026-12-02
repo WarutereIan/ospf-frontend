@@ -26,7 +26,6 @@ import {
   ForgotPasswordPage,
   VerifyBatchPage,
   UnauthorizedPage,
-  ActiveDeliveries,
   ActivityLogs,
   Advisory,
   AggregationCenters,
@@ -293,7 +292,7 @@ export function App() {
             <Route path="/dashboard/transport-provider/pickup-schedules" element={<PickupScheduleManagement />} />
             <Route path="/dashboard/transport-requests" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
             <Route path="/dashboard/collection" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
-            <Route path="/dashboard/deliveries" element={<ActiveDeliveries />} />
+            <Route path="/dashboard/deliveries" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
             <Route path="/dashboard/completed-deliveries" element={<Navigate to="/dashboard/earnings" replace />} />
             <Route path="/dashboard/earnings" element={<TransporterEarnings />} />
             {/* Account - available to all logged-in users */}

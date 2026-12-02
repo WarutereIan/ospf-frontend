@@ -90,6 +90,7 @@ const common = {
     reports: "Reports",
     farmers: "Farmers",
     pickupSchedules: "Pickup schedules",
+    pickupTrips: "Pickup trips",
     transportRequests: "Transport requests",
     completed: "Completed",
     inventory: "Inventory",

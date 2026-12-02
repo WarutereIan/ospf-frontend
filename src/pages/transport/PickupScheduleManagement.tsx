@@ -1,6 +1,6 @@
 /**
  * Pickup schedules: the transporter's trips farmers can book, and a
- * one-column "Create and publish" form (centre preselected, time presets).
+ * one-column "Create and publish" form (the transporter picks the centre, time presets).
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -93,6 +93,8 @@ export function PickupScheduleManagement() {
         empty={
           view === "past" && all.length > 0 ? (
             <EmptyState title={t("ops.transport.schedules.noPast")} offlineAware={false} />
+          ) : view === "upcoming" && past.length > 0 ? (
+            <EmptyState title={t("ops.transport.schedules.noUpcoming")} description={t("ops.transport.schedules.noUpcomingBody", { count: past.length })} offlineAware={false} />
           ) : (
             <EmptyState title={t("ops.transport.schedules.empty")} description={t("ops.transport.schedules.emptyBody")} />
           )

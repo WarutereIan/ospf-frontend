@@ -53,7 +53,6 @@ export const loaders = {
   InputOrders: () => import("@/pages/inputs/InputOrders"),
   InputCustomers: () => import("@/pages/inputs/InputCustomers"),
   InputCustomerDetails: () => import("@/pages/inputs/InputCustomerDetails"),
-  ActiveDeliveries: () => import("@/pages/transport/ActiveDeliveries"),
   FarmerHome: () => import("@/pages/farmer/FarmerHome"),
   FarmerSell: () => import("@/pages/farmer/FarmerSell"),
   FarmerAdvice: () => import("@/pages/farmer/FarmerAdvice"),

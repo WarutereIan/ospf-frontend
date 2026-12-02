@@ -78,6 +78,7 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
   const [deliverOpen, setDeliverOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
+  const [giveBackOpen, setGiveBackOpen] = useState(false);
   const [proof, setProof] = useState<string[]>([]);
   const [deliverNote, setDeliverNote] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -142,7 +143,10 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
     setError(null);
     try {
       await transportApi.withdraw(job.id);
-      showSuccess(t("ops.transport.jobs.withdrawn"));
+      const msg = t("ops.transport.jobs.withdrawn");
+      showSuccess(msg);
+      announce(msg);
+      setGiveBackOpen(false);
       onChanged();
     } catch (e) {
       setError(errorText(e, "ops.transport.jobs.moveFailed"));
@@ -162,48 +166,56 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
         : job.status === "DELIVERED" || job.status === "COMPLETED"
           ? "delivered"
           : null;
-  const isDelivery = DELIVERY_TYPES.includes(job.type);
-  const steps: Stage[] = isDelivery ? ["accepted", "waiting", "picked", "delivered"] : ["accepted", "picked", "delivered"];
+  // "Centre releases" is a step only for deliveries of an order that leaves a collection centre.
+  const fromCentre = isCentreJob(job);
+  const steps: Stage[] = fromCentre ? ["accepted", "waiting", "picked", "delivered"] : ["accepted", "picked", "delivered"];
   // Index of the step that happens next (everything before it is done).
   const stageIndex = stage ? steps.indexOf(stage === "accepted" ? "picked" : stage === "picked" ? "delivered" : stage) : -1;
+  const description = (job as TransportRequest & { description?: string | null }).description;
+  const eta = (job as TransportRequest & { eta?: string | null }).eta;
+  const canGiveBack = stage === "accepted" || stage === "waiting";
+  const canUpdate = stage === "accepted" || stage === "waiting" || stage === "picked";
+
+  // The one next step: pinned to the bottom of the screen while the card is in view (phones).
+  let primary: { label: string; onClick: () => void; variant?: "default" | "success" | "outline" } | null = null;
+  if (!mine && job.status === "PENDING") primary = { label: t("ops.transport.jobs.accept"), onClick: () => setAcceptOpen(true) };
+  else if (stage === "accepted") primary = { label: t("ops.transport.jobs.pickedUpAction"), onClick: () => void move("IN_TRANSIT_PICKUP", "ops.transport.jobs.pickedUp") };
+  else if (stage === "picked") primary = { label: t("ops.transport.jobs.deliveredAction"), onClick: () => setDeliverOpen(true), variant: "success" };
+  else if (stage === "delivered" && job.status === "DELIVERED") primary = { label: t("ops.transport.jobs.completeAction"), onClick: () => setCloseOpen(true), variant: "outline" };
 
   return (
-    <OpsCard as="article">
+    <OpsCard as="article" className="gap-2.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-lg font-bold">
             {what}
             {kg > 0 && <span className="font-semibold text-muted-foreground"> · {f.kg(kg)}</span>}
           </h3>
-          <p className="text-base text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {job.order?.orderNumber ?? job.requestNumber} · {t(`ops.transport.types.${job.type as "ORDER_DELIVERY"}`)}
           </p>
         </div>
-        {waiting ? (
-          <StatusChip tone="warning" label={t("ops.transport.jobs.waitingChip")} />
-        ) : (
-          <StatusChip kind="transportRequest" status={job.status} />
-        )}
+        <JobStatusChip job={job} waiting={waiting} />
       </div>
 
-      <ol className="flex flex-col gap-2" aria-label={t("ops.transport.jobs.route")}>
+      <ol className="flex flex-col gap-1" aria-label={t("ops.transport.jobs.route")}>
         <li className="flex items-start gap-2">
           <IconMapPin aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-          <span>
-            <span className="text-sm text-muted-foreground">{t("ops.transport.jobs.pickup")}</span>
-            <span className="block text-base font-semibold">{[job.pickupLocation, job.pickupCounty].filter(Boolean).join(", ")}</span>
+          <span className="min-w-0 text-base">
+            <span className="text-muted-foreground">{t("ops.transport.jobs.from")} </span>
+            <span className="font-semibold">{[job.pickupLocation, job.pickupCounty].filter(Boolean).join(", ")}</span>
           </span>
         </li>
         <li className="flex items-start gap-2">
           <IconTruck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-          <span>
-            <span className="text-sm text-muted-foreground">{t("ops.transport.jobs.dropoff")}</span>
-            <span className="block text-base font-semibold">{[job.deliveryLocation ?? job.order?.deliveryAddress, job.deliveryCounty].filter(Boolean).join(", ")}</span>
+          <span className="min-w-0 text-base">
+            <span className="text-muted-foreground">{t("ops.transport.jobs.to")} </span>
+            <span className="font-semibold">{[job.deliveryLocation ?? job.order?.deliveryAddress, job.deliveryCounty].filter(Boolean).join(", ")}</span>
           </span>
         </li>
       </ol>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="text-base">
           {t("ops.transport.jobs.for")} <span className="font-semibold">{requester}</span>
         </span>
@@ -217,14 +229,12 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
         ) : null}
       </div>
       {job.scheduledPickup && <p className="text-base">{t("ops.transport.jobs.pickupAt", { when: f.dateTime(job.scheduledPickup) })}</p>}
-      {(job as TransportRequest & { description?: string | null }).description && (job as TransportRequest & { description?: string | null }).description !== what && (
+      {description && description !== what && (
         <p className="rounded-lg bg-muted px-3 py-2 text-base">
-          <span className="font-semibold">{t("ops.transport.jobs.customerNote")}</span> {(job as TransportRequest & { description?: string | null }).description}
+          <span className="font-semibold">{t("ops.transport.jobs.customerNote")}</span> {description}
         </p>
       )}
-      {(job as TransportRequest & { eta?: string | null }).eta && mine && stage !== "delivered" && (
-        <p className="text-base">{t("ops.transport.jobs.etaShown", { when: f.dateTime((job as TransportRequest & { eta?: string | null }).eta!) })}</p>
-      )}
+      {eta && mine && stage !== "delivered" && <p className="text-base">{t("ops.transport.jobs.etaShown", { when: f.dateTime(eta) })}</p>}
 
       {stage && (
         <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label={t("ops.transport.jobs.progress")}>
@@ -232,9 +242,9 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
             const done = i < stageIndex || stage === "delivered";
             const current = i === stageIndex && stage !== "delivered";
             return (
-              <li key={s} className={cn("flex flex-col items-center gap-1 text-center text-sm", done ? "text-success-ink" : current ? "font-semibold text-foreground" : "text-muted-foreground")}>
+              <li key={s} className={cn("flex min-w-0 flex-col items-center gap-0.5 text-center text-sm", done ? "text-success-ink" : current ? "font-semibold text-foreground" : "text-muted-foreground")}>
                 {done ? <IconCheck aria-hidden="true" className="size-5" /> : <IconCircleDashed aria-hidden="true" className="size-5" />}
-                <span>
+                <span className="max-w-full [overflow-wrap:anywhere]">
                   {t(`ops.transport.jobs.steps.${s}`)}
                   <span className="sr-only"> {done ? t("ops.common.stepDone") : current ? t("ops.common.stepNow") : t("ops.common.stepLater")}</span>
                 </span>
@@ -245,71 +255,74 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
       )}
 
       {waiting && (
-        <div className="flex flex-col gap-2 rounded-lg bg-warning-tint p-3 text-warning-ink">
+        <div className="flex flex-col gap-1 rounded-lg bg-warning-tint p-3 text-warning-ink">
           <p className="text-base font-semibold">{t("ops.transport.jobs.waitingTitle")}</p>
-          <p className="text-base">{t("ops.transport.jobs.waitingBody")}</p>
-          {centre ? (
-            <p className="text-base">
-              {centre.location && centre.location !== centre.name
-                ? t("ops.transport.jobs.waitingAt", { centre: centre.name, place: centre.location })
-                : t("ops.transport.jobs.waitingAtName", { centre: centre.name })}
-            </p>
-          ) : null}
+          <p className="text-base">
+            {t("ops.transport.jobs.waitingBody")}
+            {centre
+              ? ` ${
+                  centre.location && centre.location !== centre.name
+                    ? t("ops.transport.jobs.waitingAt", { centre: centre.name, place: centre.location })
+                    : t("ops.transport.jobs.waitingAtName", { centre: centre.name })
+                }`
+              : ""}
+          </p>
           {centre?.managerPhone ? (
-            <TelLink phone={centre.managerPhone} label={t("ops.transport.jobs.callCentre", { name: centre.managerName ?? centre.name })} />
+            <TelLink phone={centre.managerPhone} variant="inline" label={t("ops.transport.jobs.callCentre", { name: centre.managerName ?? centre.name })} />
           ) : null}
         </div>
       )}
 
-      {/* Shown on new jobs too when the server sends the phone, so the transporter can ask before accepting. */}
-      {job.requester?.phone && (
-        <TelLink phone={job.requester.phone} variant="inline" label={t("ops.transport.jobs.callRequester", { name: requester.split(/\s+/)[0] })} />
+      {/* Secondary actions side by side; the phone is shown on new jobs too so the transporter can ask before accepting. */}
+      {(canUpdate || canGiveBack || job.requester?.phone) && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-2">
+          {job.requester?.phone && (
+            <TelLink phone={job.requester.phone} className="w-full" label={t("ops.transport.jobs.callRequester", { name: requester.split(/\s+/)[0] })} />
+          )}
+          {canUpdate && (
+            <Button variant="outline" className="w-full" disabled={busy} onClick={() => setUpdateOpen(true)}>
+              {t("ops.transport.jobs.sendUpdate")}
+            </Button>
+          )}
+          {canGiveBack && (
+            <Button variant="ghost" className="w-full text-destructive-ink" disabled={busy} onClick={() => setGiveBackOpen(true)}>
+              {t("ops.transport.jobs.withdraw")}
+            </Button>
+          )}
+        </div>
       )}
+      {stage === "delivered" && job.status === "DELIVERED" && <p className="text-base text-muted-foreground">{t("ops.transport.jobs.closeHint")}</p>}
 
       <InlineError>{error}</InlineError>
 
-      {!mine && job.status === "PENDING" && (
-        <Button size="lg" className="w-full" onClick={() => setAcceptOpen(true)}>
-          {t("ops.transport.jobs.accept")}
-        </Button>
-      )}
-      {(stage === "accepted" || stage === "waiting" || stage === "picked") && (
-        <Button variant="outline" className="w-full" disabled={busy} onClick={() => setUpdateOpen(true)}>
-          {t("ops.transport.jobs.sendUpdate")}
-        </Button>
-      )}
-      {stage === "accepted" && (
-        <>
-          <Button variant="outline" className="w-full" disabled={busy} onClick={withdraw}>
-            {t("ops.transport.jobs.withdraw")}
+      {primary && (
+        <div className="sticky bottom-[var(--bottom-nav-height,0px)] z-10 -mx-4 -mb-4 rounded-b-xl border-t border-border bg-card p-3 md:static md:mx-0 md:mb-0 md:rounded-none md:border-0 md:bg-transparent md:p-0">
+          <Button size="lg" variant={primary.variant ?? "default"} className="w-full" disabled={busy} onClick={primary.onClick}>
+            {busy ? t("common.states.saving") : primary.label}
           </Button>
-          <Button size="lg" className="w-full" disabled={busy} onClick={() => move("IN_TRANSIT_PICKUP", "ops.transport.jobs.pickedUp")}>
-            {t("ops.transport.jobs.pickedUpAction")}
-          </Button>
-        </>
-      )}
-      {stage === "waiting" && (
-        <Button variant="outline" className="w-full" disabled={busy} onClick={withdraw}>
-          {t("ops.transport.jobs.withdraw")}
-        </Button>
-      )}
-      {stage === "picked" && (
-        <Button size="lg" variant="success" className="w-full" disabled={busy} onClick={() => setDeliverOpen(true)}>
-          {t("ops.transport.jobs.deliveredAction")}
-        </Button>
-      )}
-      {stage === "delivered" && job.status === "DELIVERED" && (
-        <>
-          <p className="text-base text-muted-foreground">{t("ops.transport.jobs.closeHint")}</p>
-          <Button size="lg" variant="outline" className="w-full" disabled={busy} onClick={() => setCloseOpen(true)}>
-            {t("ops.transport.jobs.completeAction")}
-          </Button>
-        </>
+        </div>
       )}
       {updateOpen && <TrackingDialog job={job} onClose={() => setUpdateOpen(false)} onSent={onChanged} />}
       {closeOpen && <CloseJobDialog job={job} onClose={() => setCloseOpen(false)} onClosed={onChanged} />}
-
       {acceptOpen && <AcceptDialog job={job} onClose={() => setAcceptOpen(false)} onAccepted={onChanged} />}
+      <OpsDialog
+        open={giveBackOpen}
+        onOpenChange={setGiveBackOpen}
+        title={t("ops.transport.jobs.giveBackTitle")}
+        footer={
+          <>
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setGiveBackOpen(false)}>
+              {t("ops.transport.jobs.keepJob")}
+            </Button>
+            <Button variant="destructive" className="w-full sm:w-auto" disabled={busy} onClick={withdraw}>
+              {busy ? t("common.states.saving") : t("ops.transport.jobs.giveBackConfirm")}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-base">{t("ops.transport.jobs.giveBackBody", { name: requester })}</p>
+        <InlineError>{error}</InlineError>
+      </OpsDialog>
       <OpsDialog
         open={deliverOpen}
         onOpenChange={setDeliverOpen}
@@ -339,6 +352,23 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
       </OpsDialog>
     </OpsCard>
   );
+}
+
+/**
+ * One status word that agrees with the progress steps: after "I picked it up" the job is
+ * "Picked up, on the way" (the server keeps IN_TRANSIT_PICKUP from the pickup moment on).
+ */
+export function JobStatusChip({ job, waiting }: { job: TransportRequest; waiting?: boolean }) {
+  const t = useT();
+  if (waiting) return <StatusChip tone="warning" label={t("ops.transport.jobs.waitingChip")} />;
+  return <StatusChip kind="transportRequest" status={job.status} />;
+}
+
+/** A delivery of an order that leaves a collection centre (the centre must release it first). */
+export function isCentreJob(job: TransportRequest): boolean {
+  if (!DELIVERY_TYPES.includes(job.type) || !job.order) return false;
+  // null = the server says the order has no centre; undefined = an older server (assume a centre).
+  return job.aggregationCenter !== null;
 }
 
 function AcceptDialog({ job, onClose, onAccepted }: { job: TransportRequest; onClose: () => void; onAccepted: () => void }) {
