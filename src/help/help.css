@@ -7,6 +7,7 @@
    =========================================================================== */
 
 .help-root {
+  overflow-wrap: break-word;
   --help-ink: var(--foreground, #0f172a);
   --help-soft: var(--muted-foreground, #4b5563);
   --help-card: var(--card, #ffffff);
@@ -60,6 +61,7 @@
 /* ---------------------------------------------------------------- head */
 .help-head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem 2rem;
   padding: 1.25rem;
   border: 1px solid var(--help-line);
@@ -178,6 +180,7 @@
 }
 .help-results {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   margin: 0.75rem 0 0;
   padding: 0;
@@ -185,6 +188,7 @@
 }
 .help-result {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.15rem;
   width: 100%;
   min-height: 3rem;
@@ -225,6 +229,7 @@
 /* ---------------------------------------------------------------- topic cards */
 .help-cats {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   margin: 0;
   padding: 0;
@@ -232,12 +237,13 @@
 }
 @media (min-width: 40em) {
   .help-cats {
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   }
 }
 .help-cat {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr);
+  overflow-wrap: break-word;
   gap: 0.25rem 1rem;
   align-content: start;
   padding: 1rem;
@@ -261,6 +267,8 @@
 .help-cat ul {
   grid-column: 1 / -1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 0.25rem;
   margin: 0.5rem 0 0;
   padding: 0;
@@ -269,6 +277,8 @@
 .help-cat a,
 .help-link {
   display: flex;
+  min-width: 0;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 0.5rem;
   min-height: 3rem;
@@ -293,12 +303,14 @@
   color: var(--help-ink);
   font-size: 0.8125rem;
   font-weight: 600;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* ---------------------------------------------------------------- guide page */
 .help-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 @media (min-width: 72em) {
@@ -315,6 +327,7 @@
     position: sticky;
     top: 1rem;
     display: grid;
+  grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
   }
 }
@@ -347,10 +360,12 @@
 .help-guide {
   container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 .help-guide-head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 @container (min-width: 40rem) {
@@ -387,10 +402,12 @@
 }
 .help-ui {
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .help-steps {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   margin: 0;
   padding: 0;
@@ -604,6 +621,7 @@
 /* ---------------------------------------------------------------- callouts, action, related */
 .help-callouts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 .help-callout {
@@ -660,6 +678,7 @@
 }
 .help-related ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.15rem;
   margin: 0;
   padding: 0;
@@ -700,6 +719,7 @@
 }
 .help-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: 1rem;
 }
