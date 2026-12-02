@@ -29,6 +29,7 @@ import { CenterPicker, StockInCard, StockTxChip, useMyCenter } from "@/component
 import { ChipGroup, GradePicker, GradingPanel, gradingFields } from "@/components/ops/agg-grading";
 import { PhotoPicker } from "@/components/ops/agg-photos";
 import { ReceiptButton, ReceiptSheet } from "@/components/ops/agg-receipt-lazy";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
 const IN_TYPES = ["STOCK_IN", "TRANSFER"];
@@ -65,6 +66,7 @@ export function StockInForm() {
           </Button>
         }
       />
+      <HowDoI guides={["centre-weigh", "centre-walkin", "centre-checklist", "centre-receipts"]} />
       <CenterPicker centers={centers} value={center?.id} onChange={select} />
       {centerError ? <ErrorState error={centerError} onRetry={reloadCenters} /> : null}
 

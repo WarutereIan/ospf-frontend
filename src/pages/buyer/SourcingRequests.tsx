@@ -35,6 +35,7 @@ import { isMissingEndpoint, setSourcingRecurring, type RecurringAction } from "@
 import { ChoiceGroup } from "./shared/ChoiceGroup";
 import { errorText, useBuyerLabels } from "./shared/ui";
 import { firstName, gradeLetter, orderPath } from "./shared/stage";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/buyer";
 
 const SHEET_CLASS = "md:mx-auto md:max-w-xl md:rounded-xl md:bottom-4";
@@ -87,6 +88,7 @@ export function SourcingRequests() {
   return (
     <div className="mx-auto w-full max-w-5xl">
       <PageHeader title={t("buyer.requests.title")} description={t("buyer.requests.description")} actions={newButton} />
+      <HowDoI guides={["buyer-request", "buyer-choose"]} />
       <DataList<SourcingRequest>
         label={t("buyer.requests.listLabel")}
         items={requests}

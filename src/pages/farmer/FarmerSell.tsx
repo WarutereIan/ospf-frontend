@@ -30,6 +30,7 @@ import {
 } from "@/services/farmerService";
 import { actionError, formatCalendarDate, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
 import { MyProduce } from "@/components/farmer/MyProduce";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/farmer";
 
 function Section({ id, title, children, action }: { id: string; title: string; children: ReactNode; action?: ReactNode }) {
@@ -212,6 +213,7 @@ export function FarmerSell() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <PageHeader title={t("farmer.sell.title")} description={t("farmer.sell.description")} />
+      <HowDoI guides={["sell-produce", "ready-to-sell", "my-produce", "buyer-requests-farmer"]} />
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           <Button size="lg" className="w-full" nativeButton={false} render={<Link to={PATHS.farmerSellNew} />}>

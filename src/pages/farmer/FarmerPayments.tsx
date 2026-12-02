@@ -18,6 +18,7 @@ import { normalizeStatus } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { getMyPayments, type FarmerPayment } from "@/services/farmerService";
 import { useLoad } from "@/components/farmer/farmer-utils";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/farmer";
 
 const orderLink = (p: FarmerPayment) => (p.order ? `${PATHS.farmerOrders}/${encodeURIComponent(p.order.id)}` : null);
@@ -93,6 +94,7 @@ export function FarmerPayments() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col">
       <PageHeader title={t("farmer.payments.title")} description={t("farmer.payments.description")} />
+      <HowDoI guides={["confirm-payment", "farmer-payments"]} />
       <DataList
         label={t("farmer.payments.listLabel")}
         items={payments}

@@ -11,6 +11,7 @@ import type { StatusTone } from "@/lib/status";
 import { normalizeStatus } from "@/lib/status";
 import { getPayments, type Payment } from "@/services/buyerService";
 import { orderPath } from "./shared/stage";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/buyer";
 
 const TONE: Record<string, StatusTone> = {
@@ -65,6 +66,7 @@ export function BuyerPayments() {
   return (
     <div className="mx-auto w-full max-w-5xl">
       <PageHeader title={t("buyer.payments.title")} description={t("buyer.payments.description")} />
+      <HowDoI guides={["buyer-payments", "buyer-pay"]} />
       {!loading && error === undefined && payments.length > 0 && (
         <div className="mb-4 flex flex-col gap-1 text-base sm:flex-row sm:gap-6">
           <p className="font-semibold text-success-ink">{t("buyer.payments.totalConfirmed", { amount: f.money(totals.confirmed) })}</p>

@@ -9,6 +9,7 @@ import auth from "./auth";
 import type farmer from "./farmer";
 import type buyer from "./buyer";
 import type ops from "./ops";
+import type help from "./help";
 
 /**
  * Bundled with every page: the shared namespaces. Role namespaces (farmer, buyer, ops) are
@@ -22,4 +23,5 @@ export type Messages = typeof en & {
   farmer: typeof farmer;
   buyer: typeof buyer;
   ops: typeof ops;
+  help: typeof help;
 };

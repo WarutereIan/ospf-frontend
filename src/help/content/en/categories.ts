@@ -1,0 +1,27 @@
+import type { HelpCategoryInfo } from "../../types.ts";
+
+export const categories: HelpCategoryInfo[] = [
+  { id: "start", title: "Account and sign in", summary: "Joining, signing in, language, your profile and finding help.", illustration: "sign-in" },
+  { id: "f-orders", title: "Orders and money", summary: "Answer buyers' orders and check you were paid.", illustration: "mpesa-sms" },
+  { id: "f-selling", title: "Selling your produce", summary: "Put produce up for sale and keep your listings right.", illustration: "sweet-potatoes" },
+  { id: "f-pickups", title: "Pickups to the centre", summary: "Book a truck, confirm the pickup and keep the receipt.", illustration: "truck-pickup" },
+  { id: "f-buyers", title: "Buyers looking for produce", summary: "Send your price to buyer requests and answer price offers.", illustration: "buyer-request" },
+  { id: "f-more", title: "Sales, inputs and advice", summary: "Your sales, vines and inputs, and advice from your officer.", illustration: "input-shop" },
+  { id: "ussd", title: "Feature phone: USSD *789*3030#", summary: "Do the main farmer jobs on any phone, without internet.", illustration: "hero-ussd" },
+  { id: "lead", title: "Lead farmer: approvals", summary: "Check your group members' produce before buyers see it.", illustration: "approve-listing" },
+  { id: "b-buying", title: "Finding and ordering", summary: "Find sweet potatoes, see where they came from and order.", illustration: "sweet-potatoes" },
+  { id: "b-paying", title: "Paying and collecting", summary: "Pay the farmer, collect with your pickup code, get deliveries.", illustration: "money-direct" },
+  { id: "b-sourcing", title: "Requests and price offers", summary: "Tell farmers what you need, compare prices and choose.", illustration: "documents" },
+  { id: "c-receiving", title: "Receiving produce", summary: "Weigh deliveries, grade them and give receipts.", illustration: "scale-weighing" },
+  { id: "c-orders", title: "Orders and hand-over", summary: "Prepare, release and hand over orders with the pickup code.", illustration: "pickup-code" },
+  { id: "c-stock", title: "Stock, transfers and reports", summary: "Stock age, losses, local sales, ward loads and reports.", illustration: "stock-age" },
+  { id: "t-trips", title: "Pickup trips", summary: "Publish trips farmers can book and confirm farm pickups.", illustration: "truck-pickup" },
+  { id: "t-jobs", title: "Delivery jobs and earnings", summary: "Take jobs, update the customer, deliver and get paid.", illustration: "delivery-door" },
+  { id: "i-shop", title: "Your input shop", summary: "Products, orders, customers and sales.", illustration: "input-shop" },
+  { id: "o-area", title: "Your area and advice", summary: "Follow farmers and centres in your area and send advice.", illustration: "officer-advice" },
+  { id: "s-people", title: "Accounts, groups and messages", summary: "Open accounts, manage groups, approve listings, message users.", illustration: "group-people" },
+  { id: "s-setup", title: "Centres, places and produce", summary: "Collection centres, locations and produce settings.", illustration: "office-desk" },
+  { id: "s-records", title: "Reports, logs and disputes", summary: "Analytics, reports, the activity log and payment problems.", illustration: "reports-chart" },
+  { id: "s-admin", title: "Administrator only", summary: "Areas, lead-farmer villages, programme targets and staff accounts.", illustration: "office-desk" },
+  { id: "problems", title: "When something goes wrong", summary: "No network, wrong password, money not arrived and other problems.", illustration: "offline" },
+];

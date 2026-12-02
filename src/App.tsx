@@ -93,6 +93,10 @@ import {
   FarmerRfqDetail,
   FarmerNegotiations,
   FarmerSales,
+  HelpCentrePage,
+  HelpGuidePage,
+  PublicHelpIndex,
+  PublicHelpGuide,
 } from "@/routes/pages";
 
 /**
@@ -180,6 +184,8 @@ export function App() {
                 <Route path="/verify" element={<VerifyBatchPage />} />
                 <Route path="/unauthorized" element={<UnauthorizedPage />} />
                 <Route path="/" element={<LandingPageRedirect />} />
+                <Route path="/help" element={<PublicHelpIndex />} />
+                <Route path="/help/:guideId" element={<PublicHelpGuide />} />
               </Route>
               {/* Unknown paths: inside the app shell when signed in, a simple public page otherwise */}
               <Route path="*" element={<NotFoundRoute />} />
@@ -299,6 +305,9 @@ export function App() {
             {/* Account - available to all logged-in users */}
             <Route path="/dashboard/change-password" element={<ChangePasswordPage />} />
             <Route path="/dashboard/profile" element={<ProfileSettingsPage />} />
+            {/* How-to guides (src/help) */}
+            <Route path="/dashboard/help" element={<HelpCentrePage />} />
+            <Route path="/dashboard/help/:guideId" element={<HelpGuidePage />} />
             {/* Old notification links: redirect to the role's screen (src/lib/notification-links.ts) */}
             {LEGACY_LINK_PATTERNS.map((pattern) => (
               <Route key={pattern} path={pattern} element={<LegacyLinkRedirect />} />

@@ -36,6 +36,7 @@ import {
 import { getBatchVerifyUrl } from "@/services/traceabilityService";
 import { isUngraded } from "@/lib/grade";
 import { actionError, nairobiDate, normalizeKenyanPhone, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/farmer";
 
 /** "09:00" on "2026-12-03" (Nairobi) → a Date. */
@@ -499,6 +500,7 @@ export function FarmerPickups() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <PageHeader title={t("farmer.pickups.title")} description={t("farmer.pickups.description")} />
+      <HowDoI guides={["book-pickup", "pickup-collected"]} />
       <div className="flex flex-col gap-8">
         <section aria-labelledby="pickups-mine" className="flex flex-col gap-3">
           <h2 id="pickups-mine" className="text-xl font-bold">

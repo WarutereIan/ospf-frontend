@@ -27,6 +27,7 @@ import { CollectDialog, QualityCheckDialog, ReceiveOrderDialog } from "@/compone
 import { ReserveSection } from "@/components/ops/agg-reserve";
 import { ReceiptButton, ReceiptSheet } from "@/components/ops/agg-receipt-lazy";
 import { PhotoStrip } from "@/components/ops/agg-photos";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
 type Step = { key: string; label: string };
@@ -198,6 +199,7 @@ export function AggregationOrderDetails() {
   return (
     <div className="flex flex-col gap-5 pb-24 md:pb-0">
       <PageHeader title={`${variety(o.variety)} · ${f.kg(o.quantity)}`} back={back} description={`${o.orderNumber} · ${personName(o.buyer, t("ops.common.unknownBuyer"))}`} />
+      <HowDoI guides={["centre-release", "centre-handover", "centre-transporter", "centre-farm-pickup"]} />
       <div className="flex flex-wrap items-center gap-2">
         <CentreOrderChip order={o} />
         {partReleased && <span className="text-base font-semibold">{t("ops.aggregation.release.progress", { released: f.kg(releasedKg), ordered: f.kg(ordered) })}</span>}

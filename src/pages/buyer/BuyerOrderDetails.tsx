@@ -29,6 +29,7 @@ import { buyerStage, displayPhone, firstName, isDelivery, unbreakable, type Buye
 import { Fact, StageChip, StepProgress, errorText, useBuyerLabels } from "./shared/ui";
 import { PaySheet } from "./shared/PaySheet";
 import { CancelSheet, ConfirmReceivedSheet, RateSheet } from "./shared/OrderSheets";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/buyer";
 
 /** Statuses from which the buyer may say "I received it" (lifecycle: buyer → DELIVERED / COMPLETED). */
@@ -293,6 +294,7 @@ export function BuyerOrderDetails() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader title={t("buyer.detail.title")} back={{ to: PATHS.buyerOrders, label: t("buyer.detail.back") }} />
+      <HowDoI guides={["buyer-pay", "buyer-collect", "buyer-delivery", "buyer-confirm"]} />
 
       <section aria-labelledby="order-now" className="mb-4 flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
         <div className="flex flex-col gap-2">

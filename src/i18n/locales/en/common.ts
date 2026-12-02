@@ -191,6 +191,7 @@ const common = {
     callNumber: "Call {phone}",
     dialUssd: "Dial {code}",
     ussdHint: "No internet? Dial {code} on any phone to see your orders, payments and pickups.",
+    guides: "How-to guides",
   },
   time: {
     today: "Today",

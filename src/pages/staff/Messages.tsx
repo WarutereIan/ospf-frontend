@@ -25,6 +25,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, Section, displayPhone, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
 import { ConfirmSendDialog, ReachBox, SmsCounter } from "@/components/ops/outreach";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
 const quiet = { showErrorToast: false } as const;
@@ -206,6 +207,7 @@ export function Messages() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("ops.staff.messages.title")} description={isAdmin ? t("ops.staff.messages.descriptionAdmin") : t("ops.staff.messages.description")} />
+      <HowDoI guides={["staff-messages"]} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <OpsCard>
           <h2 className="text-xl font-bold">{t("ops.staff.messages.compose")}</h2>

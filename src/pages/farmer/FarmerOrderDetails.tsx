@@ -29,6 +29,7 @@ import { actionError, useGradeText, useLoad, useVarietyLabel, markFarmerActionDo
 import { OrderProgress } from "@/components/farmer/OrderProgress";
 import { PaymentClaimText } from "@/components/farmer/PaymentClaim";
 import { usePaymentClaim } from "@/components/farmer/usePaymentClaim";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/farmer";
 
 const DECLINE_REASONS = ["noProduce", "price", "time", "otherReason"] as const;
@@ -366,6 +367,7 @@ export function FarmerOrderDetails() {
         title={data?.orderNumber ?? t("farmer.orders.title")}
         back={{ to: PATHS.farmerOrders, label: t("farmer.order.back") }}
       />
+      <HowDoI guides={["answer-order", "confirm-payment", "order-progress"]} />
       {data ? (
         <OrderView order={data} reload={reload} />
       ) : notFound ? (

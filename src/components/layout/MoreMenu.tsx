@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { IconChevronRight, IconLogout, IconPhone, IconPhoneCall } from "@tabler/icons-react";
+import { IconBook, IconChevronRight, IconLogout, IconPhone, IconPhoneCall } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 import { useAuth } from "@/contexts/AuthContext";
-import { activeNavKey, navigationForRole, roleLabelKey } from "@/lib/navigation";
+import { PATHS, activeNavKey, navigationForRole, roleLabelKey } from "@/lib/navigation";
 import { SUPPORT_PHONE, USSD_CODE, telHref } from "@/lib/config";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import { SignOutDialog } from "./SignOutDialog";
@@ -61,6 +61,11 @@ export function MoreMenu({ onNavigate, className }: { onNavigate?: () => void; c
         <h2 id="more-help" className="text-base font-semibold">
           {t("common.help.title")}
         </h2>
+        <Link to={PATHS.help} onClick={onNavigate} className="flex min-h-12 items-center gap-3 rounded-lg border border-input/60 px-4 text-base font-semibold text-foreground hover:bg-accent">
+          <IconBook aria-hidden="true" className="size-6 text-primary" />
+          <span className="flex-1">{t("common.help.guides")}</span>
+          <IconChevronRight aria-hidden="true" className="size-5 text-muted-foreground" />
+        </Link>
         {SUPPORT_PHONE && (
           <a href={telHref(SUPPORT_PHONE)} className="flex min-h-12 items-center gap-3 rounded-lg border border-input/60 px-4 text-base text-foreground hover:bg-accent">
             <IconPhoneCall aria-hidden="true" className="size-6 text-primary" />

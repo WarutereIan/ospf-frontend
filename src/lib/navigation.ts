@@ -14,6 +14,7 @@ import {
   IconArrowsExchange,
   IconFileInvoice,
   IconFileText,
+  IconHelpCircle,
   IconHome,
   IconInfoCircle,
   IconList,
@@ -97,6 +98,7 @@ export const PATHS = {
 
   officerHome: "/dashboard/county-officer",
   staffHome: "/dashboard/staff",
+  help: "/dashboard/help",
 } as const;
 
 export interface NavItem {
@@ -150,6 +152,8 @@ const item = (key: string, labelKey: TranslationKey, path: string, icon: Icon, e
 const profileItem = item("profile", "common.nav.profileLanguage", PATHS.profile, IconUserCircle, {
   match: [PATHS.changePassword],
 });
+/** How-to guides: last item of every sidebar (phones: the "More" sheet links them under Help). */
+const helpItem = item("help", "common.nav.help", PATHS.help, IconHelpCircle);
 
 // ---- Farmer / lead farmer ----
 const farmerHome = item("home", "common.nav.home", PATHS.farmerHome, IconHome);
@@ -171,7 +175,7 @@ const farmerMore: NavItem[] = [
 const farmerNav: RoleNavigation = {
   bottom: [farmerHome, farmerOrders, farmerSell, farmerPickups],
   more: farmerMore,
-  sidebar: [farmerHome, farmerOrders, farmerSell, farmerPickups, ...farmerMore],
+  sidebar: [farmerHome, farmerOrders, farmerSell, farmerPickups, ...farmerMore, helpItem],
   home: PATHS.farmerHome,
 };
 
@@ -182,7 +186,7 @@ const leadApprovals = item("approvals", "common.nav.approvals", PATHS.leadApprov
 const leadFarmerNav: RoleNavigation = {
   bottom: [farmerHome, farmerOrders, farmerSell, leadApprovals],
   more: [farmerPickups, ...farmerMore],
-  sidebar: [farmerHome, farmerOrders, farmerSell, leadApprovals, farmerPickups, ...farmerMore],
+  sidebar: [farmerHome, farmerOrders, farmerSell, leadApprovals, farmerPickups, ...farmerMore, helpItem],
   home: PATHS.farmerHome,
 };
 
@@ -203,7 +207,7 @@ const buyerMore: NavItem[] = [
 const buyerNav: RoleNavigation = {
   bottom: buyerBottom,
   more: buyerMore,
-  sidebar: [...buyerBottom, ...buyerMore],
+  sidebar: [...buyerBottom, ...buyerMore, helpItem],
   home: PATHS.buyerBuy,
 };
 
@@ -227,7 +231,7 @@ const aggMore: NavItem[] = [
 const aggregationNav: RoleNavigation = {
   bottom: aggBottom,
   more: aggMore,
-  sidebar: [...aggBottom, ...aggMore],
+  sidebar: [...aggBottom, ...aggMore, helpItem],
   home: PATHS.aggToday,
 };
 
@@ -244,7 +248,7 @@ const transportMore: NavItem[] = [
 const transportNav: RoleNavigation = {
   bottom: transportBottom,
   more: transportMore,
-  sidebar: [...transportBottom, ...transportMore],
+  sidebar: [...transportBottom, ...transportMore, helpItem],
   home: PATHS.transportJobs,
 };
 
@@ -262,7 +266,7 @@ const inputMore: NavItem[] = [
 const inputNav: RoleNavigation = {
   bottom: inputBottom,
   more: inputMore,
-  sidebar: [...inputBottom, ...inputMore],
+  sidebar: [...inputBottom, ...inputMore, helpItem],
   home: PATHS.inputOrders,
 };
 
@@ -274,6 +278,7 @@ const officerSidebar: NavItem[] = [
   item("location", "common.nav.locationSummary", "/dashboard/county-officer/location-summary", IconMapPin),
   item("centers", "common.nav.centers", "/dashboard/county-officer/centers", IconBuildingWarehouse),
   item("advisory", "common.nav.advisory", "/dashboard/county-officer/advisory", IconInfoCircle),
+  helpItem,
 ];
 const staffSidebar: NavItem[] = [
   item("dashboard", "common.nav.dashboard", PATHS.staffHome, IconChartBar, { exact: true }),
@@ -287,6 +292,7 @@ const staffSidebar: NavItem[] = [
   item("logs", "common.nav.activityLogs", "/dashboard/staff/activity-logs", IconFileText),
   item("analytics", "common.nav.analytics", "/dashboard/staff/analytics", IconChartBar),
   item("reports", "common.nav.reports", "/dashboard/staff/reports", IconFileText),
+  helpItem,
 ];
 
 const EMPTY_NAV: RoleNavigation = { bottom: [], more: [profileItem], sidebar: [], home: "/unauthorized" };

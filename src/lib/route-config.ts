@@ -19,6 +19,7 @@ const ROUTE_ROLE_RULES: RouteRoleRule[] = [
   { pattern: "/verify", roles: [] },
   { pattern: "/forgot-password", roles: [] },
   { pattern: "/unauthorized", roles: [] },
+  { pattern: "/help", roles: [] },
 
   { pattern: "/dashboard/staff", roles: ["staff", "admin"] },
   { pattern: "/dashboard/county-officer", roles: ["officer", "county_officer"] },
