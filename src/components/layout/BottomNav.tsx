@@ -9,7 +9,7 @@ import { MoreMenu } from "./MoreMenu";
 import { NavBadge } from "./NavBadge";
 
 const cellClass =
-  "flex h-full min-h-14 w-full flex-col items-center justify-center gap-0.5 px-0.5 pt-1.5 pb-1 text-center text-sm leading-tight font-semibold tracking-tight";
+  "flex h-full min-h-14 w-full flex-col items-center justify-center gap-0.5 px-0 pt-1.5 pb-1 text-center text-[min(0.875rem,15px)] leading-tight font-semibold tracking-tight";
 
 /**
  * Phone bottom navigation for field roles: ≤4 destinations + "More".
@@ -63,7 +63,7 @@ export function BottomNav({ items, moreItems }: { items: NavItem[]; moreItems: N
                     <Icon aria-hidden="true" className="size-6" stroke={isActive ? 2.25 : 1.75} />
                     <NavBadge badgeKey={item.badgeKey} className="absolute -top-1 right-0" />
                   </span>
-                  <span className="max-w-full [overflow-wrap:anywhere]">
+                  <span className="max-w-full hyphens-auto [overflow-wrap:break-word]">
                     {t(item.labelKey)}
                     <NavBadge badgeKey={item.badgeKey} labelKey={item.badgeLabelKey} srOnly />
                   </span>
@@ -88,7 +88,7 @@ export function BottomNav({ items, moreItems }: { items: NavItem[]; moreItems: N
               <span className={cn("flex h-8 w-14 max-w-full items-center justify-center rounded-full", moreActive && "bg-brand-orange-tint")}>
                 <IconDots aria-hidden="true" className="size-6" />
               </span>
-              <span className="max-w-full [overflow-wrap:anywhere]">{t("common.nav.more")}</span>
+              <span className="max-w-full hyphens-auto [overflow-wrap:break-word]">{t("common.nav.more")}</span>
             </a>
           </li>
         </ul>

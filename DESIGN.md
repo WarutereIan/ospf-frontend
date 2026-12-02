@@ -40,6 +40,7 @@ Status is never colour-only: every status chip has a text label (and icon where 
 - **Phones (<768 px), field roles** (farmer, lead farmer, buyer, aggregation manager, transporter,
   input provider): top bar (logo, page title, notifications, language) + **bottom navigation with
   ≤4 items + "More"**. No hamburger sidebar.
+  Bottom-nav labels are capped at 15 px (they never break mid-word at 200 % text; the page content scales fully).
 - **Desktop / officer, staff, admin**: left sidebar as today.
 - **Lists are cards on phones** (one card per order/payment/request: the key facts large, one primary
   action button); tables only from `md` up. Never clip content: no `overflow-x: hidden` on the main
