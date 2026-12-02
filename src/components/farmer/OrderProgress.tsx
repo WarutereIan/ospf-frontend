@@ -1,7 +1,7 @@
 import { IconCheck } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { useFormat, useT } from "@/i18n";
-import { FARMER_STEPS, farmerOrderStep, normalizeStatus, type FarmerStep } from "@/lib/status";
+import { FARMER_STEPS, farmerOrderGroup, farmerOrderStep, normalizeStatus, type FarmerStep } from "@/lib/status";
 
 /** Statuses that finish each farmer step, used to date the step from statusHistory. */
 const STEP_STATUSES: Record<FarmerStep, string[]> = {
@@ -38,7 +38,9 @@ export function OrderProgress({ status, history, paidAt, className }: Props) {
   };
 
   const currentIndex = step.current ? FARMER_STEPS.indexOf(step.current) : FARMER_STEPS.length;
-  const currentLabel = step.current ? t(`status.farmerSteps.${step.current}`) : t("status.farmerSteps.done");
+  // Same words as the status chip (one status map): "Step 4 of 4: On the way to the buyer", never "Done" before it is.
+  const groupLabel = t.dynamic(`status.farmerOrder.${farmerOrderGroup(status)}`, undefined, "");
+  const currentLabel = step.current ? groupLabel || t(`status.farmerSteps.${step.current}`) : t("status.farmerSteps.done");
 
   return (
     <div className={className}>
@@ -74,6 +76,7 @@ export function OrderProgress({ status, history, paidAt, className }: Props) {
               <div className={cn("flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 pt-1.5", !last && "pb-3")}>
                 <span className={cn("text-base", done || current ? "font-semibold text-foreground" : "text-muted-foreground")}>
                   {t(`status.farmerSteps.${s}`)}
+                  {current && groupLabel && <span className="block text-sm font-normal text-muted-foreground">{t("status.farmerSteps.now", { label: groupLabel })}</span>}
                 </span>
                 {date && <span className="text-sm text-muted-foreground">{f.date(date)}</span>}
               </div>

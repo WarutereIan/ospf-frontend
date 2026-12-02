@@ -61,22 +61,23 @@ export function normalizeStatus(status: string | null | undefined): string {
 
 // ---- Marketplace orders: the farmer's grouping (DESIGN.md table) ----
 
-const BEING_COLLECTED = new Set([
-  "READY_TO_PROCESS",
-  "PROCESSING",
-  "READY_FOR_COLLECTION",
-  "IN_TRANSIT",
-  "AT_AGGREGATION",
-  "QUALITY_CHECKED",
-  "QUALITY_APPROVED",
-  "QUALITY_REJECTED",
-]);
+/**
+ * ONE status map for the farmer (audit round 3): the chip, the "what happens next"
+ * line and the progress bar all come from these groups, so they never disagree.
+ * After the farmer confirms the money (READY_TO_PROCESS) the next job is theirs:
+ * take the produce to the centre (book a pickup or bring it).
+ */
+const TAKE_TO_CENTRE = new Set(["READY_TO_PROCESS"]);
+const BEING_COLLECTED = new Set(["IN_TRANSIT"]);
+const AT_CENTRE = new Set(["PROCESSING", "READY_FOR_COLLECTION", "AT_AGGREGATION", "QUALITY_CHECKED", "QUALITY_APPROVED", "QUALITY_REJECTED"]);
 const ON_THE_WAY = new Set(["OUT_FOR_DELIVERY", "DELIVERED", "COLLECTED", "RELEASED"]);
 
-/** Collapses the 19 order statuses into the 9 groups the farmer sees. */
+/** Collapses the 19 order statuses into the groups the farmer sees. */
 export function farmerOrderGroup(status: string | null | undefined): string {
   const s = normalizeStatus(status);
+  if (TAKE_TO_CENTRE.has(s)) return "TAKE_TO_CENTRE";
   if (BEING_COLLECTED.has(s)) return "BEING_COLLECTED";
+  if (AT_CENTRE.has(s)) return "AT_CENTRE";
   if (ON_THE_WAY.has(s)) return "ON_THE_WAY";
   return s;
 }
@@ -103,7 +104,7 @@ export function farmerOrderStep(status: string | null | undefined): FarmerStepSt
   if (s === "DISPUTED") return { completed: 0, current: null, state: "problem" };
   if (s === "COMPLETED") return { completed: 4, current: null, state: "done" };
   if (ON_THE_WAY.has(s)) return { completed: 3, current: "done", state: "active" };
-  if (BEING_COLLECTED.has(s)) return { completed: 2, current: "collected", state: "active" };
+  if (BEING_COLLECTED.has(s) || AT_CENTRE.has(s) || TAKE_TO_CENTRE.has(s)) return { completed: 2, current: "collected", state: "active" };
   if (s === "ORDER_ACCEPTED" || s === "PAYMENT_SECURED") return { completed: 1, current: "paid", state: "active" };
   return { completed: 0, current: "accepted", state: "active" };
 }
@@ -124,7 +125,9 @@ const TONES: Partial<Record<StatusKind, Record<string, [StatusTone, Icon?]>>> = 
     ORDER_PLACED: ["warning"],
     ORDER_ACCEPTED: ["info", IconClock],
     PAYMENT_SECURED: ["warning", IconCash],
-    BEING_COLLECTED: ["info", IconPackage],
+    TAKE_TO_CENTRE: ["warning", IconPackage],
+    BEING_COLLECTED: ["info", IconTruck],
+    AT_CENTRE: ["info", IconPackage],
     ON_THE_WAY: ["info", IconTruck],
     COMPLETED: ["success"],
     CANCELLED: ["neutral", IconBan],

@@ -199,7 +199,7 @@ export interface FarmerOrder {
   createdAt: string;
   statusHistory?: Array<{ status: string; timestamp: string; changedBy?: string; reason?: string }> | null;
   buyer?: PersonRef | null;
-  listing?: { qualityGrade?: string | null; location?: string | null } | null;
+  listing?: { qualityGrade?: string | null; location?: string | null; batchId?: string | null } | null;
   payment?: {
     id: string;
     amount: number;

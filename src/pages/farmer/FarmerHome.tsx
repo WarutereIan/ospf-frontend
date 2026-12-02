@@ -41,7 +41,15 @@ import { MpesaNumberSheet } from "@/components/farmer/MpesaNumberSheet";
 import { FarmerPushCard } from "@/components/farmer/FarmerPushCard";
 import { TodaysPrices } from "@/components/farmer/TodaysPrices";
 import { StockSaleCard } from "@/components/farmer/ConfirmSale";
+import { MoneyStatus } from "@/components/sales/MoneyStatus";
 import "@/i18n/ns/farmer";
+
+/** "09:00" on the pickup day → "9:00 am" / "09:00" in the current language (never the raw server string). */
+function pickupTime(date: string, time: string, f: ReturnType<typeof useFormat>): string {
+  if (!/^\d{1,2}:\d{2}$/.test(time)) return time;
+  const [h, m] = time.split(":");
+  return f.time(new Date(`${date.slice(0, 10)}T${h.padStart(2, "0")}:${m}:00+03:00`));
+}
 
 const orderPath = (id: string) => `${PATHS.farmerOrders}/${encodeURIComponent(id)}`;
 
@@ -320,7 +328,7 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
               <div className="min-w-0">
                 <p className="text-lg font-bold">
                   {data.nextPickup.time
-                    ? t("farmer.home.pickupWhen", { day: f.relativeDay(nairobiDate(data.nextPickup.date)), time: data.nextPickup.time })
+                    ? t("farmer.home.pickupWhen", { day: f.relativeDay(nairobiDate(data.nextPickup.date)), time: pickupTime(data.nextPickup.date, data.nextPickup.time, f) })
                     : f.relativeDay(nairobiDate(data.nextPickup.date))}
                 </p>
                 <p className="text-base">{t("farmer.home.pickupPlace", { place: data.nextPickup.place })}</p>
@@ -374,13 +382,18 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
       )}
 
       <Section id="home-month" title={t("farmer.home.monthTitle")}>
+        <MoneyStatus
+          confirmed={data.month.confirmedAmount ?? data.month.amountConfirmed}
+          waiting={data.month.awaitingConfirmationAmount ?? 0}
+          confirmedLabel={t("farmer.a3.money.confirmed")}
+          waitingLabel={t("farmer.a3.money.waiting")}
+          waitingSub={data.month.awaitingConfirmationCount ? t("farmer.a3.money.waitingCount", { count: data.month.awaitingConfirmationCount }) : null}
+        />
         <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <p className="p-4 text-lg">
-            {data.month.kgSold > 0 || data.month.amountConfirmed > 0
-              ? t("farmer.home.monthBody", { kg: f.kg(data.month.kgSold), amount: f.money(data.month.amountConfirmed) })
-              : t("farmer.home.monthNone")}
-          </p>
-          <div className="border-t border-border">
+          {(data.month.confirmedKg ?? data.month.kgSold) > 0 && (
+            <p className="p-4 text-base">{t("farmer.a3.money.kgConfirmed", { kg: f.kg(data.month.confirmedKg ?? data.month.kgSold) })}</p>
+          )}
+          <div className={(data.month.confirmedKg ?? data.month.kgSold) > 0 ? "border-t border-border" : undefined}>
             <RowLink to={PATHS.farmerSales} icon={IconChartBar}>
               <span className="font-semibold">{t("farmer.homeMore.seeSales")}</span>
             </RowLink>

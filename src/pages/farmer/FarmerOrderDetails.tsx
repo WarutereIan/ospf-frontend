@@ -4,8 +4,8 @@
  * (the money moment), the 4-step progress, and the action in a sticky bottom bar.
  */
 import { useState, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
-import { IconAlertTriangle, IconCheck, IconCircleCheck, IconLoader2, IconPhone } from "@tabler/icons-react";
+import { Link, useParams } from "react-router-dom";
+import { IconAlertTriangle, IconBuildingWarehouse, IconCheck, IconCircleCheck, IconLoader2, IconPhone, IconTruck } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -29,6 +29,9 @@ import { actionError, useGradeText, useLoad, useVarietyLabel, markFarmerActionDo
 import { OrderProgress } from "@/components/farmer/OrderProgress";
 import { PaymentClaimText } from "@/components/farmer/PaymentClaim";
 import { usePaymentClaim } from "@/components/farmer/usePaymentClaim";
+import { MpesaConfirmSheet } from "@/components/farmer/MpesaConfirm";
+import { mpesaConfirmed } from "@/components/farmer/mpesa";
+import { useAuth } from "@/contexts/AuthContext";
 import "@/i18n/ns/farmer";
 
 const DECLINE_REASONS = ["noProduce", "price", "time", "otherReason"] as const;
@@ -148,6 +151,7 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
   const f = useFormat();
   const variety = useVarietyLabel();
   const gradeText = useGradeText();
+  const { user } = useAuth();
   const [declineOpen, setDeclineOpen] = useState(false);
   const [accepting, setAccepting] = useState(false);
 
@@ -173,6 +177,13 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
     reload,
   );
 
+  // First accept on this phone: confirm the M-Pesa number the buyer will pay (MpesaConfirm.tsx).
+  const [mpesaOpen, setMpesaOpen] = useState(false);
+  const askThenAccept = () => {
+    if (mpesaConfirmed(user?.id)) void accept();
+    else setMpesaOpen(true);
+  };
+
   const accept = async () => {
     setAccepting(true);
     try {
@@ -189,6 +200,25 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
   };
 
   const nextKey = `farmer.order.next.${group}` as TranslationKey;
+  // Produce that came from stock already at the centre (a batch) needs no delivery.
+  const atCentre = !!order.listing?.batchId;
+  const deliveryKey = `ofsp_delivery:${order.id}`;
+  const [delivery, setDelivery] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(deliveryKey);
+    } catch {
+      return null;
+    }
+  });
+  const chooseDelivery = (how: "self") => {
+    setDelivery(how);
+    try {
+      localStorage.setItem(deliveryKey, how);
+    } catch {
+      /* private mode: the choice lasts for this visit */
+    }
+    announce(centre ? t("farmer.a3.deliver.selfChosen", { kg: f.kg(order.quantity), centre: centre.name }) : t("farmer.a3.deliver.selfChosenNoCentre", { kg: f.kg(order.quantity) }));
+  };
   const centre = order.aggregationCenter ?? null;
   const centrePhone = centre?.managerPhone ?? null;
   const place =
@@ -274,6 +304,36 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
           </div>
         )}
 
+        {group === "TAKE_TO_CENTRE" && (
+          <section aria-labelledby="order-deliver" className={cn("flex flex-col gap-2 rounded-xl border-2 bg-card p-4", atCentre ? "border-border" : "border-warning")}>
+            <h2 id="order-deliver" className="flex items-start gap-2 text-lg font-bold">
+              <IconBuildingWarehouse aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
+              {atCentre
+                ? t("farmer.a3.deliver.already", { centre: centre?.name ?? t("farmer.order.placeCentre") })
+                : centre
+                  ? t("farmer.a3.deliver.title", { centre: centre.name })
+                  : t("farmer.a3.deliver.titleNoCentre")}
+            </h2>
+            {!atCentre && (
+              <>
+                <p className="text-base">
+                  {delivery === "self"
+                    ? centre
+                      ? t("farmer.a3.deliver.selfChosen", { kg: f.kg(order.quantity), centre: centre.name })
+                      : t("farmer.a3.deliver.selfChosenNoCentre", { kg: f.kg(order.quantity) })
+                    : t("farmer.a3.deliver.body")}
+                </p>
+                {delivery === "self" && centre?.location && <p className="text-base">{t("farmer.a3.deliver.selfWhere", { place: centre.location })}</p>}
+                {delivery === "self" && (
+                  <Link to={PATHS.farmerPickups} className="inline-flex min-h-12 items-center self-start text-base font-semibold text-primary underline underline-offset-4">
+                    {t("farmer.a3.deliver.changeMind")}
+                  </Link>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
         {/* What happens next */}
         <section aria-labelledby="order-next" className="rounded-xl border border-border bg-muted/60 p-4">
           <h2 id="order-next" className="text-base font-semibold">
@@ -326,7 +386,7 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
 
       {raw === "ORDER_PLACED" && (
         <ActionBar>
-          <Button size="lg" variant="success" className="w-full md:w-auto" onClick={accept} disabled={accepting}>
+          <Button size="lg" variant="success" className="w-full md:w-auto" onClick={askThenAccept} disabled={accepting}>
             {accepting ? <IconLoader2 aria-hidden="true" className="animate-spin" /> : <IconCheck aria-hidden="true" />}
             {t("farmer.order.accept")}
           </Button>
@@ -348,6 +408,26 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
         </ActionBar>
       )}
 
+      {group === "TAKE_TO_CENTRE" && !atCentre && delivery !== "self" && (
+        <ActionBar>
+          <Button size="lg" className="w-full md:w-auto" nativeButton={false} render={<Link to={PATHS.farmerPickups} />}>
+            <IconTruck aria-hidden="true" />
+            {t("farmer.a3.deliver.book")}
+          </Button>
+          <Button variant="outline" className="w-full md:w-auto" onClick={() => chooseDelivery("self")}>
+            {t("farmer.a3.deliver.self")}
+          </Button>
+        </ActionBar>
+      )}
+
+      <MpesaConfirmSheet
+        open={mpesaOpen}
+        onClose={() => setMpesaOpen(false)}
+        onConfirmed={() => {
+          setMpesaOpen(false);
+          void accept();
+        }}
+      />
       {claim.sheets}
       <DeclineSheet order={order} open={declineOpen} onOpenChange={setDeclineOpen} onDone={reload} />
     </>

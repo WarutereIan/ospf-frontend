@@ -79,10 +79,9 @@ function OfferList() {
                   <IconChevronRight aria-hidden="true" className="mt-1 size-6 shrink-0 text-muted-foreground" />
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <StatusChip kind="negotiation" status={n.status} />
+                  <OfferChip n={n} />
                 </div>
                 <p className="text-base">{t("farmer.offers.current", { kg: f.kg(n.quantityKg), price: f.pricePerKg(n.pricePerKg) })}</p>
-                {n.canAccept && <p className="text-base font-semibold text-warning-ink">{t("farmer.offers.yourTurn")}</p>}
               </Link>
             </li>
           ))}
@@ -90,6 +89,24 @@ function OfferList() {
       )}
     </div>
   );
+}
+
+/**
+ * ONE chip, from the farmer's side (audit round 3): "Your answer is needed — answer by 4 Dec"
+ * or "Waiting for Sarah", never "Waiting for an answer" next to "Your answer is needed".
+ */
+function OfferChip({ n }: { n: { status: string; canAccept?: boolean; expiresAt?: string | null; buyer?: Parameters<typeof personName>[0] } }) {
+  const t = useT();
+  const f = useFormat();
+  if (!OPEN_NEGOTIATION.has(n.status)) return <StatusChip kind="negotiation" status={n.status} />;
+  if (n.canAccept)
+    return (
+      <StatusChip
+        tone="warning"
+        label={n.expiresAt ? t("farmer.a3.offers.answerBy", { date: f.date(n.expiresAt) }) : t("farmer.offers.yourTurn")}
+      />
+    );
+  return <StatusChip tone="info" label={t("farmer.a3.offers.waitingFor", { name: personName(n.buyer).split(" ")[0] || t("farmer.common.buyer") })} />;
 }
 
 function OfferDetail({ id }: { id: string }) {
@@ -131,7 +148,7 @@ function OfferDetail({ id }: { id: string }) {
             {open ? (n.currentOfferBy === "BUYER" ? t("farmer.offers.buyerOffers", { name: buyer }) : t("farmer.offers.youOffered")) : t("farmer.offers.lastOffer")}
           </h2>
           <div>
-            <StatusChip kind="negotiation" status={n.status} />
+            <OfferChip n={n} />
           </div>
           <dl className="grid grid-cols-2 gap-3">
             <div>
@@ -164,6 +181,7 @@ function OfferDetail({ id }: { id: string }) {
             </p>
           )}
           {open && !n.canAccept && <p className="text-base">{t("farmer.offers.waitingBuyer", { name: buyer })}</p>}
+          {n.orderId && <p className="rounded-lg bg-success-tint px-3 py-2 text-base font-semibold text-success-ink">{t("farmer.a3.offers.orderMade")}</p>}
           {n.orderId && (
             <Button className="w-full sm:w-auto sm:self-start" nativeButton={false} render={<Link to={`${PATHS.farmerOrders}/${encodeURIComponent(n.orderId)}`} />}>
               {t("farmer.offers.openOrder")}

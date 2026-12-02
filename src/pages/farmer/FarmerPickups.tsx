@@ -11,7 +11,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { StatusChip } from "@/components/ui/status-chip";
-import { Quantity } from "@/components/ui/money";
+import { Money, Quantity } from "@/components/ui/money";
 import { Sheet } from "@/components/ui/sheet";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -120,6 +120,7 @@ function BookingCard({
         {sched?.aggregationCenter?.name && <Fact icon={IconBuildingWarehouse}>{t("farmer.pickups.centre", { centre: sched.aggregationCenter.name })}</Fact>}
         {sched?.driverName && <Fact icon={IconTruck}>{t("farmer.pickups.driver", { name: sched.driverName })}</Fact>}
       </ul>
+      {status !== "CANCELLED" && <TransportCost schedule={sched} kg={booking.quantity} compact />}
       {sched?.driverPhone && status === "CONFIRMED" && (
         <Button variant="outline" className="w-full sm:w-auto sm:self-start" nativeButton={false} render={<a href={telHref(sched.driverPhone)} />}>
           <IconPhone aria-hidden="true" />
@@ -332,6 +333,29 @@ function ScheduleCard({ schedule, onBook }: { schedule: PickupSchedule; onBook: 
   );
 }
 
+/** Transport total for a booking: "KSh 2 per kg × 60 kg = KSh 120. You pay the transporter." */
+function TransportCost({ schedule, kg, compact = false }: { schedule: PickupSchedule | null | undefined; kg: number | null; compact?: boolean }) {
+  const t = useT();
+  const f = useFormat();
+  if (!schedule) return null;
+  const total = schedule.fixedPrice ? schedule.fixedPrice : schedule.pricePerKg && kg ? Math.round(schedule.pricePerKg * kg * 100) / 100 : null;
+  if (total == null) return null;
+  const how = schedule.fixedPrice
+    ? t("farmer.a3.pickups.fixed")
+    : t("farmer.a3.pickups.perKg", { price: f.pricePerKg(schedule.pricePerKg), kg: f.kg(kg) });
+  return (
+    <div className={cn("flex flex-col gap-0.5", !compact && "rounded-lg bg-muted px-3 py-2")}>
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-base">
+        <span className="font-semibold">{t("farmer.a3.pickups.total")}</span>
+        <Money amount={total} size="sm" />
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {how} {t("farmer.a3.pickups.whoPays")}
+      </p>
+    </div>
+  );
+}
+
 function BookSheet({ schedule, onClose, onBooked }: { schedule: PickupSchedule | null; onClose: () => void; onBooked: () => void }) {
   const t = useT();
   const f = useFormat();
@@ -423,6 +447,7 @@ function BookSheet({ schedule, onClose, onBooked }: { schedule: PickupSchedule |
             ))}
           </div>
         </fieldset>
+        <TransportCost schedule={schedule} kg={kgNum} />
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy && <IconLoader2 aria-hidden="true" className="animate-spin" />}
           {t("farmer.pickups.form.submit")}
