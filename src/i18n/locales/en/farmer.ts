@@ -745,6 +745,31 @@ const farmer = {
     searchLabel: "Search orders",
     searchPlaceholder: "Order number, buyer or variety",
   },
+  /** My sales (simple analytics). */
+  sales: {
+    title: "My sales",
+    description: "What you sold: this month, the last 6 months and by variety.",
+    notAvailable: "My sales is not available yet.",
+    empty: "No sales yet",
+    emptyBody: "Sales show here once buyers have paid for your orders.",
+    thisMonth: "This month",
+    lastMonth: "Last month",
+    amount: "Sold for",
+    kg: "Kg",
+    orders: { zero: "no orders", one: "1 order", other: "{count} orders" },
+    vsLast: "{delta} vs last month",
+    same: "Same as last month",
+    noLast: "No sales last month to compare",
+    monthsTitle: "Last 6 months",
+    monthsCaption: "Paid and finished orders, by month.",
+    showTable: "Show as a table",
+    month: "Month",
+    byVariety: "By variety (last 6 months)",
+    byVarietyEmpty: "No sales by variety yet.",
+    measure: "Show",
+    measureMoney: "Money (KSh)",
+    measureKg: "Kilograms",
+  },
 };
 
 export default farmer;

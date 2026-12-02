@@ -22,6 +22,7 @@ import { getImageFullUrl } from "@/services/uploadService";
 import { getCentres, getListings, personName, type Centre, type Listing, type ListingQuery } from "@/services/buyerService";
 import { OrderSheet } from "./shared/OrderSheet";
 import { OriginSheet } from "./shared/OriginSheet";
+import { OfferPriceSheet } from "./shared/OfferPriceSheet";
 import { useBuyerLabels } from "./shared/ui";
 import { gradeLetter } from "./shared/stage";
 import "@/i18n/ns/buyer";
@@ -51,6 +52,7 @@ export function BuyerMarketplace() {
   const [centres, setCentres] = useState<Map<string, Centre>>(new Map());
   const [ordering, setOrdering] = useState<Listing | null>(null);
   const [originBatch, setOriginBatch] = useState<string | null>(null);
+  const [offering, setOffering] = useState<Listing | null>(null);
 
   // Search waits for a pause in typing (fewer requests on slow networks).
   useEffect(() => {
@@ -174,6 +176,7 @@ export function BuyerMarketplace() {
                 listing={l}
                 centre={l.aggregationCenterId ? centres.get(l.aggregationCenterId) : undefined}
                 onOrder={() => setOrdering(l)}
+                onOffer={() => setOffering(l)}
                 onOrigin={l.batchId ? () => setOriginBatch(l.batchId ?? null) : undefined}
               />
             </li>
@@ -184,6 +187,7 @@ export function BuyerMarketplace() {
       <FiltersSheet open={filtersOpen} onOpenChange={setFiltersOpen} value={filters} onApply={setFilters} />
       <OrderSheet listing={ordering} onClose={() => setOrdering(null)} />
       <OriginSheet batchId={originBatch} onClose={() => setOriginBatch(null)} />
+      <OfferPriceSheet listing={offering} onClose={() => setOffering(null)} />
     </div>
   );
 }
@@ -192,11 +196,13 @@ function ListingCard({
   listing,
   centre,
   onOrder,
+  onOffer,
   onOrigin,
 }: {
   listing: Listing;
   centre?: Centre;
   onOrder: () => void;
+  onOffer: () => void;
   onOrigin?: () => void;
 }) {
   const t = useT();
@@ -296,8 +302,11 @@ function ListingCard({
         <Button onClick={onOrder} className="w-full sm:flex-1 md:min-h-11" aria-label={t("buyer.buy.orderFrom", { farmer: farmer || variety })}>
           {t("buyer.buy.order")}
         </Button>
+        <Button variant="outline" onClick={onOffer} className="w-full sm:flex-1 md:min-h-11" aria-label={t("buyer.offers.offerTo", { farmer: farmer || variety })}>
+          {t("buyer.offers.offerPrice")}
+        </Button>
         {onOrigin && (
-          <Button variant="outline" onClick={onOrigin} className="w-full sm:flex-1 md:min-h-11">
+          <Button variant="ghost" onClick={onOrigin} className="w-full sm:flex-1 md:min-h-11">
             {t("buyer.buy.whereFrom")}
           </Button>
         )}
