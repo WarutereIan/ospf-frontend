@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
  * accessible name: `aria-label` (or `aria-labelledby`). TypeScript enforces it.
  */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-lg border border-transparent bg-clip-padding text-center text-base font-semibold leading-tight transition-colors disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button inline-flex max-w-full shrink-0 select-none items-center justify-center gap-2 rounded-lg border border-transparent bg-clip-padding text-center text-base font-semibold leading-tight transition-colors disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {

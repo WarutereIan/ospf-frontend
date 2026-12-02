@@ -541,7 +541,7 @@ export function PendingApprovalPage() {
         title={desk ? t("ops.staff.approvals.title") : t("farmer.approvals.title")}
         description={desk ? t("ops.staff.approvals.description") : t("farmer.approvals.description")}
       />
-      <div role="tablist" aria-label={t("farmer.approvals.tabsLabel")} className={cn("mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1", desk && "md:max-w-lg")}>
+      <div role="tablist" aria-label={t("farmer.approvals.tabsLabel")} className={cn("mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1 rounded-xl bg-muted p-1", desk && "md:max-w-lg")}>
         {tabs.map((tb) => (
           <button
             key={tb.key}

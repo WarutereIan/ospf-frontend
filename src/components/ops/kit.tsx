@@ -121,7 +121,7 @@ export function Section({
   return (
     <section aria-labelledby={id ? `${id}-h` : undefined} className={cn("flex min-w-0 flex-col gap-3", className)}>
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 id={id ? `${id}-h` : undefined} className="min-w-0 text-xl font-bold">
+        <h2 id={id ? `${id}-h` : undefined} className="min-w-0 text-xl font-bold [overflow-wrap:break-word]">
           {title}
           {typeof count === "number" && <span className="ml-2 tabular-nums text-muted-foreground">({count})</span>}
         </h2>
