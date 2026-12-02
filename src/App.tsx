@@ -67,7 +67,7 @@ import {
   NotificationsPage,
   OfficerDashboard,
   OrderProcessing,
-  PaymentHistory,
+  InputPayments,
   PendingApprovalPage,
   PickupScheduleDetails,
   PickupScheduleManagement,
@@ -124,12 +124,13 @@ function UserScopedProviders({ children }: { children: ReactNode }) {
   );
 }
 
-/** Farmers and buyers have their own payments screens; everyone else keeps the shared one. */
+/** Each role's own payments screen: farmers, buyers, input providers; transporters see Earnings. */
 function PaymentsRoute() {
   const { role } = useAuth();
   if (role === "farmer" || role === "lead_farmer") return <Navigate to="/dashboard/farmer/payments" replace />;
   if (role === "buyer") return <Navigate to="/dashboard/buyer/payments" replace />;
-  return <PaymentHistory />;
+  if (role === "transport_provider") return <Navigate to="/dashboard/earnings" replace />;
+  return <InputPayments />;
 }
 
 /** /dashboard/orders/:id (old farmer link) → /dashboard/farmer/orders/:id */

@@ -78,7 +78,7 @@ export function PickupScheduleManagement() {
       />
       <div role="group" aria-label={t("ops.transport.schedules.show")} className="flex flex-wrap gap-2">
         {(["upcoming", "past"] as const).map((v) => (
-          <Button key={v} className="max-w-full" variant={view === v ? "secondary" : "outline"} aria-pressed={view === v} onClick={() => setView(v)}>
+          <Button key={v} className="max-w-full whitespace-normal" variant={view === v ? "secondary" : "outline"} aria-pressed={view === v} onClick={() => setView(v)}>
             {t(`ops.transport.schedules.views.${v}`)} ({v === "upcoming" ? upcoming.length : past.length})
           </Button>
         ))}

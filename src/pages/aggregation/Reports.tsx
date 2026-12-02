@@ -226,6 +226,7 @@ export function AggregationReports() {
           {PERIODS.map((p) => (
             <Button
               key={p}
+              className="max-w-full whitespace-normal"
               variant={preset === p ? "secondary" : "outline"}
               aria-pressed={preset === p}
               onClick={() => {
@@ -237,7 +238,7 @@ export function AggregationReports() {
               {t("ops.aggregation.reports.lastDays", { days: p })}
             </Button>
           ))}
-          <Button variant={preset === "custom" ? "secondary" : "outline"} aria-pressed={preset === "custom"} onClick={() => setPreset("custom")}>
+          <Button className="max-w-full whitespace-normal" variant={preset === "custom" ? "secondary" : "outline"} aria-pressed={preset === "custom"} onClick={() => setPreset("custom")}>
             {t("ops.aggregation.report.custom")}
           </Button>
         </div>

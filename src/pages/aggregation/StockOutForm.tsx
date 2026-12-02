@@ -23,7 +23,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { Quantity } from "@/components/ui/money";
 import { InlineError, OpsCard, OpsDialog, Section, focusFirstInvalid, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
-import { CenterOrderCard, CenterPicker, needsRelease, useMyCenter } from "@/components/ops/aggregation";
+import { CenterOrderCard, CenterPicker, needsRelease, releaseActionKey, useMyCenter } from "@/components/ops/aggregation";
 import { DispatchFields, EMPTY_DISPATCH, dispatchBody, useBatchOptionLabel, type DispatchValue } from "@/components/ops/agg-release";
 import { PhotoPicker } from "@/components/ops/agg-photos";
 import { ReceiptButton, ReceiptSheet } from "@/components/ops/agg-receipt-lazy";
@@ -87,7 +87,7 @@ export function StockOutForm() {
           <ul className="flex flex-col gap-3">
             {ready.map((o) => (
               <li key={o.id}>
-                <CenterOrderCard order={o} actionLabel={o.status === "QUALITY_APPROVED" ? t("ops.aggregation.orders.handOverAction") : t("ops.aggregation.orders.releaseAction")} />
+                <CenterOrderCard order={o} actionLabel={t(releaseActionKey(o))} />
               </li>
             ))}
           </ul>
@@ -295,7 +295,15 @@ function OtherDispatchDialog({
             {t("common.actions.cancel")}
           </Button>
           <Button className="w-full sm:w-auto" disabled={busy || inv.loading} onClick={submit}>
-            {busy ? t("common.states.saving") : kind === "TRANSFER" ? t("ops.aggregation.dispatch.transferConfirm", { kg: qtyOk ? f.kg(qty) : "" }) : t("ops.aggregation.dispatch.saleConfirm", { kg: qtyOk ? f.kg(qty) : "" })}
+            {busy
+              ? t("common.states.saving")
+              : kind === "TRANSFER"
+                ? qtyOk
+                  ? t("ops.aggregation.dispatch.transferConfirm", { kg: f.kg(qty) })
+                  : t("ops.aggregation.dispatch.transferConfirmPlain")
+                : qtyOk
+                  ? t("ops.aggregation.dispatch.saleConfirm", { kg: f.kg(qty) })
+                  : t("ops.aggregation.dispatch.saleConfirmPlain")}
           </Button>
         </>
       }

@@ -192,6 +192,24 @@ const common = {
     callNumber: "Call {phone}",
     dialUssd: "Dial {code}",
     ussdHint: "No internet? Dial {code} on any phone to see your orders, payments and pickups.",
+    tipsTitle: "Good to know",
+    tips: {
+      aggregation_manager: {
+        weigh: "Type the weight the scale shows. The farmer's figure is only a hint.",
+        code: "Hand produce to a buyer only with their 6-digit pickup code, or write down their ID.",
+        bags: "Write the batch code on every bag, or print the bag label.",
+      },
+      transport_provider: {
+        pickup: "Tap \"I picked it up\" only when the load is on your vehicle.",
+        update: "Running late? Send an update. The customer sees where you are.",
+        paid: "Customers pay you directly. Record the payment in Earnings.",
+      },
+      input_provider: {
+        answer: "Answer new orders quickly. The farmer gets an SMS.",
+        paid: "Mark an order paid only when the money has reached you.",
+        stock: "Keep your stock up to date so farmers do not order what you do not have.",
+      },
+    },
   },
   time: {
     today: "Today",

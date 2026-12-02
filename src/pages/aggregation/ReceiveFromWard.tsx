@@ -259,7 +259,8 @@ function ReceiveDialog({
   const [varietyCode, setVarietyCode] = useState<string | null>(dispatch?.variety ?? null);
   const [sentAt, setSentAt] = useState(dispatch ? toLocalInput(dispatch.sentAt) : "");
   const [batchRef, setBatchRef] = useState("");
-  const [kg, setKg] = useState(dispatch ? String(sent) : "");
+  // Empty on purpose: type what the scale shows (the dispatch note is only a hint).
+  const [kg, setKg] = useState("");
   const [g, setG] = useState<Grade | "UNGRADED" | null>(null);
   const [grading, setGrading] = useState<GradingInput>({});
   const [photos, setPhotos] = useState<string[]>([]);
@@ -322,7 +323,7 @@ function ReceiveDialog({
             {t("common.actions.cancel")}
           </Button>
           <Button variant="success" className="w-full sm:w-auto" disabled={busy} onClick={submit}>
-            {busy ? t("common.states.saving") : t("ops.aggregation.receive.confirm", { kg: qtyOk ? f.kg(qty) : "" })}
+            {busy ? t("common.states.saving") : t("ops.aggregation.stockIn.confirmWeight")}
           </Button>
         </>
       }

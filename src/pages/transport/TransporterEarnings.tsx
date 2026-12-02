@@ -124,7 +124,7 @@ export function TransporterEarnings() {
       <div className="flex flex-col gap-3">
         <div role="group" aria-label={t("ops.transport.earnings.period")} className="flex flex-wrap gap-2">
           {(["month", "lastMonth", "all", "custom"] as Period[]).map((p) => (
-            <Button key={p} className="max-w-full" variant={period === p ? "secondary" : "outline"} aria-pressed={period === p} onClick={() => setPeriod(p)}>
+            <Button key={p} className="max-w-full whitespace-normal" variant={period === p ? "secondary" : "outline"} aria-pressed={period === p} onClick={() => setPeriod(p)}>
               {t(`ops.transport.earnings.periods.${p}`)}
             </Button>
           ))}
@@ -144,7 +144,7 @@ export function TransporterEarnings() {
         {payKnown && (
           <div role="group" aria-label={t("ops.transport.earnings.payment")} className="flex flex-wrap gap-2">
             {(["all", "paid", "pending"] as Pay[]).map((p) => (
-              <Button key={p} className="max-w-full" variant={pay === p ? "secondary" : "outline"} aria-pressed={pay === p} onClick={() => setPay(p)}>
+              <Button key={p} className="max-w-full whitespace-normal" variant={pay === p ? "secondary" : "outline"} aria-pressed={pay === p} onClick={() => setPay(p)}>
                 {t(`ops.transport.earnings.pays.${p}`)}
               </Button>
             ))}

@@ -9,12 +9,20 @@ import { SUPPORT_PHONE, USSD_CODE, telHref } from "@/lib/config";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import { SignOutDialog } from "./SignOutDialog";
 
+/** Short role tips shown in Help instead of the farmers' USSD line. */
+const ROLE_TIPS: Partial<Record<string, string[]>> = {
+  aggregation_manager: ["weigh", "code", "bags"],
+  transport_provider: ["pickup", "update", "paid"],
+  input_provider: ["answer", "paid", "stock"],
+};
+
 const rowClass =
   "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-base font-semibold text-foreground hover:bg-accent";
 
 /**
  * Contents of the "More" sheet (phones) and the /dashboard/more page:
- * the role's secondary destinations, language, help (call / USSD) and sign out.
+ * the role's secondary destinations, language, help (call; USSD for farmers, short tips for
+ * centre managers, transporters and input providers) and sign out.
  */
 export function MoreMenu({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
   const t = useT();
@@ -67,11 +75,25 @@ export function MoreMenu({ onNavigate, className }: { onNavigate?: () => void; c
             {t("common.help.callNumber", { phone: SUPPORT_PHONE })}
           </a>
         )}
-        <a href={telHref(USSD_CODE)} className="flex min-h-12 items-center gap-3 rounded-lg border border-input/60 px-4 text-base text-foreground hover:bg-accent">
-          <IconPhone aria-hidden="true" className="size-6 text-primary" />
-          <span>{t("common.help.dialUssd", { code: USSD_CODE })}</span>
-        </a>
-        <p className="text-sm text-muted-foreground">{t("common.help.ussdHint", { code: USSD_CODE })}</p>
+        {/* USSD is the farmers' channel; other roles get short tips for their own work. */}
+        {role === "farmer" || role === "lead_farmer" ? (
+          <>
+            <a href={telHref(USSD_CODE)} className="flex min-h-12 items-center gap-3 rounded-lg border border-input/60 px-4 text-base text-foreground hover:bg-accent">
+              <IconPhone aria-hidden="true" className="size-6 text-primary" />
+              <span>{t("common.help.dialUssd", { code: USSD_CODE })}</span>
+            </a>
+            <p className="text-sm text-muted-foreground">{t("common.help.ussdHint", { code: USSD_CODE })}</p>
+          </>
+        ) : role && ROLE_TIPS[role] ? (
+          <>
+            <h3 className="text-sm font-semibold text-muted-foreground">{t("common.help.tipsTitle")}</h3>
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-base">
+              {ROLE_TIPS[role]!.map((key) => (
+                <li key={key}>{t.dynamic(`common.help.tips.${role}.${key}`)}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </section>
 
       <div className="border-t border-border px-4 pt-4">

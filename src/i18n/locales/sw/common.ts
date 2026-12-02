@@ -187,6 +187,24 @@ const common: PartialMessages<typeof en> = {
     offlineBody: "Huenda orodha hii si tupu. Angalia data yako kisha ujaribu tena.",
   },
   help: {
+    tipsTitle: "Vizuri kujua",
+    tips: {
+      aggregation_manager: {
+        weigh: "Andika uzito unaoonyeshwa na mizani. Kiasi cha mkulima ni kidokezo tu.",
+        code: "Mkabidhi mnunuzi mazao kwa namba yake ya kuchukua yenye tarakimu 6 tu, au andika kitambulisho chake.",
+        bags: "Andika namba ya fungu kwenye kila gunia, au chapisha lebo ya magunia.",
+      },
+      transport_provider: {
+        pickup: "Bonyeza \"Nimeichukua\" tu mzigo ukiwa kwenye gari lako.",
+        update: "Umechelewa? Tuma taarifa. Mteja anaona ulipo.",
+        paid: "Wateja wanakulipa moja kwa moja. Rekodi malipo kwenye Mapato.",
+      },
+      input_provider: {
+        answer: "Jibu maagizo mapya haraka. Mkulima anapata SMS.",
+        paid: "Weka agizo kuwa limelipwa tu pesa zikikufikia.",
+        stock: "Sasisha idadi ya bidhaa ili wakulima wasiagize usichokuwa nacho.",
+      },
+    },
     title: "Msaada",
     callUs: "Tupigie simu",
     callNumber: "Piga {phone}",
