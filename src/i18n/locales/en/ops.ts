@@ -953,6 +953,7 @@ const ops = {
       clearFilters: "Clear filters",
       noGroup: "No group",
       download: "Download farmers (CSV)",
+      inYourArea: "Showing: {area}",
     },
     trends: {
       deliveredTitle: "Produce delivered to centres, last 12 weeks",

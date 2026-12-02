@@ -48,28 +48,39 @@ function FarmerList() {
   const [subCounty, setSubCounty] = useState("all");
   const [ward, setWard] = useState("all");
   const [group, setGroup] = useState("all");
+  // The list can include farmers outside the officer's area (public fields only), so it starts on the
+  // officer's own area: their county always, and their sub-county / ward when they are assigned one.
+  const scope = area.data && !area.data.unrestricted && !area.data.assignment.hasAllAccess ? area.data.assignment : null;
+  const areaReady = !area.loading || area.data !== undefined || !!area.error;
   const filters = {
     search: q || undefined,
-    subCounty: subCounty === "all" ? undefined : subCounty,
-    ward: ward === "all" ? undefined : ward,
+    county: scope?.county ?? undefined,
+    subCounty: subCounty !== "all" ? subCounty : (scope?.subCounty ?? undefined),
+    ward: ward !== "all" ? ward : (scope?.ward ?? undefined),
     farmerGroupId: group === "all" ? undefined : group,
   };
   const list = useLoad(
     () =>
-      filters.subCounty || filters.ward || filters.farmerGroupId
+      filters.county || filters.subCounty || filters.ward || filters.farmerGroupId
         ? officerParityApi.farmers(filters).then((r) => (Array.isArray(r) ? r : ((r as { data?: unknown[]; profiles?: unknown[] })?.data ?? (r as { profiles?: unknown[] })?.profiles ?? [])) as FarmerProfileRow[])
         : officerApi.farmers(q || undefined),
-    [q, subCounty, ward, group],
+    [q, subCounty, ward, group, filters.county, filters.subCounty, filters.ward],
+    areaReady,
   );
   const same = (a?: string | null, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
-  // Applied here too: an older server ignores the filter parameters.
+  // Applied here too, so a server that ignores a parameter never widens the list.
   const rows = (list.data ?? []).filter(
-    (p) => (!filters.subCounty || same(p.subCounty, filters.subCounty)) && (!filters.ward || same(p.ward, filters.ward)) && (!filters.farmerGroupId || p.farmerGroupId === filters.farmerGroupId),
+    (p) =>
+      (!filters.county || same(p.county, filters.county)) &&
+      (!filters.subCounty || same(p.subCounty, filters.subCounty)) &&
+      (!filters.ward || same(p.ward, filters.ward)) &&
+      (!filters.farmerGroupId || p.farmerGroupId === filters.farmerGroupId),
   );
+  const scopeName = scope ? [scope.ward, scope.subCounty, scope.county].filter(Boolean).join(", ") : "";
   const where = (p: FarmerProfileRow) => [p.village, p.ward, p.subCounty].filter(Boolean).join(", ");
   const a = area.data;
   const subOptions = a?.subCounties ?? [];
-  const wardOptions = (a?.wards ?? []).filter((w) => subCounty === "all" || !w.subCounty || same(w.subCounty, subCounty));
+  const wardOptions = (a?.wards ?? []).filter((w) => !filters.subCounty || !w.subCounty || same(w.subCounty, filters.subCounty));
   const groupOptions = a?.farmerGroups ?? [];
   const active = [subCounty, ward, group].filter((v) => v !== "all").length;
   const errorText = useErrorText();
@@ -109,12 +120,14 @@ function FarmerList() {
         </Button>
       </div>
       <InlineError>{exportError}</InlineError>
+      {scopeName && <p className="text-base text-muted-foreground">{t("ops.officer.farmers.inYourArea", { area: scopeName })}</p>}
       {showFilters && a && (
         <div id="farmer-filters" className="grid gap-3 sm:grid-cols-3">
           <Field>
             <FieldLabel>{t("ops.officer.farmers.subCounty")}</FieldLabel>
             <OptionSelect
-              value={subCounty}
+              value={subCounty !== "all" ? subCounty : (scope?.subCounty ?? "all")}
+              disabled={!!scope?.subCounty}
               onValueChange={(v) => {
                 setSubCounty(v);
                 setWard("all");
@@ -124,7 +137,7 @@ function FarmerList() {
           </Field>
           <Field>
             <FieldLabel>{t("ops.officer.farmers.ward")}</FieldLabel>
-            <OptionSelect value={ward} onValueChange={setWard} options={[{ value: "all", label: t("ops.officer.farmers.allWards") }, ...wardOptions.map((x) => ({ value: x.name, label: x.name }))]} />
+            <OptionSelect value={ward !== "all" ? ward : (scope?.ward ?? "all")} disabled={!!scope?.ward} onValueChange={setWard} options={[{ value: "all", label: t("ops.officer.farmers.allWards") }, ...wardOptions.map((x) => ({ value: x.name, label: x.name }))]} />
           </Field>
           <Field>
             <FieldLabel>{t("ops.officer.farmers.group")}</FieldLabel>

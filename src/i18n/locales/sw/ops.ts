@@ -820,6 +820,7 @@ const ops: PartialMessages<typeof en> = {
       clearFilters: "Ondoa vichujio",
       noGroup: "Hana kikundi",
       download: "Pakua wakulima (CSV)",
+      inYourArea: "Inaonyesha: {area}",
     },
     location: {
       title: "Muhtasari wa eneo",
