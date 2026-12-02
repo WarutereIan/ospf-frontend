@@ -802,7 +802,7 @@ Totals: 3073 Kiswahili strings to review, 0 keys without Kiswahili.
 | `spending.same` | Same as last month | Sawa na mwezi uliopita | |
 | `spending.noLast` | No spending last month to compare | Hakuna matumizi mwezi uliopita ya kulinganisha | |
 | `spending.monthsTitle` | Last 6 months | Miezi 6 iliyopita | |
-| `spending.monthsCaption` | Paid and finished orders, by month. | Maagizo yaliyolipwa na kukamilika, kwa mwezi. | |
+| `spending.monthsCaption` | Orders you have paid for, by month. | Maagizo uliyolipia, kwa mwezi. | |
 | `spending.showTable` | Show as a table | Onyesha kama jedwali | |
 | `spending.month` | Month | Mwezi | |
 | `spending.byVariety` | By variety (last 6 months) | Kwa aina (miezi 6 iliyopita) | |
@@ -1735,7 +1735,7 @@ Totals: 3073 Kiswahili strings to review, 0 keys without Kiswahili.
 | `sales.same` | Same as last month | Sawa na mwezi uliopita | |
 | `sales.noLast` | No sales last month to compare | Hakuna mauzo mwezi uliopita ya kulinganisha | |
 | `sales.monthsTitle` | Last 6 months | Miezi 6 iliyopita | |
-| `sales.monthsCaption` | Paid and finished orders, by month. | Maagizo yaliyolipwa na kukamilika, kwa mwezi. | |
+| `sales.monthsCaption` | Orders buyers have paid for, by month. | Maagizo ambayo wanunuzi wamelipia, kwa mwezi. | |
 | `sales.showTable` | Show as a table | Onyesha kama jedwali | |
 | `sales.month` | Month | Mwezi | |
 | `sales.byVariety` | By variety (last 6 months) | Kwa aina (miezi 6 iliyopita) | |

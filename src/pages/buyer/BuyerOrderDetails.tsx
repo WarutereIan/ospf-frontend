@@ -164,6 +164,17 @@ export function BuyerOrderDetails() {
   let message: ReactNode = null;
   let primary: ReactNode = null;
   let secondary: ReactNode = null;
+  // The 6-digit code the buyer tells the centre at hand-over (buyer only; while waiting at / released by the centre).
+  const pickupCodeBox = order.pickupCode ? (
+    <span className="mt-3 flex flex-col gap-1 rounded-lg border-2 border-primary bg-card p-3 text-foreground">
+      <span className="text-base">{t("buyer.buyMore.pickupCodeLabel")}</span>
+      <span className="text-3xl font-bold tracking-[0.3em] tabular-nums" aria-hidden="true">
+        {order.pickupCode}
+      </span>
+      <span className="sr-only">{order.pickupCode.split("").join(" ")}</span>
+      <span className="text-sm text-muted-foreground">{t("buyer.buyMore.pickupCodeHint")}</span>
+    </span>
+  ) : null;
   switch (stage) {
     case "waitingAccept":
       message = t("buyer.detail.waitingAccept", { farmer });
@@ -198,7 +209,12 @@ export function BuyerOrderDetails() {
       );
       break;
     case "releasing":
-      message = t("buyer.detail.releasing");
+      message = (
+        <>
+          <span className="block">{t("buyer.detail.releasing")}</span>
+          {pickupCodeBox}
+        </>
+      );
       break;
     case "readyToCollect":
     case "collected":
@@ -211,15 +227,7 @@ export function BuyerOrderDetails() {
                 : t("buyer.detail.readyAtUnknown", { ref })
               : t("buyer.detail.collectedPrompt", { ref })}
           </span>
-          {stage === "readyToCollect" && order.pickupCode && (
-            <span className="mt-3 flex flex-col gap-1 rounded-lg border-2 border-primary bg-card p-3 text-foreground">
-              <span className="text-base">{t("buyer.buyMore.pickupCodeLabel")}</span>
-              <span className="text-3xl font-bold tracking-[0.3em] tabular-nums" aria-label={order.pickupCode.split("").join(" ")}>
-                {order.pickupCode}
-              </span>
-              <span className="text-sm text-muted-foreground">{t("buyer.buyMore.pickupCodeHint")}</span>
-            </span>
-          )}
+          {stage === "readyToCollect" && pickupCodeBox}
           {centre?.managerName && centre.managerPhone && (
             <a href={telHref(centre.managerPhone)} className="mt-2 inline-flex min-h-12 items-center gap-2 text-primary underline-offset-4 hover:underline">
               <IconPhone aria-hidden="true" className="size-5" />
