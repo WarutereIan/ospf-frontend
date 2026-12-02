@@ -47,20 +47,20 @@ export const farmer: HelpGuide[] = [
     title: "Home: what needs you today",
     summary: "What each card on Home means and which button to press.",
     keywords: ["today", "home screen", "cards", "dashboard", "what to do", "prices today", "mwanzo", "leo"],
-    intro: ["Home answers one question: what needs you today? Each card under **What needs you** (1) has one big button. When nothing needs you, Home says **Nothing needs you right now**."],
+    intro: ["Home answers one question: what needs you today? Each card under **What needs you** has one big button. When nothing needs you, Home says **Nothing needs you right now**."],
     points: [
       {
         title: "What are the cards?",
         body: [
-          "*A buyer says they paid*: check your M-Pesa, then **Yes, I received KSh …** or **I have not received it**.",
+          "Each card under **What needs you** (1) has one big button (2). *A buyer says they paid*: check your M-Pesa, then **Yes, I received KSh …** or **I have not received it**.",
           "**New order from …**: press **Accept or decline**. *Sell at KSh …?*: a centre received your produce; say if you want to sell it at that price. **… offers a price**: press **Answer the offer**. **Your … listing was returned**: press **Fix listing**. **Add your M-Pesa number** and **Check your price** help you get paid and sell.",
         ],
-        figure: { kind: "shot", id: "f-home", alt: "Home: What needs you (1) and Today's prices (2)." },
+        figure: { kind: "shot", id: "f-home", alt: "Home: What needs you (1) and the big button on a card (2)." },
       },
       {
         title: "What is Today's prices?",
         body: [
-          "**Today's prices** (2) shows what buyers actually paid for each variety and grade in the last 30 days, as a range. When there are too few sales it says *not enough sales yet*. Use it to choose a fair price.",
+          "**Today's prices** shows what buyers actually paid for each variety and grade in the last 30 days, as a range. When there are too few sales it says *not enough sales yet*. Use it to choose a fair price.",
         ],
       },
       {

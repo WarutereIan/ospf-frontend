@@ -114,7 +114,7 @@ export const SHOTS = {
   offline: "Home with no network: (1) the offline strip",
 
   // Farmer
-  "f-home": "Home: (1) What needs you, (2) Today's prices",
+  "f-home": "Home: (1) What needs you, (2) the big button on a card",
   "f-home-paid": "A buyer says they paid, on Home: (1) Yes, I received KSh …, (2) I have not received it",
   "f-mpesa": "Your M-Pesa number: (1) the number box, (2) Save M-Pesa number",
   "f-orders": "Orders: (1) the filters, (2) the search box, (3) an order",

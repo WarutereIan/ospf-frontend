@@ -11,7 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { SkeletonText } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
 import { canRead, type HelpRole } from "./audience.ts";
-import { focusSection, HelpGuideView, HelpSearch, ResultContent, sectionAnchor } from "./components";
+import { HelpGuideView, HelpSearch, ResultContent } from "./components";
+import { focusSection, sectionAnchor } from "./anchors.ts";
 import { useHelpData, useHelpValues } from "./data";
 import type { HelpGuide } from "./types.ts";
 

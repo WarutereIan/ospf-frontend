@@ -454,8 +454,9 @@ const recipes = {
     await orderIn("PAYMENT_SECURED");
     await go(page, "/dashboard/farmer/home");
     const needs = heading(page, ctx, "farmer.home.needsYou");
-    const prices = heading(page, ctx, "farmer.home.pricesTitle");
-    return { crop: [needs, card(prices)], maxHeightShot: true, marks: [[1, needs], [2, card(prices)]] };
+    const firstCard = needs.locator("xpath=following::*[self::article or self::li or contains(@class,'rounded-xl')][1]");
+    const big = firstCard.getByRole("button").first().or(firstCard.getByRole("link").first());
+    return { crop: [page.locator("main h1").first(), firstCard], pad: 16, marks: [[1, needs], [2, big]] };
   }),
   "f-home-paid": phone("farmer", async (page, ctx) => {
     await orderIn("PAYMENT_SECURED");
@@ -466,6 +467,8 @@ const recipes = {
   }),
   "f-mpesa": phone("farmer", async (page, ctx) => {
     await tall(page);
+    // The card shows only while the farmer has no M-Pesa number: clear it for the picture, put it back after.
+    await api.patch("farmer", "/users/me", { mpesaNumber: null }, { ok: false });
     await go(page, "/dashboard/farmer/home");
     const add = button(page, ctx, "farmer.home.mpesaAction");
     if (!(await add.count())) throw new Error("Home has no Add M-Pesa number card (the farmer already has a number)");
@@ -473,7 +476,13 @@ const recipes = {
     const d = dialog(page);
     await d.waitFor();
     await page.waitForTimeout(400);
-    return { crop: [d], within: d, fixed: true, marks: [[1, d.locator("input").first()], [2, button(d, ctx, "farmer.mpesa.save")]] };
+    return {
+      crop: [d], within: d, fixed: true, marks: [[1, d.locator("input").first()], [2, button(d, ctx, "farmer.mpesa.save")]],
+      after: async () => {
+        await closeDialogs(page);
+        await api.patch("farmer", "/users/me", { mpesaNumber: "0712345678" }, { ok: false });
+      },
+    };
   }),
   "f-orders": phone("farmer", async (page, ctx) => {
     await orderIn("ORDER_PLACED");

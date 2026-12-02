@@ -37,17 +37,17 @@ export const farmer: HelpGuide[] = [
     title: "Mwanzo: yanayokusubiri leo",
     summary: "Maana ya kila kadi kwenye Mwanzo na kitufe cha kubonyeza.",
     keywords: ["leo", "mwanzo", "kadi", "cha kufanya", "bei za leo", "home", "today"],
-    intro: ["Mwanzo unajibu swali moja: nini kinakusubiri leo? Kila kadi chini ya **Yanayokusubiri** (1) ina kitufe kimoja kikubwa. Kama hakuna kinachokusubiri, Mwanzo unasema **Hakuna kinachokusubiri sasa**."],
+    intro: ["Mwanzo unajibu swali moja: nini kinakusubiri leo? Kila kadi chini ya **Yanayokusubiri** ina kitufe kimoja kikubwa. Kama hakuna kinachokusubiri, Mwanzo unasema **Hakuna kinachokusubiri sasa**."],
     points: [
       {
         title: "Kadi ni zipi?",
         body: [
-          "*Mnunuzi amesema amelipa*: angalia M-Pesa yako, kisha **Ndiyo, nimepokea KSh …** au **Sijapokea**.",
+          "Kila kadi chini ya **Yanayokusubiri** (1) ina kitufe kimoja kikubwa (2). *Mnunuzi amesema amelipa*: angalia M-Pesa yako, kisha **Ndiyo, nimepokea KSh …** au **Sijapokea**.",
           "**Agizo jipya kutoka kwa …**: bonyeza **Kubali au kataa**. *Uza kwa KSh …?*: kituo kimepokea mazao yako; sema kama unataka kuyauza kwa bei hiyo. **… anatoa bei**: bonyeza **Jibu ofa**. **Bidhaa yako ya … imerudishwa**: bonyeza **Rekebisha bidhaa**. **Weka namba yako ya M-Pesa** na **Angalia bei yako** zinakusaidia kulipwa na kuuza.",
         ],
-        figure: { kind: "shot", id: "f-home", alt: "Mwanzo: Yanayokusubiri (1) na Bei za leo (2)." },
+        figure: { kind: "shot", id: "f-home", alt: "Mwanzo: Yanayokusubiri (1) na kitufe kikubwa kwenye kadi (2)." },
       },
-      { title: "Bei za leo ni nini?", body: ["**Bei za leo** (2) zinaonyesha wanunuzi walilipa kiasi gani kwa kila aina na daraja katika siku 30 zilizopita, kama kiwango cha chini na cha juu. Mauzo yakiwa machache inasema *bado hakuna mauzo ya kutosha*. Itumie kuchagua bei nzuri."] },
+      { title: "Bei za leo ni nini?", body: ["**Bei za leo** zinaonyesha wanunuzi walilipa kiasi gani kwa kila aina na daraja katika siku 30 zilizopita, kama kiwango cha chini na cha juu. Mauzo yakiwa machache inasema *bado hakuna mauzo ya kutosha*. Itumie kuchagua bei nzuri."] },
       { title: "Nini kingine kiko Mwanzo?", body: ["**Unasubiri mnunuzi alipe**, **Uchukuzi unaofuata** (**Weka uchukuzi**), wanunuzi wanaotafuta mazao, **Ushauri wa karibuni** na **Mwezi huu** (**Ona mauzo yangu**)."] },
     ],
     related: ["answer-order", "confirm-payment", "ready-to-sell"],

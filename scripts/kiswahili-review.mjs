@@ -72,6 +72,44 @@ for (const ns of namespaces) {
   }
   lines.push("");
 }
-lines.splice(17, 0, `Totals: ${total} Kiswahili strings to review, ${missingTotal} keys without Kiswahili.`, "");
+// How-to guides (src/help/content/{en,sw}): the same review, guide by guide.
+const helpEn = (await import(pathToFileURL(join(root, "src/help/content/en/index.ts")).href)).default;
+const helpSw = (await import(pathToFileURL(join(root, "src/help/content/sw/index.ts")).href)).default;
+const guideStrings = (g) => {
+  const out = [["title", g.title], ["summary", g.summary], ...(g.intro ?? []).map((t, i) => [`intro ${i + 1}`, t])];
+  for (const [kind, list] of [["step", g.steps ?? []], ["point", g.points ?? []]]) {
+    list.forEach((b, i) => {
+      out.push([`${kind} ${i + 1} title`, b.title]);
+      b.body.forEach((t, j) => out.push([`${kind} ${i + 1}.${j + 1}`, t]));
+      if (b.figure?.alt) out.push([`${kind} ${i + 1} picture`, b.figure.alt]);
+    });
+  }
+  (g.callouts ?? []).forEach((c, i) => out.push([`callout ${i + 1}`, c.text]));
+  if (g.action) out.push(["action", g.action.label]);
+  out.push(["keywords", g.keywords.join(", ")]);
+  return out;
+};
+let helpTotal = 0;
+let helpMissing = 0;
+lines.push("## How-to guides (src/help/content/sw)", "", "The guides shown in the app's help and printed in docs/user-guides. Fix them in `src/help/content/sw/*.ts`; keep **bold** labels identical to the app's Kiswahili words and keep the marks `(1)`, `(2)` where they are.", "");
+for (const c of helpEn.categories) {
+  const sc = helpSw.categories.find((x) => x.id === c.id);
+  lines.push(`| \`category ${c.id}\` | ${cell(c.title)} — ${cell(c.summary)} | ${sc ? `${cell(sc.title)} — ${cell(sc.summary)}` : "_missing — shows English_"} | |`);
+}
+for (const g of helpEn.guides) {
+  const sg = helpSw.guides.find((x) => x.id === g.id);
+  const en = guideStrings(g);
+  const sw = sg ? Object.fromEntries(guideStrings(sg)) : {};
+  lines.push("", `### ${g.id}`, "", "| Part | English (source) | Kiswahili (draft) | OK? |", "|---|---|---|---|");
+  for (const [k, v] of en) {
+    const has = k in sw;
+    if (has) helpTotal += 1;
+    else helpMissing += 1;
+    lines.push(`| ${k} | ${cell(v)} | ${has ? cell(sw[k]) : "_missing — shows English_"} | |`);
+  }
+}
+lines.push("");
+lines.splice(17, 0, `Totals: ${total} Kiswahili strings to review, ${missingTotal} keys without Kiswahili. How-to guides: ${helpTotal} Kiswahili texts to review, ${helpMissing} missing.`, "");
+missingTotal += helpMissing;
 writeFileSync(join(root, "docs/KISWAHILI_REVIEW.md"), lines.join("\n"));
-console.log(`docs/KISWAHILI_REVIEW.md: ${total} strings, ${missingTotal} missing`);
+console.log(`docs/KISWAHILI_REVIEW.md: ${total} strings + ${helpTotal} guide texts, ${missingTotal} missing`);

@@ -4,7 +4,7 @@
  * Also used, with `surface="public"`, for /help when signed out.
  */
 import "@/i18n/ns/help";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { IconArrowLeft, IconArrowRight, IconChevronRight } from "@tabler/icons-react";
 import { useT } from "@/i18n";
@@ -16,22 +16,16 @@ import { SkeletonText } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
 import { cn } from "@/lib/utils";
 import { SUPPORT_PHONE, USSD_CODE, telHref } from "@/lib/config";
-import { canRead, GUIDE_GROUPS, inGroup, isDeskRole, suggestionKey, type GuideGroup, type HelpRole } from "./audience.ts";
-import { focusSection, HelpGuideView, HelpSearch, ResultContent, sectionAnchor } from "./components";
+import { GUIDE_GROUPS, inGroup, isDeskRole, suggestionKey, type GuideGroup, type HelpRole } from "./audience.ts";
+import { HelpGuideView, HelpSearch, ResultContent } from "./components";
+import { focusSection, sectionAnchor } from "./anchors.ts";
+import { findGuide, useReadableGuides, type HelpSurface } from "./guides.ts";
 import { HelpIllustration } from "./illustrations";
-import { useHelpData, useHelpValues, type HelpData } from "./data";
+import { useHelpData, useHelpValues } from "./data";
 import type { HelpGuide } from "./types.ts";
 
-export type HelpSurface = "app" | "public";
 
 const base = (surface: HelpSurface) => (surface === "app" ? "/dashboard/help" : "/help");
-
-/** Guides this viewer may read (public help: public guides only). */
-export function useReadableGuides(data: HelpData | null, surface: HelpSurface): HelpGuide[] {
-  const { role } = useAuth();
-  const viewer = (surface === "public" ? null : role) as HelpRole | null;
-  return useMemo(() => (data ? data.content.guides.filter((g) => canRead(viewer, g)) : []), [data, viewer]);
-}
 
 function useSuggestions(surface: HelpSurface): string[] {
   const t = useT();
@@ -197,14 +191,6 @@ function PublicFooter() {
 }
 
 // ---------------------------------------------------------------- one guide
-
-/** A guide id, or an old id that should land on a guide (legacyIds). */
-export function findGuide(guides: HelpGuide[], id: string): { guide: HelpGuide | null; legacy: boolean } {
-  const direct = guides.find((g) => g.id === id);
-  if (direct) return { guide: direct, legacy: false };
-  const old = guides.find((g) => g.legacyIds?.includes(id));
-  return { guide: old ?? null, legacy: !!old };
-}
 
 export function HelpGuidePage({ surface = "app" }: { surface?: HelpSurface }) {
   const t = useT();
