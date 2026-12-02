@@ -191,7 +191,7 @@ export function ScheduleDialog({ schedule, onClose, onSaved }: { schedule?: Pick
         </legend>
         <div className="flex flex-wrap gap-2">
           {(["none", "perKg", "trip"] as PriceKind[]).map((k) => (
-            <Button key={k} type="button" variant={priceKind === k ? "secondary" : "outline"} aria-pressed={priceKind === k} onClick={() => setPriceKind(k)}>
+            <Button key={k} type="button" className="max-w-full" variant={priceKind === k ? "secondary" : "outline"} aria-pressed={priceKind === k} onClick={() => setPriceKind(k)}>
               {t(`ops.transport.schedules.priceKinds.${k}`)}
             </Button>
           ))}

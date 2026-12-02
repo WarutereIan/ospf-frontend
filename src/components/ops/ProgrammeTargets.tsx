@@ -184,14 +184,14 @@ function TargetsDialog({ current, onClose, onSaved }: { current: Targets; onClos
           />
         </Field>
       ))}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         <Field>
           <FieldLabel>{t("ops.staff.targets.from")}</FieldLabel>
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <Input type="date" className="min-w-0" value={from} onChange={(e) => setFrom(e.target.value)} />
         </Field>
         <Field>
           <FieldLabel>{t("ops.staff.targets.to")}</FieldLabel>
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <Input type="date" className="min-w-0" value={to} onChange={(e) => setTo(e.target.value)} />
           <FieldDescription>{t("ops.staff.targets.periodHint")}</FieldDescription>
         </Field>
       </div>

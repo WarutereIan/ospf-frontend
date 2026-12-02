@@ -113,27 +113,27 @@ export function TransporterEarnings() {
       <div className="flex flex-col gap-3">
         <div role="group" aria-label={t("ops.transport.earnings.period")} className="flex flex-wrap gap-2">
           {(["month", "lastMonth", "all", "custom"] as Period[]).map((p) => (
-            <Button key={p} variant={period === p ? "secondary" : "outline"} aria-pressed={period === p} onClick={() => setPeriod(p)}>
+            <Button key={p} className="max-w-full" variant={period === p ? "secondary" : "outline"} aria-pressed={period === p} onClick={() => setPeriod(p)}>
               {t(`ops.transport.earnings.periods.${p}`)}
             </Button>
           ))}
         </div>
         {period === "custom" && (
-          <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+          <div className="grid gap-3 sm:max-w-md sm:grid-cols-2 [&>*]:min-w-0">
             <Field>
               <FieldLabel>{t("ops.transport.earnings.from")}</FieldLabel>
-              <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+              <Input type="date" className="min-w-0" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
             </Field>
             <Field>
               <FieldLabel>{t("ops.transport.earnings.to")}</FieldLabel>
-              <Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+              <Input type="date" className="min-w-0" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
             </Field>
           </div>
         )}
         {payKnown && (
           <div role="group" aria-label={t("ops.transport.earnings.payment")} className="flex flex-wrap gap-2">
             {(["all", "paid", "pending"] as Pay[]).map((p) => (
-              <Button key={p} variant={pay === p ? "secondary" : "outline"} aria-pressed={pay === p} onClick={() => setPay(p)}>
+              <Button key={p} className="max-w-full" variant={pay === p ? "secondary" : "outline"} aria-pressed={pay === p} onClick={() => setPay(p)}>
                 {t(`ops.transport.earnings.pays.${p}`)}
               </Button>
             ))}

@@ -116,7 +116,7 @@ export function StaffDashboard() {
               </p>
               <Link
                 to={PATHS.leadApprovals}
-                className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground hover:bg-primary-hover md:min-h-10"
+                className="inline-flex min-h-12 max-w-full items-center justify-center gap-2 self-start rounded-lg bg-primary px-5 text-center text-base font-semibold text-primary-foreground hover:bg-primary-hover md:min-h-10"
               >
                 <IconClipboardCheck aria-hidden="true" className="size-5" />
                 {t("ops.staff.home.openApprovals")}

@@ -124,7 +124,7 @@ export function Users() {
       return (
         <div className="flex flex-wrap gap-2">
           {acts.map((a) => (
-            <Button key={a.type} variant={a.destructive ? "destructive-outline" : "outline"} onClick={() => setAction({ type: a.type, user: u })}>
+            <Button key={a.type} className="max-w-full" variant={a.destructive ? "destructive-outline" : "outline"} onClick={() => setAction({ type: a.type, user: u })}>
               {a.label}
             </Button>
           ))}
