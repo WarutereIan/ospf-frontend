@@ -13,10 +13,11 @@ import { OpsCard, TelLink, displayPhone, useLoad } from "@/components/ops/kit";
 import "@/i18n/ns/ops";
 
 type Place = { county?: string | null; subCounty?: string | null; ward?: string | null; village?: string | null };
-type Row = InputCustomer & { farmerPhone?: string | null; location?: string | Place | null };
-/** "Kivaani, Kangundo North, Kangundo, Machakos" from the parity location object, or the older text. */
-export function customerPlace(c: { location?: string | Place | null; county?: string | null; subCounty?: string | null; ward?: string | null }): string {
-  const l = c.location;
+type Row = InputCustomer & { farmerPhone?: string | null; location?: string | Place | null; place?: Place | null };
+/** "Kivaani, Kangundo North, Kangundo, Machakos" from the parity `place`, or the older text. */
+export function customerPlace(c: { place?: Place | null; location?: string | Place | null; county?: string | null; subCounty?: string | null; ward?: string | null }): string {
+  // Parity server: `place` object; older: `location` text (county).
+  const l = c.place && [c.place.village, c.place.ward, c.place.subCounty, c.place.county].some(Boolean) ? c.place : c.location;
   if (l && typeof l === "object") return [l.village, l.ward, l.subCounty, l.county].filter(Boolean).join(", ");
   return (typeof l === "string" && l) || [c.ward, c.subCounty, c.county].filter(Boolean).join(", ");
 }

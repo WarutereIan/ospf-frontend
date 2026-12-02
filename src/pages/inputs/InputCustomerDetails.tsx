@@ -32,7 +32,7 @@ export default function InputCustomerDetails() {
     );
   }
   if (!data.data) return <PageSkeleton />;
-  const c = data.data.customer as InputCustomer & PersonRef & { farmerPhone?: string; location?: string | { county?: string | null; subCounty?: string | null; ward?: string | null; village?: string | null } | null };
+  const c = data.data.customer as InputCustomer & PersonRef & { farmerPhone?: string; location?: string | null; place?: { county?: string | null; subCounty?: string | null; ward?: string | null; village?: string | null } | null };
   const orders = data.data.orders;
   const selected = orders.find((o) => o.id === openId) ?? null;
   const replace = (o: InputOrderRow) => data.setData((d) => (d ? { ...d, orders: d.orders.map((x) => (x.id === o.id ? o : x)) } : d));

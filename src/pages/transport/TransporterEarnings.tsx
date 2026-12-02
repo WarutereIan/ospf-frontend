@@ -77,8 +77,11 @@ export function TransporterEarnings() {
     if (payKnown && pay !== "all" && (j.paymentStatus ?? "PENDING").toLowerCase() !== pay) return false;
     return true;
   });
-  const total = jobs.reduce((s, j) => s + num(j.agreedCost), 0);
-  const paidTotal = jobs.filter((j) => j.paymentStatus === "PAID").reduce((s, j) => s + num(j.agreedCost), 0);
+  // Server totals cover every job of the period (the list shows the latest 100).
+  const serverTotals = data.data?.totals.periodTotal !== undefined ? data.data.totals : null;
+  const total = serverTotals ? num(serverTotals.periodTotal) : jobs.reduce((s, j) => s + num(j.agreedCost), 0);
+  const paidTotal = serverTotals && pay !== "pending" ? num(serverTotals.paidTotal) : jobs.filter((j) => j.paymentStatus === "PAID").reduce((s, j) => s + num(j.agreedCost), 0);
+  const jobCount = serverTotals ? num(serverTotals.completedJobs) : jobs.length;
   const noPrice = jobs.filter((j) => num(j.agreedCost) <= 0).length;
   const periodLabel = range ? t("ops.transport.earnings.range", { from: f.date(`${range.from}T12:00:00+03:00`), to: f.date(`${range.to}T12:00:00+03:00`) }) : t("ops.transport.earnings.allTime");
 
@@ -143,7 +146,7 @@ export function TransporterEarnings() {
           <Facts>
             <Fact label={t("ops.transport.earnings.agreedTotal")}>
               <Money amount={total} size="xl" />
-              <span className="block text-sm font-normal text-muted-foreground">{t("ops.transport.earnings.jobs", { count: jobs.length })}</span>
+              <span className="block text-sm font-normal text-muted-foreground">{t("ops.transport.earnings.jobs", { count: jobCount })}</span>
             </Fact>
             {payKnown && (
               <Fact label={t("ops.transport.earnings.paidSoFar")}>
@@ -181,7 +184,7 @@ export function TransporterEarnings() {
                 {finishedOn(j) && <p className="text-sm text-muted-foreground">{f.date(finishedOn(j)!)}</p>}
               </div>
               <div className="flex flex-col items-end gap-1">
-                {num(j.agreedCost) > 0 ? <Money amount={j.agreedCost} /> : <span className="text-base text-muted-foreground">{t("ops.transport.earnings.noPrice")}</span>}
+                {num(j.agreedCost) > 0 ? <Money amount={j.agreedCost} className="whitespace-nowrap" /> : <span className="text-base text-muted-foreground">{t("ops.transport.earnings.noPrice")}</span>}
                 {payChip(j)}
               </div>
             </div>

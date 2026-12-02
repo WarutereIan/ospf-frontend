@@ -132,6 +132,7 @@ export interface TrackingUpdate {
 }
 
 export interface DeliveryReceipt {
+  receiptNumber?: string | null;
   requestNumber?: string | null;
   jobNumber?: string | null;
   orderNumber?: string | null;
@@ -149,6 +150,8 @@ export interface DeliveryReceipt {
   requesterName?: string | null;
   provider?: { name?: string | null } | null;
   requester?: { name?: string | null } | null;
+  lastUpdate?: { location?: string | null; notes?: string | null; at?: string | null } | null;
+  proofOfDeliveryPhotos?: string[] | null;
   lastNote?: string | null;
   lastTrackingNote?: string | null;
   photos?: string[] | null;
@@ -242,7 +245,7 @@ export const transportParityApi = {
 // ---------------------------------------------------------------- inputs (§7)
 
 export interface CustomerWithLocation extends InputCustomer {
-  location?: { county?: string | null; subCounty?: string | null; ward?: string | null; village?: string | null } | null;
+  place?: { county?: string | null; subCounty?: string | null; ward?: string | null; village?: string | null } | null;
 }
 
 export const inputParityApi = {

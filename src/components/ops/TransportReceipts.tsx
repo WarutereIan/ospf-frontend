@@ -135,6 +135,8 @@ export function DeliveryReceiptDialog({ requestId, onClose }: { requestId: strin
   const kg = num(x.weightKg ?? x.kg);
   const done = x.completedAt ?? x.deliveredAt;
   const rows: Row[] = [
+    // The server's receipt number is the job number with a prefix; show it only when it adds something.
+    [t("ops.transport.receipts.number"), x.receiptNumber && !(x.requestNumber && x.receiptNumber.endsWith(x.requestNumber)) ? x.receiptNumber : ""],
     [t("ops.transport.receipts.job"), x.jobNumber ?? x.requestNumber ?? ""],
     [t("ops.transport.receipts.order"), x.orderNumber ?? ""],
     [t("ops.transport.receipts.from"), x.pickupLocation ?? ""],
@@ -144,7 +146,7 @@ export function DeliveryReceiptDialog({ requestId, onClose }: { requestId: strin
     [t("ops.transport.receipts.deliveredOn"), done ? f.dateTime(done) : ""],
     [t("ops.transport.receipts.transporter"), x.providerName ?? x.provider?.name ?? ""],
     [t("ops.transport.receipts.customer"), x.requesterName ?? x.requester?.name ?? ""],
-    [t("ops.transport.receipts.note"), x.lastTrackingNote ?? x.lastNote ?? ""],
+    [t("ops.transport.receipts.note"), x.lastUpdate ? [x.lastUpdate.location, x.lastUpdate.notes].filter(Boolean).join(" · ") : (x.lastTrackingNote ?? x.lastNote ?? "")],
     [
       t("ops.transport.receipts.payment"),
       x.paymentStatus === "PAID"
@@ -154,5 +156,5 @@ export function DeliveryReceiptDialog({ requestId, onClose }: { requestId: strin
           : "",
     ],
   ].filter(([, v]) => !!v) as Row[];
-  return <ReceiptBody title={title} rows={rows} photos={x.proofPhotos ?? x.photos} footer={t("ops.transport.receipts.deliveryFooter")} onClose={onClose} />;
+  return <ReceiptBody title={title} rows={rows} photos={x.proofOfDeliveryPhotos ?? x.proofPhotos ?? x.photos} footer={t("ops.transport.receipts.deliveryFooter")} onClose={onClose} />;
 }
