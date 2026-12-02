@@ -1,6 +1,7 @@
 /** Locations-list data for the county → sub-county → ward pickers (see LocationPickers). */
 import { staffApi } from "@/services/opsApi";
 import { useLoad } from "@/components/ops/kit";
+import { placesApi } from "@/services/parityOpsApi";
 
 export type Named = { id: string; name: string };
 
@@ -20,16 +21,21 @@ function loadCounties(): Promise<Named[]> {
 }
 
 /** Options for the pickers; sub-counties and wards load once a parent is chosen. */
-export function useLocationOptions(county: string, subCounty: string, withWards = true) {
+export function useLocationOptions(county: string, subCounty: string, withWards = true, ward = "", withVillages = false) {
   const counties = useLoad(() => loadCounties(), []);
   const countyId = counties.data?.find((c) => same(c.name, county))?.id;
   const subs = useLoad(() => staffApi.subCounties(countyId), [countyId], !!countyId);
   const subId = subs.data?.find((s) => same(s.name, subCounty))?.id;
   const wards = useLoad(() => staffApi.wards(subId), [subId], withWards && !!subId);
+  const wardId = wards.data?.find((w) => same(w.name, ward))?.id;
+  const villages = useLoad(() => placesApi.villages(wardId), [wardId], withVillages && !!wardId);
   return {
     counties: counties.data ?? [],
     subCounties: countyId ? (subs.data ?? []) : [],
     wards: subId ? (wards.data ?? []) : [],
+    villages: wardId ? (villages.data ?? []) : [],
+    /** Ids of the chosen names (undefined when not in the list, e.g. older free text). */
+    ids: { countyId, subCountyId: subId, wardId },
     loading: counties.loading,
     error: counties.error,
   };

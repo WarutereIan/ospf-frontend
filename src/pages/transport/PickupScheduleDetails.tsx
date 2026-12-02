@@ -19,8 +19,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
-import { Fact, Facts, InlineError, OpsCard, OpsDialog, Section, TelLink, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
-import { useScheduleWhen } from "@/components/ops/transport";
+import { Fact, Facts, InlineError, OpsCard, OpsDialog, Section, TelLink, displayPhone, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
+import { useSchedulePrice, useScheduleWhen } from "@/components/ops/transport";
+import { ScheduleDialog, scheduleCanChange } from "@/components/ops/ScheduleDialog";
+import { PickupReceiptDialog } from "@/components/ops/TransportReceipts";
+import { Textarea } from "@/components/ui/textarea";
+import { getImageFullUrl } from "@/services/uploadService";
 import "@/i18n/ns/ops";
 
 const VARIETIES = ["KENYA", "SPK004", "KAKAMEGA", "KABODE", "OTHER"];
@@ -36,6 +40,10 @@ export function PickupScheduleDetails() {
   const schedule = useLoad(() => transportApi.schedule(id), [id]);
   const bookings = useLoad(() => transportApi.bookings(id), [id]);
   const [confirming, setConfirming] = useState<PickupBooking | null>(null);
+  const [receiptFor, setReceiptFor] = useState<PickupBooking | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const price = useSchedulePrice();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const back = { to: "/dashboard/transport-provider/pickup-schedules", label: t("ops.transport.schedules.title") };
@@ -88,6 +96,22 @@ export function PickupScheduleDetails() {
       <div className="flex flex-wrap items-center gap-2">
         <StatusChip kind="pickupBooking" status={b.status} size="sm" />
       </div>
+      {((b as { photos?: string[] }).photos ?? []).length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label={t("ops.transport.schedules.bookingPhotos")}>
+          {((b as { photos?: string[] }).photos ?? []).slice(0, 3).map((src, i) => (
+            <li key={src}>
+              <a href={getImageFullUrl(src)} target="_blank" rel="noreferrer" className="block">
+                <img src={getImageFullUrl(src)} alt={t("ops.transport.schedules.bookingPhotoAlt", { n: i + 1 })} className="size-20 rounded-lg border border-border object-cover" loading="lazy" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!canConfirm && ["PICKED_UP", "COMPLETED"].includes(String(b.status).toUpperCase()) && (
+        <Button variant="outline" className="w-full md:w-auto md:self-start" onClick={() => setReceiptFor(b)}>
+          {t("ops.transport.receipts.open")}
+        </Button>
+      )}
       <TelLink
         phone={b.farmer?.phone ?? (b as { contactPhone?: string }).contactPhone}
         variant="inline"
@@ -112,7 +136,15 @@ export function PickupScheduleDetails() {
           </Fact>
           <Fact label={t("ops.transport.schedules.capacity")}>{t("ops.transport.schedules.booked", { used: f.kg(num(s.usedCapacity)), total: f.kg(s.totalCapacity) })}</Fact>
           <Fact label={t("ops.transport.schedules.bookingsCount")}>{list.length}</Fact>
+          {price(s) && <Fact label={t("ops.transport.schedules.priceTitle")}>{price(s)}</Fact>}
+          {(s.vehicleType || (s as { vehicleId?: string | null }).vehicleId) && (
+            <Fact label={t("ops.transport.schedules.vehicle")}>{[s.vehicleType, (s as { vehicleId?: string | null }).vehicleId].filter(Boolean).join(" · ")}</Fact>
+          )}
+          {(s.driverName || s.driverPhone) && (
+            <Fact label={t("ops.transport.schedules.driver")}>{[s.driverName, s.driverPhone && displayPhone(s.driverPhone)].filter(Boolean).join(" · ")}</Fact>
+          )}
         </Facts>
+        {s.notes && <p className="text-base text-muted-foreground">{s.notes}</p>}
         {status === "DRAFT" && (
           <>
             <p className="text-base">{t("ops.transport.schedules.draftNote")}</p>
@@ -122,6 +154,16 @@ export function PickupScheduleDetails() {
           </>
         )}
         <InlineError>{error}</InlineError>
+        {scheduleCanChange(s) && (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setEditOpen(true)}>
+              {t("ops.transport.schedules.change")}
+            </Button>
+            <Button variant="destructive-outline" className="w-full sm:w-auto" onClick={() => setCancelOpen(true)}>
+              {t("ops.transport.schedules.cancelTrip")}
+            </Button>
+          </div>
+        )}
       </OpsCard>
 
       <Section id="to-collect" title={t("ops.transport.schedules.toCollect")} count={bookings.data ? waiting.length : undefined}>
@@ -149,6 +191,29 @@ export function PickupScheduleDetails() {
         </Section>
       )}
 
+      {editOpen && (
+        <ScheduleDialog
+          schedule={s}
+          onClose={() => setEditOpen(false)}
+          onSaved={() => {
+            setEditOpen(false);
+            void schedule.reload();
+          }}
+        />
+      )}
+      {cancelOpen && (
+        <CancelTripDialog
+          scheduleId={s.id}
+          booked={waiting.length}
+          onClose={() => setCancelOpen(false)}
+          onDone={() => {
+            setCancelOpen(false);
+            void schedule.reload();
+            void bookings.reload();
+          }}
+        />
+      )}
+      {receiptFor && <PickupReceiptDialog bookingId={receiptFor.id} onClose={() => setReceiptFor(null)} />}
       {confirming && (
         <ConfirmPickupDialog
           booking={confirming}
@@ -221,6 +286,59 @@ function ConfirmPickupDialog({ booking, onClose, onDone }: { booking: PickupBook
       <Field>
         <FieldLabel>{t("ops.aggregation.stockIn.grade")}</FieldLabel>
         <OptionSelect value={gradeValue} onValueChange={setGrade} options={["A", "B", "C"].map((g) => ({ value: g, label: t("ops.common.grade", { grade: g }) }))} />
+      </Field>
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
+  );
+}
+
+/** Cancel a trip that has not started; the server cancels the bookings and tells the farmers (SMS). */
+function CancelTripDialog({ scheduleId, booked, onClose, onDone }: { scheduleId: string; booked: number; onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const errorText = useErrorText();
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await transportApi.cancelSchedule(scheduleId, reason.trim() || undefined);
+      const msg = booked > 0 ? t("ops.transport.schedules.cancelledNotified", { count: booked }) : t("ops.transport.schedules.cancelled");
+      showSuccess(msg);
+      announce(msg);
+      onDone();
+    } catch (e) {
+      setError(errorText(e, "ops.transport.schedules.cancelFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("ops.transport.schedules.cancelTitle")}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("ops.transport.schedules.keepTrip")}
+          </Button>
+          <Button variant="destructive" className="w-full sm:w-auto" disabled={busy} onClick={submit}>
+            {busy ? t("common.states.saving") : t("ops.transport.schedules.cancelTrip")}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-base">
+        {booked > 0 ? t("ops.transport.schedules.cancelBodyBooked", { count: booked }) : t("ops.transport.schedules.cancelBody")}
+      </p>
+      <Field>
+        <FieldLabel>
+          {t("ops.transport.schedules.cancelReason")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+        </FieldLabel>
+        <Textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <FieldDescription>{t("ops.transport.schedules.cancelReasonHint")}</FieldDescription>
       </Field>
       <InlineError>{error}</InlineError>
     </OpsDialog>

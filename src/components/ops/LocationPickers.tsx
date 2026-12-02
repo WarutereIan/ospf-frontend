@@ -20,6 +20,8 @@ export interface LocationValue {
   county: string;
   subCounty: string;
   ward: string;
+  /** Only used with `showVillage`. */
+  village?: string;
 }
 
 export function LocationPickers({
@@ -28,21 +30,25 @@ export function LocationPickers({
   labels,
   required = false,
   showWard = true,
+  showVillage = false,
   emptyLabel,
   errors,
 }: {
   value: LocationValue;
   onChange: (next: LocationValue) => void;
-  labels?: { county?: string; subCounty?: string; ward?: string };
+  labels?: { county?: string; subCounty?: string; ward?: string; village?: string };
   /** County and sub-county must be chosen (farmer groups). Otherwise each level may stay empty. */
   required?: boolean;
   showWard?: boolean;
+  /** Adds the village level under the ward (optional, like the ward). */
+  showVillage?: boolean;
   /** Label of the "nothing chosen" option of optional levels (e.g. "Not set", "Whole sub-county"). */
-  emptyLabel?: { county?: string; subCounty?: string; ward?: string };
+  emptyLabel?: { county?: string; subCounty?: string; ward?: string; village?: string };
   errors?: { county?: string; subCounty?: string };
 }) {
   const t = useT();
-  const loc = useLocationOptions(value.county, value.subCounty, showWard);
+  const loc = useLocationOptions(value.county, value.subCounty, showWard, value.ward, showWard && showVillage);
+  const village = showVillage ? { village: "" } : {};
   const NONE = "__none__";
   const optional = (label: string | undefined, opts: { value: string; label: string }[]) =>
     required ? opts : [{ value: NONE, label: label ?? t("ops.staff.users.notSet") }, ...opts];
@@ -55,7 +61,7 @@ export function LocationPickers({
         <OptionSelect
           value={value.county || (required ? null : NONE)}
           placeholder={t("common.form.choose")}
-          onValueChange={(v) => onChange({ county: pick(v), subCounty: "", ward: "" })}
+          onValueChange={(v) => onChange({ county: pick(v), subCounty: "", ward: "", ...village })}
           options={optional(emptyLabel?.county, optionsWith(loc.counties, value.county))}
         />
         {errors?.county && <FieldError>{errors.county}</FieldError>}
@@ -66,7 +72,7 @@ export function LocationPickers({
           value={value.subCounty || (required ? null : NONE)}
           placeholder={t("common.form.choose")}
           disabled={!value.county}
-          onValueChange={(v) => onChange({ county: value.county, subCounty: pick(v), ward: "" })}
+          onValueChange={(v) => onChange({ county: value.county, subCounty: pick(v), ward: "", ...village })}
           options={optional(emptyLabel?.subCounty, optionsWith(loc.subCounties, value.subCounty))}
         />
         {errors?.subCounty && <FieldError>{errors.subCounty}</FieldError>}
@@ -79,10 +85,26 @@ export function LocationPickers({
           <OptionSelect
             value={value.ward || NONE}
             disabled={!value.subCounty}
-            onValueChange={(v) => onChange({ ...value, ward: pick(v) })}
+            onValueChange={(v) => onChange({ ...value, ward: pick(v), ...village })}
             options={[
               { value: NONE, label: emptyLabel?.ward ?? t("ops.staff.users.notSet") },
               ...optionsWith(loc.wards, value.ward),
+            ]}
+          />
+        </Field>
+      )}
+      {showWard && showVillage && (
+        <Field>
+          <FieldLabel>
+            {labels?.village ?? t("ops.staff.users.village")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+          </FieldLabel>
+          <OptionSelect
+            value={value.village || NONE}
+            disabled={!value.ward}
+            onValueChange={(v) => onChange({ ...value, village: pick(v) })}
+            options={[
+              { value: NONE, label: emptyLabel?.village ?? t("ops.staff.users.notSet") },
+              ...optionsWith(loc.villages, value.village ?? ""),
             ]}
           />
         </Field>

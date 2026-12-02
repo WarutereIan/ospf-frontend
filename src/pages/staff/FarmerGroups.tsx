@@ -4,7 +4,7 @@
  * remove members and choose the lead farmer.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { IconPlus, IconStar } from "@tabler/icons-react";
 import { useT } from "@/i18n";
 import { showSuccess } from "@/lib/toast";
@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { OptionSelect } from "@/components/ui/select";
+import { staffParityApi } from "@/services/parityOpsApi";
 import { LocationPickers } from "@/components/ops/LocationPickers";
 import { useNoLocations } from "@/components/ops/location-options";
 import { Fact, Facts, InlineError, OpsCard, OpsDialog, Section, TelLink, displayPhone, useErrorText, useLoad } from "@/components/ops/kit";
@@ -214,6 +216,7 @@ function GroupPage({ id }: { id: string }) {
   const group = useLoad(() => staffApi.group(id), [id]);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ type: "remove" | "lead" | "clearLead"; member?: Member } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -324,6 +327,10 @@ function GroupPage({ id }: { id: string }) {
           </ul>
         )}
       </Section>
+      <Button variant="destructive-outline" className="w-full sm:w-auto sm:self-start" onClick={() => setDeleteOpen(true)}>
+        {t("ops.staff.groups.deleteGroup")}
+      </Button>
+      {deleteOpen && <DeleteGroupDialog group={g} memberCount={g.memberCount ?? members.length} onClose={() => setDeleteOpen(false)} />}
       {editOpen && <GroupFormDialog group={g} onClose={() => setEditOpen(false)} onSaved={() => { setEditOpen(false); void group.reload(); }} />}
       {addOpen && <AddMembersDialog group={g} onClose={() => setAddOpen(false)} onAdded={(updated) => { setAddOpen(false); if (updated) group.setData(() => updated); else void group.reload(); }} />}
       {confirm && (
@@ -431,6 +438,67 @@ function AddMembersDialog({ group, onClose, onAdded }: { group: FarmerGroup; onC
         })}
         {!farmers.loading && rows.length === 0 && <li className="px-3 py-2 text-base text-muted-foreground">{t("common.states.noResults")}</li>}
       </ul>
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
+  );
+}
+
+/**
+ * Delete a group. A group with members needs another group to move them to first (the server
+ * refuses otherwise); "Mark as inactive" in Edit details keeps the group instead.
+ */
+function DeleteGroupDialog({ group, memberCount, onClose }: { group: FarmerGroup; memberCount: number; onClose: () => void }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const errorText = useErrorText();
+  const others = useLoad(() => staffApi.groups(), [], memberCount > 0);
+  const [moveTo, setMoveTo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const options = (others.data ?? []).filter((x) => x.id !== group.id && x.isActive !== false).map((x) => ({ value: x.id, label: x.name }));
+  const remove = async () => {
+    if (memberCount > 0 && !moveTo) return setError(t("ops.staff.groups.moveRequired"));
+    setBusy(true);
+    setError(null);
+    try {
+      await staffParityApi.deleteGroup(group.id, memberCount > 0 ? moveTo ?? undefined : undefined);
+      const msg = t("ops.staff.groups.deleted", { name: group.name });
+      showSuccess(msg);
+      announce(msg);
+      navigate(BASE);
+    } catch (e) {
+      setError(errorText(e, "ops.staff.groups.deleteFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("ops.staff.groups.deleteTitle", { name: group.name })}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
+          </Button>
+          <Button variant="destructive" className="w-full sm:w-auto" disabled={busy || (memberCount > 0 && options.length === 0)} onClick={remove}>
+            {busy ? t("common.states.saving") : t("ops.staff.groups.deleteGroup")}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-base">{t("ops.staff.groups.deleteBody")}</p>
+      {memberCount > 0 &&
+        (others.loading && !others.data ? null : options.length === 0 ? (
+          <p className="rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-ink">{t("ops.staff.groups.noOtherGroup", { count: memberCount })}</p>
+        ) : (
+          <Field>
+            <FieldLabel>{t("ops.staff.groups.moveMembersTo", { count: memberCount })}</FieldLabel>
+            <OptionSelect value={moveTo} placeholder={t("common.form.choose")} onValueChange={setMoveTo} options={options} />
+            <FieldDescription>{t("ops.staff.groups.moveHint")}</FieldDescription>
+          </Field>
+        ))}
       <InlineError>{error}</InlineError>
     </OpsDialog>
   );

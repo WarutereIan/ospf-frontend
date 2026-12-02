@@ -18,6 +18,7 @@ import { SkeletonList } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
 import { useActionLabel } from "@/components/ops/activity";
+import { ProgrammeTargetsSection } from "@/components/ops/ProgrammeTargets";
 import "@/i18n/ns/ops";
 
 interface MonthStats {
@@ -95,6 +96,8 @@ export function StaffDashboard() {
         )}
       </Section>
 
+      <ProgrammeTargetsSection isAdmin={isAdmin} />
+
       <div className="grid gap-6 lg:grid-cols-2">
         <Section id="attention" title={t("ops.staff.home.needsYou")}>
           {queue.error ? (
@@ -113,7 +116,7 @@ export function StaffDashboard() {
               </p>
               <Link
                 to={PATHS.leadApprovals}
-                className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground hover:bg-primary-hover md:min-h-10"
+                className="inline-flex min-h-12 max-w-full items-center justify-center gap-2 self-start rounded-lg bg-primary px-5 text-center text-base font-semibold text-primary-foreground hover:bg-primary-hover md:min-h-10"
               >
                 <IconClipboardCheck aria-hidden="true" className="size-5" />
                 {t("ops.staff.home.openApprovals")}

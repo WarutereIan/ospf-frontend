@@ -12,7 +12,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
-import { OpsCard, useLoad } from "@/components/ops/kit";
+import { InlineError, OpsCard, useErrorText, useLoad } from "@/components/ops/kit";
+import { IconDownload } from "@tabler/icons-react";
+import { downloadCsv } from "@/lib/csv";
+import { nairobiToday } from "@/lib/format";
+import { showSuccess } from "@/lib/toast";
+import { staffParityApi } from "@/services/parityOpsApi";
 import { useActionLabel } from "@/components/ops/activity";
 import "@/i18n/ns/ops";
 
@@ -84,6 +89,41 @@ export function ActivityLogs() {
   const roleLabel = (r?: string | null) => (r ? t.dynamic(`common.roles.${r.toLowerCase()}`, undefined, "") : "");
   const who = (l: ActivityLog) => l.userName ?? [l.user?.profile?.firstName, l.user?.profile?.lastName].filter(Boolean).join(" ") ?? "";
   const what = (l: ActivityLog) => actionLabel(l.action, (l as ActivityLog & { actionLabel?: string }).actionLabel, l.metadata);
+  const errorText = useErrorText();
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  /** Server CSV with the same filters (up to 10 000 rows); an older server: the rows on screen. */
+  const exportCsv = async () => {
+    setExporting(true);
+    setExportError(null);
+    const filename = `activity-log-${nairobiToday()}.csv`;
+    try {
+      const ok = await staffParityApi.exportActivityLogs(
+        {
+          action: action === "all" ? undefined : action,
+          role: role === "all" ? undefined : role,
+          startDate: from || undefined,
+          endDate: to ? `${to}T23:59:59` : undefined,
+          searchQuery: q || undefined,
+        },
+        filename,
+      );
+      if (ok) {
+        showSuccess(t("ops.staff.logs.exported"));
+      } else {
+        downloadCsv(
+          filename,
+          [t("ops.staff.logs.csvWhen"), t("ops.staff.logs.csvWho"), t("ops.staff.logs.csvRole"), t("ops.staff.logs.csvWhat"), t("ops.staff.logs.csvDetails")],
+          logs.map((l) => [f.dateTime(l.createdAt), who(l), roleLabel(l.userRole ?? l.user?.role), what(l), detail(l)]),
+        );
+        showSuccess(t("ops.staff.logs.exportedShown", { count: logs.length }));
+      }
+    } catch (e) {
+      setExportError(errorText(e, "ops.staff.logs.exportFailed"));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const actionOptions = useMemo(
     () => [{ value: "all", label: t("ops.staff.logs.allActions") }, ...(filters.data?.actions ?? []).map((o) => ({ value: optValue(o), label: actionLabel(optValue(o), typeof o === "string" ? null : o.label) }))],
@@ -100,7 +140,17 @@ export function ActivityLogs() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={t("ops.staff.logs.title")} description={t("ops.staff.logs.description")} />
+      <PageHeader
+        title={t("ops.staff.logs.title")}
+        description={t("ops.staff.logs.description")}
+        actions={
+          <Button variant="outline" className="w-full md:w-auto" disabled={exporting || (!list.data && !!list.loading)} onClick={exportCsv}>
+            <IconDownload aria-hidden="true" />
+            {exporting ? t("ops.staff.logs.exporting") : t("ops.staff.logs.export")}
+          </Button>
+        }
+      />
+      <InlineError>{exportError}</InlineError>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <Field className="lg:col-span-2">
           <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>

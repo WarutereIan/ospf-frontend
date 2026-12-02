@@ -11,6 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Fact, Facts, InlineError, OpsCard, OpsDialog, TelLink, useErrorText } from "@/components/ops/kit";
+import { Textarea } from "@/components/ui/textarea";
+import { showWarning } from "@/lib/toast";
+import { inputParityApi } from "@/services/parityOpsApi";
 import { useUnitLabels } from "@/lib/labels";
 import "@/i18n/ns/ops";
 
@@ -39,8 +42,8 @@ function nextStep(o: InputOrderRow): NextStep | null {
   switch (o.status) {
     case "PENDING":
       return { status: "ACCEPTED", labelKey: "ops.inputs.orders.accept", okKey: "ops.inputs.orders.accepted" };
+    // Short path (fix round): accepted orders go straight to "ready"; PROCESSING stays for older orders.
     case "ACCEPTED":
-      return { status: "PROCESSING", labelKey: "ops.inputs.orders.prepare", okKey: "ops.inputs.orders.preparing" };
     case "PROCESSING":
       return { status: "READY_FOR_PICKUP", labelKey: "ops.inputs.orders.ready", okKey: "ops.inputs.orders.readyDone" };
     case "READY_FOR_PICKUP":
@@ -127,23 +130,40 @@ export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOr
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [payOpen, setPayOpen] = useState(false);
+  // "pay" = mark paid only; "finish" = collected/delivered and paid in one step (short path).
+  const [payMode, setPayMode] = useState<"pay" | "finish" | null>(null);
+  const payOpen = payMode !== null;
+  const setPayOpen = (open: boolean) => setPayMode(open ? "pay" : null);
   const [code, setCode] = useState("");
+  const [note, setNote] = useState("");
   const [declineOpen, setDeclineOpen] = useState(false);
-  const step = nextStep(order);
-  const canPay = order.paymentStatus === "PENDING" && !CLOSED.includes(order.status);
+  const unpaid = order.paymentStatus === "PENDING";
+  // Ready (farmer collects) or on the way: one step finishes the order, with the payment.
+  const canFinish = (order.status === "READY_FOR_PICKUP" && !order.requiresTransport) || order.status === "IN_TRANSIT";
+  const step = canFinish && !unpaid ? { status: "COMPLETED", labelKey: order.status === "IN_TRANSIT" ? "ops.inputs.orders.deliveredDone" : "ops.inputs.orders.collectedDone", okKey: "ops.inputs.orders.finished" } as NextStep : nextStep(order);
+  const canPay = unpaid && !CLOSED.includes(order.status) && !canFinish;
 
   const run = async (body: { status?: string; paymentStatus?: "PAID"; transactionReference?: string }, okText: string) => {
     setBusy(true);
     setError(null);
     try {
-      const { order: updated, codeSaved } = await inputApi.update(order.id, body);
+      const providerNotes = body.status && note.trim() ? note.trim() : undefined;
+      let updated: InputOrderRow;
+      let codeSaved = true;
+      let noteSaved = true;
+      if (providerNotes) {
+        ({ order: updated, noteSaved } = await inputParityApi.updateWithNote(order.id, { ...body, providerNotes }));
+      } else {
+        ({ order: updated, codeSaved } = await inputApi.update(order.id, body));
+      }
       const msg = body.transactionReference && !codeSaved ? `${okText} ${t("ops.inputs.orders.codeNotSaved")}` : okText;
       showSuccess(msg);
       announce(msg);
-      setPayOpen(false);
+      if (!noteSaved) showWarning(t("ops.inputs.orders.noteNotSaved"));
+      setPayMode(null);
       setDeclineOpen(false);
       setCode("");
+      setNote("");
       onChanged({ ...order, ...updated, farmer: updated.farmer ?? order.farmer, input: updated.input ?? order.input });
     } catch (e) {
       setError(errorText(e, "ops.inputs.orders.updateFailed"));
@@ -155,6 +175,10 @@ export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOr
   const markPaid = () => {
     const c = code.trim().toUpperCase();
     if (c && !/^[A-Z0-9-]{4,40}$/.test(c)) return setError(t("ops.inputs.orders.codeInvalid"));
+    if (payMode === "finish") {
+      void run({ status: "COMPLETED", paymentStatus: "PAID", ...(c ? { transactionReference: c } : {}) }, t("ops.inputs.orders.finishedPaid", { amount: f.money(order.totalAmount) }));
+      return;
+    }
     void run({ paymentStatus: "PAID", ...(c ? { transactionReference: c } : {}) }, t("ops.inputs.orders.paidDone", { amount: f.money(order.totalAmount) }));
   };
 
@@ -170,7 +194,11 @@ export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOr
               {t("common.actions.back")}
             </Button>
             <Button variant="success" className="w-full sm:w-auto" disabled={busy} onClick={markPaid}>
-              {busy ? t("common.states.saving") : t("ops.inputs.orders.markPaidConfirm", { amount: f.money(order.totalAmount) })}
+              {busy
+                ? t("common.states.saving")
+                : payMode === "finish"
+                  ? t("ops.inputs.orders.finishPaidConfirm", { amount: f.money(order.totalAmount) })
+                  : t("ops.inputs.orders.markPaidConfirm", { amount: f.money(order.totalAmount) })}
             </Button>
           </>
         ) : declineOpen ? (
@@ -180,6 +208,15 @@ export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOr
             </Button>
             <Button variant="destructive" className="w-full sm:w-auto" disabled={busy} onClick={() => run({ status: order.status === "PENDING" ? "REJECTED" : "CANCELLED" }, t("ops.inputs.orders.declined"))}>
               {t("ops.inputs.orders.declineConfirm")}
+            </Button>
+          </>
+        ) : canFinish && unpaid ? (
+          <>
+            <Button variant="outline" className="w-full sm:w-auto" disabled={busy} onClick={() => run({ status: "DELIVERED" }, t("ops.inputs.orders.handedOverDone"))}>
+              {order.status === "IN_TRANSIT" ? t("ops.inputs.orders.deliveredNotPaid") : t("ops.inputs.orders.collectedNotPaid")}
+            </Button>
+            <Button size="lg" variant="success" className="w-full sm:w-auto" disabled={busy} onClick={() => setPayMode("finish")}>
+              {order.status === "IN_TRANSIT" ? t("ops.inputs.orders.deliveredAndPaid") : t("ops.inputs.orders.collectedAndPaid")}
             </Button>
           </>
         ) : step || canPay ? (
@@ -218,7 +255,17 @@ export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOr
           </Fact>
         )}
       </Facts>
-      {order.notes && <p className="rounded-lg bg-muted px-3 py-2 text-base">{order.notes}</p>}
+      {order.notes && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-base">
+          <span className="font-semibold">{t("ops.inputs.orders.farmerNote")}</span> {order.notes}
+        </p>
+      )}
+      {(order as InputOrderRow & { providerNotes?: string | null }).providerNotes && (
+        <p className="rounded-lg bg-info-tint px-3 py-2 text-base text-info-ink">
+          <span className="font-semibold">{t("ops.inputs.orders.yourNote")}</span> {(order as InputOrderRow & { providerNotes?: string | null }).providerNotes}
+        </p>
+      )}
+      {payMode === "finish" && <p className="text-base font-semibold">{t("ops.inputs.orders.finishBody", { amount: f.money(order.totalAmount) })}</p>}
       <TelLink phone={order.farmer?.phone} className="w-full sm:w-auto sm:self-start" />
       {payOpen && (
         <Field>
@@ -230,6 +277,15 @@ export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOr
         </Field>
       )}
       {declineOpen && <p className="text-base font-semibold">{t("ops.inputs.orders.declineBody")}</p>}
+      {!payOpen && !declineOpen && (step || canFinish) && (
+        <Field>
+          <FieldLabel>
+            {t("ops.inputs.orders.noteLabel")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+          </FieldLabel>
+          <Textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("ops.inputs.orders.notePlaceholder")} />
+          <FieldDescription>{t("ops.inputs.orders.noteHint")}</FieldDescription>
+        </Field>
+      )}
       {!payOpen && !declineOpen && ["PENDING", "ACCEPTED"].includes(order.status) && (
         <Button variant="destructive-outline" className="w-full sm:w-auto sm:self-start" onClick={() => setDeclineOpen(true)}>
           {order.status === "PENDING" ? t("ops.inputs.orders.decline") : t("ops.inputs.orders.cancel")}

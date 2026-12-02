@@ -36,9 +36,11 @@ export interface DeskChartProps {
   label: string;
   format?: (value: number, key: string) => string;
   height?: number;
+  /** false for a single series whose heading already names it (no legend box). */
+  legend?: boolean;
 }
 
-export function DeskChart({ kind = "line", data, xKey, series, label, format, height = 260 }: DeskChartProps) {
+export function DeskChart({ kind = "line", data, xKey, series, label, format, height = 260, legend = true }: DeskChartProps) {
   const fmt = (v: number, key: string) => (format ? format(v, key) : v.toLocaleString("en-GB"));
   const hasRight = series.some((s) => s.right);
   const axisTick = { fontSize: 14, fill: "#4B5563" };
@@ -84,7 +86,7 @@ export function DeskChart({ kind = "line", data, xKey, series, label, format, he
           )}
         </ResponsiveContainer>
       </div>
-      <figcaption>
+      {legend && <figcaption>
         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-foreground">
           {series.map((s, i) => (
             <li key={s.key} className="flex items-center gap-2">
@@ -93,7 +95,7 @@ export function DeskChart({ kind = "line", data, xKey, series, label, format, he
             </li>
           ))}
         </ul>
-      </figcaption>
+      </figcaption>}
     </figure>
   );
 }
