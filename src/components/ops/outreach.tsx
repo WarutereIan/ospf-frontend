@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- outreach kit: components plus small helpers */
 /**
  * Pieces shared by the officer's "Send advice" and the staff/admin "Messages
  * to users" screens: the live reach box, the SMS letter counter and the

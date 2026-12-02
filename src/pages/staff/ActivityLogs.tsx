@@ -87,7 +87,7 @@ export function ActivityLogs() {
 
   const actionOptions = useMemo(
     () => [{ value: "all", label: t("ops.staff.logs.allActions") }, ...(filters.data?.actions ?? []).map((o) => ({ value: optValue(o), label: actionLabel(optValue(o), typeof o === "string" ? null : o.label) }))],
-    [filters.data, t],
+    [filters.data, t, actionLabel],
   );
   const roleOptions = useMemo(
     () => [

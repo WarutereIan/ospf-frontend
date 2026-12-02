@@ -70,6 +70,7 @@ export function LocationSalesSummary() {
   const t = useT();
   const f = useFormat();
   const [view, setView] = useState<View>("sales");
+  const [now] = useState(() => Date.now());
   const [range, setRange] = useState<Range>("month");
   const [groupBy, setGroupBy] = useState<GroupBy>("subCounty");
 
@@ -170,7 +171,7 @@ export function LocationSalesSummary() {
             <OpsCard>
               {sales.data.period && (
                 <p className="text-base text-muted-foreground">
-                  {t("ops.staff.analytics.between", { from: f.date(sales.data.period.start), to: f.date(Math.min(Date.parse(sales.data.period.end), Date.now())) })}
+                  {t("ops.staff.analytics.between", { from: f.date(sales.data.period.start), to: f.date(Math.min(Date.parse(sales.data.period.end), now)) })}
                 </p>
               )}
               <Facts className="sm:grid-cols-3">
@@ -187,11 +188,11 @@ export function LocationSalesSummary() {
               <EmptyState title={t("ops.officer.location.noSales")} description={t("ops.officer.location.noSalesBody")} offlineAware={false} />
             ) : (
               <>
-                <Section id="chart" title={t("ops.officer.location.chartTitle", { place: groupName })}>
+                <Section id="chart" title={t("ops.officer.location.chartTitle", { place: groupName.toLowerCase() })}>
                   <OpsCard>
                     <LazyDeskChart
                       kind="bar"
-                      label={t("ops.officer.location.chartTitle", { place: groupName })}
+                      label={t("ops.officer.location.chartTitle", { place: groupName.toLowerCase() })}
                       data={salesRows.slice(0, 12).map((r) => ({ place: placeOf(r), sold: r.value, all: r.allValue }))}
                       xKey="place"
                       series={[
@@ -202,9 +203,9 @@ export function LocationSalesSummary() {
                     />
                   </OpsCard>
                 </Section>
-                <Section id="table" title={t("ops.officer.location.byPlace", { place: groupName })} count={salesRows.length}>
+                <Section id="table" title={t("ops.officer.location.byPlace", { place: groupName.toLowerCase() })} count={salesRows.length}>
                   <DataList<SummaryRow>
-                    label={t("ops.officer.location.byPlace", { place: groupName })}
+                    label={t("ops.officer.location.byPlace", { place: groupName.toLowerCase() })}
                     items={salesRows}
                     getKey={(r) => [r.county, r.subCounty, r.ward].join("|")}
                     renderCard={(r) => (

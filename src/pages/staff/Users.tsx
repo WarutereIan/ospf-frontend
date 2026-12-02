@@ -67,6 +67,8 @@ function AreaScope({ user }: { user: AdminUser }) {
   if (s ? s.allAccess : p?.hasAllAccess) return <span>{t("ops.staff.users.allCounties")}</span>;
   const area = (s ? [s.ward, s.subCounty, s.county] : [p?.assignedWard, p?.assignedSubCounty, p?.assignedCounty]).filter(Boolean).join(", ");
   if (area && !warn) return <span>{area}</span>;
+  // NO_AREA_SCOPE: an officer then sees no farmers; staff without an area see every county.
+  if (user.role === "STAFF") return <span>{t("ops.staff.users.allCountiesNoArea")}</span>;
   return <StatusChip tone="warning" size="sm" label={t("ops.staff.users.noArea")} />;
 }
 
@@ -353,7 +355,8 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           },
         });
         showSuccess(setOwnPassword && isAdmin ? t("ops.staff.users.createdOwnPassword") : t("ops.staff.users.created"));
-        if ((created as AdminUser & { warnings?: string[] })?.warnings?.includes("NO_AREA_SCOPE")) showWarning(t("ops.staff.users.noAreaWarning"));
+        if ((created as AdminUser & { warnings?: string[] })?.warnings?.includes("NO_AREA_SCOPE"))
+          showWarning(role === "STAFF" ? t("ops.staff.users.noAreaWarningStaff") : t("ops.staff.users.noAreaWarning"));
       } else {
         if (email.trim() !== (user.email ?? "")) await staffApi.updateUser(user.id, { email: email.trim() || undefined });
         await staffApi.updateProfile(user.id, {

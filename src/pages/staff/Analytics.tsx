@@ -75,6 +75,7 @@ export function Analytics() {
   const t = useT();
   const f = useFormat();
   const [range, setRange] = useState<Range>("month");
+  const [now] = useState(() => Date.now());
   const data = useLoad(async () => {
     const [stats, trends] = await Promise.all([
       apiGet<Stats>("/analytics/dashboard-stats", { timeRange: range }, quiet),
@@ -119,7 +120,7 @@ export function Analytics() {
           <OpsCard>
             {s.dateRange && (
               <p className="text-base text-muted-foreground">
-                {t("ops.staff.analytics.between", { from: f.date(s.dateRange.start), to: f.date(Math.min(Date.parse(s.dateRange.end), Date.now())) })}
+                {t("ops.staff.analytics.between", { from: f.date(s.dateRange.start), to: f.date(Math.min(Date.parse(s.dateRange.end), now)) })}
               </p>
             )}
             <Facts className="sm:grid-cols-3">

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { InlineError, OpsDialog, useErrorText } from "@/components/ops/kit";
+import { InlineError, OpsDialog, displayPhone, useErrorText } from "@/components/ops/kit";
 import { downloadCsv } from "@/lib/csv";
 import { nairobiToday } from "@/lib/format";
 import "@/i18n/ns/ops";
@@ -39,7 +39,7 @@ function RowErrors({ result }: { result: BulkResult }) {
   const t = useT();
   const rows = (result.details ?? []).filter((d) => d.status !== "created" && d.status !== "valid");
   const errors = rows.length
-    ? rows.map((d) => ({ row: d.row, who: [d.name, d.phone].filter(Boolean).join(" · "), messages: d.messages?.length ? d.messages : [d.message] }))
+    ? rows.map((d) => ({ row: d.row, who: [d.name, d.phone ? displayPhone(d.phone) : ""].filter(Boolean).join(" · "), messages: d.messages?.length ? d.messages : [d.message] }))
     : (result.errors ?? []).map((e) => ({ row: e.row, who: "", messages: [e.message] }));
   if (errors.length === 0) return null;
   return (
@@ -101,7 +101,7 @@ function ReadyRows({ result, created }: { result: BulkResult; created: boolean }
             {rows.map((d) => (
               <TableRow key={d.row}>
                 <TableCell className="text-base tabular-nums">{d.row}</TableCell>
-                <TableCell className="text-base whitespace-normal">{[d.name, d.phone].filter(Boolean).join(" · ")}</TableCell>
+                <TableCell className="text-base whitespace-normal">{[d.name, d.phone ? displayPhone(d.phone) : ""].filter(Boolean).join(" · ")}</TableCell>
                 <TableCell className="text-base whitespace-normal">{[d.farmerGroup?.name, place(d)].filter(Boolean).join(" · ") || t("ops.staff.bulk.noGroupOrPlace")}</TableCell>
               </TableRow>
             ))}
