@@ -78,8 +78,13 @@ barrel — otherwise leaflet/recharts/jsPDF land in your page chunk.
 - Nav badges: give a `NavItem` a `badgeKey` (+ plural `badgeLabelKey`) and publish the count from a screen that
   already loads it with `setNavBadge(key, n)` (`src/lib/nav-badges.ts`); the bottom nav and sidebar show it with no
   extra request (used for the lead farmer's pending approvals).
-- Offline: `public/service-worker.js` caches the shell and hashed `/assets/*` (cache-first) and serves the
-  cached shell / generated `offline.html` for navigations when offline. API calls are never cached.
+- Offline: `public/service-worker.js` caches the shell and hashed `/assets/*` (cache-first, keyed by URL,
+  matched with `ignoreVary` — `crossorigin` module/CSS requests vs `Vary: Origin` must never miss). Each fresh
+  index.html (install and every online navigation) re-caches the JS/CSS it references (and the fonts its CSS
+  references); `main.tsx` also hands the worker the chunks loaded before it took control. Offline navigations get
+  the cached shell only when all its files are cached, else the generated `offline.html` (+ `/offline.js`: shows the
+  chosen language, reloads itself when the network is back). `RouteErrorBoundary` retries on `online`. API calls
+  are never cached.
 
 ## Roles and session
 

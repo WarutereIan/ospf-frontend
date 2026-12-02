@@ -37,7 +37,8 @@ function Fallback({ error, onRetry, className }: { error: unknown; onRetry: () =
 /**
  * Catches render errors in a route. A missing chunk after a deploy reloads the
  * page once automatically; otherwise shows "Something went wrong" / "No network"
- * with "Try again" (translated), never a blank screen.
+ * with "Try again" (translated), never a blank screen; retries by itself when
+ * the network comes back.
  */
 export class RouteErrorBoundary extends Component<Props, State> {
   state: State = { error: null, reloading: false };
@@ -53,6 +54,19 @@ export class RouteErrorBoundary extends Component<Props, State> {
     }
     console.error("[RouteErrorBoundary]", error, info.componentStack);
   }
+
+  componentDidMount() {
+    window.addEventListener("online", this.retryWhenOnline);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener("online", this.retryWhenOnline);
+  }
+
+  /** Back online after a network failure: try again without waiting for a tap. */
+  private retryWhenOnline = () => {
+    if (this.state.error) this.retry();
+  };
 
   componentDidUpdate(prev: Props) {
     if (prev.resetKey !== this.props.resetKey && this.state.error) {

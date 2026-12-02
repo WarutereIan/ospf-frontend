@@ -8,8 +8,11 @@ import swCommon from "./src/i18n/locales/sw/common"
 
 /**
  * Emit /offline.html (served by the service worker when there is no network and
- * no cached app shell). Its words come from the locale files, so Kiswahili is
- * never hard-coded. No scripts: the CSP forbids inline JS.
+ * the cached app shell cannot start). Its words come from the locale files, so
+ * Kiswahili is never hard-coded. English first (the default language); the
+ * external /offline.js (the CSP forbids inline JS) shows only the language the
+ * person chose and reloads the page by itself when the network is back.
+ * "Try again" is an empty href: it reloads the page the person asked for.
  */
 function offlinePage(): Plugin {
   const esc = (v: unknown) =>
@@ -19,17 +22,17 @@ function offlinePage(): Plugin {
     const hint = (c.help?.ussdHint ?? enCommon.help.ussdHint).replace("{code}", code)
     return `<section lang="${lang}"><h2>${esc(c.errors?.offlineTitle ?? enCommon.errors.offlineTitle)}</h2>
 <p>${esc(c.errors?.offlineBody ?? enCommon.errors.offlineBody)}</p>
-<p><a class="btn" href="/">${esc(c.actions?.tryAgain ?? enCommon.actions.tryAgain)}</a></p>
+<p><a class="btn" href="">${esc(c.actions?.tryAgain ?? enCommon.actions.tryAgain)}</a></p>
 <p class="hint">${esc(hint)} <a href="tel:${code.replace("#", "%23")}">${esc(code)}</a></p></section>`
   }
-  const html = `<!doctype html><html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(enCommon.brand.name)}</title><style>
 body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#FAF9F6;color:#0F172A}
 main{max-width:32rem;margin:0 auto;padding:24px 16px}h1{font-size:20px;margin:0 0 16px}
 h2{font-size:20px;margin:24px 0 8px}p{margin:0 0 12px}.hint{color:#4B5563;font-size:14px}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:10px;background:#A84300;color:#fff;font-weight:600;text-decoration:none}
 a{color:#A84300}section+section{border-top:1px solid #D1D5DB}
-</style></head><body><main><h1>${esc(enCommon.brand.name)}</h1>${block("sw", swCommon)}${block("en", enCommon)}</main></body></html>`
+</style><script src="/offline.js" defer></script></head><body><main><h1>${esc(enCommon.brand.name)}</h1>${block("en", enCommon)}${block("sw", swCommon)}</main></body></html>`
   return {
     name: "ofsp:offline-page",
     apply: "build",
