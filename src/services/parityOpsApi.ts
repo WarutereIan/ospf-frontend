@@ -309,11 +309,14 @@ export interface OfficerTrends {
 }
 
 export const officerParityApi = {
-  farmers: (params: { search?: string; subCounty?: string; ward?: string; farmerGroupId?: string }) =>
+  farmers: (params: { search?: string; subCounty?: string; ward?: string; wardId?: string; farmerGroupId?: string }) =>
     apiGet<unknown>("/profiles/farmers", { ...params, limit: 100 }, quiet),
-  /** Area-scoped CSV (farmers | deliveries | orders); false when the backend lacks it. */
-  exportCsv: (type: "farmers" | "deliveries" | "orders", filename: string) =>
-    downloadFromApi("/analytics/county-officer/export", { type }, filename),
+  /**
+   * Area-scoped CSV (farmers | deliveries | orders); false when the backend lacks it.
+   * `filters` = the screen's filters (AUDIT3_CONTRACT §10), so the file holds what the screen shows.
+   */
+  exportCsv: (type: "farmers" | "deliveries" | "orders", filename: string, filters: Record<string, string | undefined> = {}) =>
+    downloadFromApi("/analytics/county-officer/export", { type, ...filters }, filename),
 };
 
 // ---------------------------------------------------------------- staff / admin (§9)

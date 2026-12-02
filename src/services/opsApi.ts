@@ -446,7 +446,8 @@ export interface MyArea {
   unrestricted: boolean;
   counties: { id: string; name: string }[];
   subCounties: { id: string; name: string; county?: string }[];
-  wards: { id: string; name: string; subCounty?: string }[];
+  /** Round 3: `farmerCount` per ward; wards only known from farmer profiles come with `id: null, unlisted: true`. */
+  wards: { id: string | null; name: string; subCounty?: string; farmerCount?: number; unlisted?: boolean }[];
   farmerGroups: { id: string; name: string; code?: string | null; memberCount?: number | null }[];
 }
 
@@ -478,6 +479,7 @@ export interface FarmerProfileRow {
   county?: string | null;
   subCounty?: string | null;
   ward?: string | null;
+  wardId?: string | null;
   village?: string | null;
   farmSize?: number | string | null;
   farmerGroupId?: string | null;

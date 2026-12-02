@@ -1,10 +1,11 @@
 /**
  * Staff / admin — "Messages to users": send an SMS + in-app message to a chosen
  * audience (who: roles; where: everywhere / county / sub-county / ward, a
- * farmer group, or one person), with a live reach count (SMS vs app), sending
- * blocked when nobody matches, a "Send to N people by SMS?" confirmation for
- * audiences wider than one ward, an SMS counter and an optional Kiswahili
- * version. Below: messages sent in your scope with delivery and read counts.
+ * farmer group, or one person — nothing is chosen at the start), with a live
+ * reach count (SMS vs app), sending blocked when nobody matches, a "Send to N
+ * people by SMS?" check showing both language versions above 20 people, "Send
+ * a test to my phone", an SMS counter and an optional Kiswahili version.
+ * Below: messages sent in your scope with delivery and read counts.
  * County-scoped staff only see and reach their county (the server enforces it).
  */
 import { useEffect, useMemo, useState } from "react";
@@ -24,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, Section, displayPhone, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
-import { ConfirmSendDialog, ReachBox, SmsCounter } from "@/components/ops/outreach";
+import { ConfirmMessageBody, ConfirmSendDialog, ReachBox, SmsCounter, TestSend, isConfirmLargeAudience, isLargeAudience, type ReachPreview } from "@/components/ops/outreach";
 import "@/i18n/ns/ops";
 
 const quiet = { showErrorToast: false } as const;
@@ -34,7 +35,7 @@ const LARGE = ["all", "county", "sub_county"];
 const TYPES = ["GENERAL", "HARVESTING", "STORAGE", "QUALITY", "PRICING", "MARKETING"] as const;
 type Where = "all" | "county" | "sub_county" | "ward" | "farmer_group" | "individual";
 
-type Preview = AdvisoryReach & { targetRoles?: string[]; needsConfirmation?: boolean };
+type Preview = ReachPreview;
 interface SentMessage {
   id: string;
   title: string;
@@ -60,9 +61,10 @@ export function Messages() {
   const errorText = useErrorText();
   const isAdmin = useAuth().role === "admin";
   const area = useLoad(() => officerApi.myArea(), []);
-  const [roles, setRoles] = useState<string[]>(DEFAULT_ROLES);
+  // Nothing chosen at the start: a wide audience is never one tap away.
+  const [roles, setRoles] = useState<string[]>([]);
   const [rolesSupported, setRolesSupported] = useState<boolean | null>(null);
-  const [where, setWhere] = useState<Where>("all");
+  const [where, setWhere] = useState<Where | "">("");
   const [county, setCounty] = useState("");
   const [subCounty, setSubCounty] = useState("");
   const [ward, setWard] = useState("");
@@ -104,7 +106,7 @@ export function Messages() {
 
   const targetValue =
     where === "county" ? county : where === "sub_county" ? subCounty : where === "ward" ? ward : where === "farmer_group" ? groupId : where === "individual" ? person?.id ?? "" : "";
-  const ready = (where === "all" || !!targetValue) && (where === "individual" || roles.length > 0);
+  const ready = where !== "" && (where === "all" || !!targetValue) && (where === "individual" || roles.length > 0);
   const sendRoles = where === "individual" && person ? [person.role].filter((r) => (ROLES as readonly string[]).includes(r)) : roles;
   const rolesKey = sendRoles.join(",");
 
@@ -141,7 +143,8 @@ export function Messages() {
   const onlyFarmers = rolesSupported === false;
   const nonFarmerChosen = sendRoles.some((r) => !DEFAULT_ROLES.includes(r));
   const blocked = !ready || reachLoading || (reach != null && reach.total === 0) || (onlyFarmers && nonFarmerChosen);
-  const large = reach?.needsConfirmation ?? LARGE.includes(where);
+  // Above 20 people: check the message first (a server that cannot count: any area wider than a ward).
+  const large = reach === null ? LARGE.includes(where) : isLargeAudience(reach);
 
   const sent = useLoad(() => apiGet<unknown>("/analytics/advisories", { limit: 50 }, quiet).then((r) => (Array.isArray(r) ? (r as SentMessage[]) : [])), []);
 
@@ -165,7 +168,7 @@ export function Messages() {
         targetValue: targetValue || undefined,
         ...(rolesSupported ? { targetRoles: sendRoles } : {}),
         ...(rolesSupported && titleSw.trim() && messageSw.trim() ? { titleSw: titleSw.trim(), contentSw: messageSw.trim() } : {}),
-        ...(large ? { confirmLargeAudience: true } : {}),
+        ...(large || confirmed ? { confirmLargeAudience: true } : {}),
       });
       const delivered = typeof r.delivered === "object" && r.delivered ? r.delivered.total : num(r.recipients ?? r.deliveryCount ?? r.delivered);
       const msg = t("ops.staff.messages.sent", { count: delivered });
@@ -178,6 +181,11 @@ export function Messages() {
       setConfirming(false);
       void sent.reload();
     } catch (err) {
+      // The server counted more than 20 people: show the check instead of an error.
+      if (!confirmed && isConfirmLargeAudience(err)) {
+        setConfirming(true);
+        return;
+      }
       setConfirming(false);
       setError(errorText(err, "ops.officer.advisory.sendFailed"));
     } finally {
@@ -194,6 +202,7 @@ export function Messages() {
     { value: "individual", label: t("ops.staff.messages.where.individual") },
   ];
   const whoText = (list: string[]) => list.map(roleLabel).join(", ");
+  const whereText = (list: string[]) => (list.length ? whoText(list) : t("ops.staff.messages.where.individual"));
   const placeText =
     where === "all"
       ? scopedCounty ?? t("ops.staff.messages.everywhere")
@@ -230,14 +239,15 @@ export function Messages() {
                   );
                 })}
               </div>
-              {roles.length === 0 && <p className="text-base font-semibold text-destructive-ink">{t("ops.staff.messages.chooseRole")}</p>}
+              {roles.length === 0 && <p className="text-base text-muted-foreground">{t("ops.staff.messages.chooseRole")}</p>}
               {onlyFarmers && <p className="text-sm text-muted-foreground">{t("ops.staff.messages.rolesNotSupported")}</p>}
             </fieldset>
           )}
           <Field>
             <FieldLabel>{t("ops.staff.messages.whereLabel")}</FieldLabel>
             <OptionSelect
-              value={where}
+              value={where || null}
+              placeholder={t("common.form.choose")}
               onValueChange={(v) => {
                 setWhere(v as Where);
                 setSubCounty("");
@@ -343,6 +353,10 @@ export function Messages() {
               </Field>
             </fieldset>
           )}
+          <TestSend
+            en={{ title, content: message }}
+            sw={rolesSupported && titleSw.trim() && messageSw.trim() ? { title: titleSw, content: messageSw } : null}
+          />
           <InlineError>{error}</InlineError>
           <Button size="lg" className="w-full md:w-auto md:self-start" disabled={busy || blocked} onClick={() => void send()}>
             {busy ? t("common.states.sending") : reach && reach.total > 0 ? t("ops.staff.messages.sendTo", { count: reach.total }) : t("ops.staff.messages.send")}
@@ -353,20 +367,12 @@ export function Messages() {
           busy={busy}
           title={t("ops.staff.messages.confirmTitle", { count: reach?.total ?? 0 })}
           body={
-            <>
-              <p className="text-base">{t("ops.staff.messages.confirmBody", { who: whoText(sendRoles), place: placeText })}</p>
-              {reach && <p className="text-base font-semibold">{t("ops.staff.messages.reach", { count: reach.total, sms: reach.sms, app: reach.app })}</p>}
-              <p className="rounded-lg bg-muted p-3 text-base">
-                <strong className="block">{title.trim()}</strong>
-                {message.trim()}
-              </p>
-              {titleSw.trim() && messageSw.trim() && (
-                <p lang="sw" className="rounded-lg bg-muted p-3 text-base">
-                  <strong className="block">{titleSw.trim()}</strong>
-                  {messageSw.trim()}
-                </p>
-              )}
-            </>
+            <ConfirmMessageBody
+              who={t("ops.desk3.outreach.whoPlace", { who: whereText(where === "individual" ? [] : sendRoles), place: placeText })}
+              reachText={reach ? t("ops.staff.messages.reach", { count: reach.total, sms: reach.sms, app: reach.app }) : null}
+              en={{ title: title.trim(), content: message.trim() }}
+              sw={rolesSupported && titleSw.trim() && messageSw.trim() ? { title: titleSw.trim(), content: messageSw.trim() } : null}
+            />
           }
           onCancel={() => setConfirming(false)}
           onConfirm={() => void send(true)}
