@@ -11,7 +11,8 @@ import { IconQrcode } from "@tabler/icons-react";
  */
 export function VerifyBatchPage() {
   const [searchParams] = useSearchParams();
-  const q = searchParams.get("q")?.trim() || "";
+  // ?batch= is the QR value the server stores for a batch (qrValue); ?q= the older links.
+  const q = (searchParams.get("q") || searchParams.get("batch"))?.trim() || "";
   const [dialogOpen, setDialogOpen] = useState(false);
   const [initialBatchId, setInitialBatchId] = useState("");
 

@@ -24,6 +24,7 @@ export const loaders = {
   OrderProcessing: () => import("@/pages/aggregation/OrderProcessing"),
   AggregationOrderDetails: () => import("@/pages/aggregation/AggregationOrderDetails"),
   FarmersCRM: () => import("@/pages/aggregation/FarmersCRM"),
+  BuyerMatching: () => import("@/pages/aggregation/BuyerMatching"),
   PaymentHistory: () => import("@/pages/payments/PaymentHistory"),
   BuyerOrders: () => import("@/pages/buyer/BuyerOrders"),
   BuyerOrderDetails: () => import("@/pages/buyer/BuyerOrderDetails"),

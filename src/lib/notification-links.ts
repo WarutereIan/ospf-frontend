@@ -29,7 +29,23 @@ export const LEGACY_LINK_PATTERNS = [
   "/recurring-orders/*",
   "/stock-transactions/*",
   "/aggregation/stock-transactions",
+  "/aggregation/quality-checks/*",
 ] as const;
+
+/**
+ * Aggregation quality-check links (old `/aggregation/quality-checks?transactionId=` and the retired
+ * `/dashboard/aggregation/quality-checks/*` screens): a ward transfer's second check opens Receive
+ * from ward on that check, an order's check opens the order, anything else the centre's orders.
+ */
+function centreQualityCheckTarget(query: URLSearchParams, rest: string[], role: UserRole): string {
+  if (role !== "aggregation_manager") return homePathForRole(role);
+  const tx = query.get("transactionId");
+  const order = query.get("orderId");
+  if (tx) return `/dashboard/aggregation/receive-ward?transactionId=${enc(tx)}`;
+  if (order) return `/dashboard/aggregation/orders/${enc(order)}`;
+  if (rest[0] && rest[0] !== "new") return "/dashboard/aggregation/receive-ward";
+  return "/dashboard/aggregation/order-processing";
+}
 
 /** The in-app path for an old/short link, or null when it is not one. */
 export function legacyLinkTarget(path: string, role: UserRole | null | undefined): string | null {
@@ -38,6 +54,7 @@ export function legacyLinkTarget(path: string, role: UserRole | null | undefined
   // Old advisory links: /dashboard/farmer?advisory=<id>
   if (/^\/dashboard\/farmer\/?\?(.*&)?advisory=/.test(path)) return isFarmer(r) ? "/dashboard/farmer/advice" : "/dashboard/notifications";
   const clean = path.split(/[?#]/)[0].replace(/\/+$/, "");
+  const query = new URLSearchParams(path.split("#")[0].split("?")[1] ?? "");
   const seg = clean.split("/").filter(Boolean);
   const id = (i: number) => (seg[i] ? enc(decodeURIComponent(seg[i])) : "");
 
@@ -93,6 +110,10 @@ export function legacyLinkTarget(path: string, role: UserRole | null | undefined
       return r === "aggregation_manager" ? "/dashboard/aggregation/inventory" : home;
     case "aggregation":
       if (seg[1] === "stock-transactions") return r === "aggregation_manager" ? "/dashboard/aggregation/inventory" : home;
+      if (seg[1] === "quality-checks") return centreQualityCheckTarget(query, seg.slice(2), r);
+      break;
+    case "dashboard":
+      if (seg[1] === "aggregation" && seg[2] === "quality-checks") return centreQualityCheckTarget(query, seg.slice(3), r);
       break;
   }
   return null;

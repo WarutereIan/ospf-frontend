@@ -1,48 +1,46 @@
 /**
- * One order at the centre: Start preparing → Ready for collection → Release to
- * the buyer (records the stock-out, batch prefilled) → Collected. The next step
- * is the sticky action at the bottom on phones.
+ * One order at the centre. The next step is the sticky action at the bottom on phones:
+ *  - centre stock:  Start preparing → Ready for collection → Release (one or more dispatches) → Collected
+ *  - farm pickup:   Receive at centre (weigh) → Quality check (approve / reject) → Release to the driver
+ * Secondary: set stock aside for the order, receipts of every movement, buyer / farmer calls.
  */
-import { isUngraded } from "@/lib/grade";
-import { useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
-import { IconCheck, IconCircleDashed } from "@tabler/icons-react";
-import { useFormat, useT } from "@/i18n";
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { IconCheck, IconCircleDashed, IconExternalLink } from "@tabler/icons-react";
+import { useFormat, useT, type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { PATHS } from "@/lib/navigation";
-import { showSuccess } from "@/lib/toast";
+import { showSuccess, showWarning } from "@/lib/toast";
 import { announce } from "@/lib/announce";
-import { aggApi, num, personName, type InventoryBatch, type MarketOrder } from "@/services/opsApi";
+import { aggApi, num, personName } from "@/services/opsApi";
+import { aggParityApi, type CenterOrder, type StockTxFull } from "@/services/aggParityApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { ErrorState } from "@/components/ui/error-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { StatusChip } from "@/components/ui/status-chip";
 import { Money, Quantity } from "@/components/ui/money";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { OptionSelect } from "@/components/ui/select";
-import {
-  Fact,
-  Facts,
-  InlineError,
-  OpsCard,
-  OpsDialog,
-  StickyAction,
-  TelLink,
-  daysSince,
-  useErrorText,
-  useGradeLabel,
-  useLoad,
-  useVarietyLabel,
-} from "@/components/ops/kit";
+import { Fact, Facts, InlineError, OpsCard, StickyAction, TelLink, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
 import { OrderPaymentChip, RELEASE_STATUSES, useMyCenter } from "@/components/ops/aggregation";
+import { CentreOrderChip, centreStatusKey, isFarmPickup, needsQualityCheck, needsReceive } from "@/components/ops/agg-status";
+import { ReleaseDialog } from "@/components/ops/agg-release";
+import { CollectDialog, QualityCheckDialog, ReceiveOrderDialog } from "@/components/ops/agg-order-actions";
+import { ReserveSection } from "@/components/ops/agg-reserve";
+import { ReceiptButton, ReceiptSheet } from "@/components/ops/agg-receipt-lazy";
+import { PhotoStrip } from "@/components/ops/agg-photos";
 import "@/i18n/ns/ops";
 
-const STEP_ORDER = ["prepare", "ready", "released", "collected"] as const;
-type Step = (typeof STEP_ORDER)[number];
+type Step = { key: string; label: string };
 
-function stepsDone(o: MarketOrder): number {
+/** How many steps are done (0–4) for the order's path. */
+function stepsDone(o: CenterOrder, farm: boolean, releasedAll: boolean): number {
+  const k = centreStatusKey(o);
+  if (farm) {
+    if (k === "IN_TRANSIT_TO_CENTRE") return 0;
+    if (k === "AT_AGGREGATION" || k === "QUALITY_CHECKED") return 1;
+    if (k === "QUALITY_APPROVED" || k === "QUALITY_REJECTED") return releasedAll ? 3 : 2;
+    if (k === "OUT_FOR_DELIVERY") return 3;
+    return 4;
+  }
   const s = o.status;
   if (["COLLECTED", "OUT_FOR_DELIVERY", "IN_TRANSIT", "DELIVERED", "COMPLETED"].includes(s)) return 4;
   if (s === "RELEASED" || o.stockOutRecorded) return 3;
@@ -59,13 +57,23 @@ export function AggregationOrderDetails() {
   const grade = useGradeLabel();
   const errorText = useErrorText();
   const { center } = useMyCenter();
-  const order = useLoad(() => aggApi.order(id), [id]);
+  const order = useLoad(() => aggParityApi.order(id), [id]);
+  const reservations = useLoad(() => aggParityApi.reservations(id), [id]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [releaseOpen, setReleaseOpen] = useState(false);
+  const [dialog, setDialog] = useState<null | "release" | "receive" | "qc" | "collect">(null);
+  const [receiptTx, setReceiptTx] = useState<StockTxFull | null>(null);
 
   const o = order.data;
   const back = { to: PATHS.aggOrders, label: t("common.nav.orders") };
+  const centerId = o?.aggregationCenterId ?? center?.id ?? "";
+  // Movements of this order (receipts): only once something was received or released.
+  const hasMovements = !!o && (!!o.stockOutRecorded || ["AT_AGGREGATION", "QUALITY_CHECKED", "QUALITY_APPROVED", "QUALITY_REJECTED", "RELEASED", "OUT_FOR_DELIVERY", "COLLECTED", "DELIVERED", "COMPLETED"].includes(o.status) || num(o.releasedQuantity) > 0);
+  const moves = useLoad(
+    async () => (await aggParityApi.movements({ centerId, limit: 200 })).filter((x) => x.orderId === id || x.order?.id === id),
+    [centerId, id, hasMovements, o?.status],
+    !!centerId && hasMovements,
+  );
 
   if (order.error) {
     return (
@@ -77,13 +85,23 @@ export function AggregationOrderDetails() {
   }
   if (!o) return <PageSkeleton />;
 
-  const done = stepsDone(o);
+  const ordered = num(o.quantity);
+  const releasedKg = num(reservations.data?.releasedQuantity ?? o.releasedQuantity ?? 0);
+  const releasedAll = !!o.stockOutRecorded;
+  const partReleased = !releasedAll && releasedKg > 0;
+  const farm = isFarmPickup(o);
+  const done = stepsDone(o, farm, releasedAll);
+  const selfPickup = o.fulfillmentType !== "request_transport";
+  const orderGrade = o.listing?.qualityGrade ?? o.qualityGrade;
   const callLabel = (p: Parameters<typeof personName>[0]) => {
     const first = personName(p, "").split(/\s+/)[0];
     return first ? t("ops.common.callName", { name: first }) : undefined;
   };
-  const selfPickup = o.fulfillmentType !== "request_transport";
-  const run = async (fn: () => Promise<unknown>, successKey: Parameters<typeof t>[0], failKey: Parameters<typeof t>[0]): Promise<boolean> => {
+  const reloadAll = async () => {
+    await Promise.all([order.reload(), reservations.reload(), hasMovements ? moves.reload() : Promise.resolve()]);
+  };
+
+  const run = async (fn: () => Promise<unknown>, successKey: TranslationKey, failKey: TranslationKey): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
@@ -91,7 +109,7 @@ export function AggregationOrderDetails() {
       const msg = t(successKey, { order: o.orderNumber });
       showSuccess(msg);
       announce(msg);
-      await order.reload();
+      await reloadAll();
       return true;
     } catch (e) {
       setError(errorText(e, failKey));
@@ -102,19 +120,22 @@ export function AggregationOrderDetails() {
   };
 
   let action: { label: string; onClick: () => void; variant?: "default" | "success" } | null = null;
-  /** The single step, kept reachable when the primary action combines two steps. */
   let secondary: { label: string; onClick: () => void } | null = null;
   let waitingNote: string | null = null;
-  if (o.status === "READY_TO_PROCESS") {
+  const k = centreStatusKey(o);
+  if (needsReceive(o)) {
+    action = { label: t("ops.aggregation.receive.action"), onClick: () => setDialog("receive"), variant: "success" };
+  } else if (needsQualityCheck(o)) {
+    action = { label: t("ops.aggregation.qc.action"), onClick: () => setDialog("qc") };
+  } else if (o.status === "READY_TO_PROCESS") {
     action = { label: t("ops.aggregation.orders.startAction"), onClick: () => run(() => aggApi.startProcessing(o.id), "ops.aggregation.orders.started", "ops.aggregation.orders.actionFailed") };
   } else if (o.status === "PROCESSING") {
     const markReady = () => run(() => aggApi.readyForCollection(o.id), "ops.aggregation.orders.markedReady", "ops.aggregation.orders.actionFailed");
     if (selfPickup) {
-      // One tap for the usual case: mark ready, then confirm the batch and release (the dialog).
       action = {
         label: t("ops.aggregation.orders.readyAndReleaseAction"),
         onClick: async () => {
-          if (await markReady()) setReleaseOpen(true);
+          if (await markReady()) setDialog("release");
         },
       };
       secondary = { label: t("ops.aggregation.orders.markReadyOnlyAction"), onClick: markReady };
@@ -123,43 +144,72 @@ export function AggregationOrderDetails() {
     }
   } else if (RELEASE_STATUSES.includes(o.status) && !o.stockOutRecorded) {
     action = {
-      label: selfPickup ? t("ops.aggregation.orders.releaseAction") : t("ops.aggregation.orders.handOverAction"),
-      onClick: () => setReleaseOpen(true),
+      label: partReleased
+        ? t("ops.aggregation.release.restAction", { kg: f.kg(Math.max(0, ordered - releasedKg)) })
+        : selfPickup && !farm
+          ? t("ops.aggregation.orders.releaseAction")
+          : t("ops.aggregation.orders.handOverAction"),
+      onClick: () => setDialog("release"),
       variant: "success",
     };
-  } else if (o.status === "RELEASED" && o.fulfillmentType !== "request_transport") {
-    action = { label: t("ops.aggregation.orders.collectedAction"), onClick: () => run(() => aggApi.markCollected(o.id), "ops.aggregation.orders.collected", "ops.aggregation.orders.actionFailed") };
+  } else if (o.status === "RELEASED" && selfPickup) {
+    action = { label: t("ops.aggregation.orders.collectedAction"), onClick: () => setDialog("collect") };
   } else if (o.status === "RELEASED") {
     waitingNote = t("ops.aggregation.orders.waitingTransporter");
+  } else if (k === "QUALITY_REJECTED") {
+    waitingNote = t("ops.aggregation.qc.rejectedNote");
   } else if (["ORDER_PLACED", "ORDER_ACCEPTED", "PAYMENT_SECURED"].includes(o.status)) {
     waitingNote = t("ops.aggregation.orders.waitingPayment");
   }
 
-  const stepLabel: Record<Step, string> = {
-    prepare: t("ops.aggregation.orders.steps.prepare"),
-    ready: t("ops.aggregation.orders.steps.ready"),
-    released: t("ops.aggregation.orders.steps.released"),
-    collected: t("ops.aggregation.orders.steps.collected"),
+  const steps: Step[] = farm
+    ? [
+        { key: "arrive", label: t("ops.aggregation.orders.farmSteps.arrive") },
+        { key: "check", label: t("ops.aggregation.orders.farmSteps.check") },
+        { key: "released", label: t("ops.aggregation.orders.steps.released") },
+        { key: "delivered", label: t("ops.aggregation.orders.farmSteps.delivered") },
+      ]
+    : [
+        { key: "prepare", label: t("ops.aggregation.orders.steps.prepare") },
+        { key: "ready", label: t("ops.aggregation.orders.steps.ready") },
+        { key: "released", label: t("ops.aggregation.orders.steps.released") },
+        { key: "collected", label: selfPickup ? t("ops.aggregation.orders.steps.collected") : t("ops.aggregation.orders.farmSteps.delivered") },
+      ];
+
+  const afterMovement = async (tx: StockTxFull, kind: "release" | "receive") => {
+    setDialog(null);
+    let msg: string;
+    if (kind === "receive") {
+      msg = t("ops.aggregation.receive.done", { kg: f.kg(num(tx.quantity)), order: o.orderNumber });
+    } else if (tx.orderProgress && !tx.orderProgress.fullyReleased) {
+      msg = t("ops.aggregation.release.partDone", { kg: f.kg(num(tx.quantity)), remaining: f.kg(tx.orderProgress.remainingQuantity), order: o.orderNumber });
+    } else {
+      msg = t("ops.aggregation.orders.released", { order: o.orderNumber });
+    }
+    showSuccess(msg);
+    announce(msg);
+    setReceiptTx(tx);
+    await reloadAll();
   };
+
+  const address = [o.deliveryAddress, o.deliveryCounty].filter(Boolean).join(", ");
+  const buyerNotes = o.deliveryNotes || o.notes;
 
   return (
     <div className="flex flex-col gap-5 pb-24 md:pb-0">
-      <PageHeader
-        title={`${variety(o.variety)} · ${f.kg(o.quantity)}`}
-        back={back}
-        description={`${o.orderNumber} · ${personName(o.buyer, t("ops.common.unknownBuyer"))}`}
-      />
-      <div>
-        <StatusChip kind="order" status={o.status} />
+      <PageHeader title={`${variety(o.variety)} · ${f.kg(o.quantity)}`} back={back} description={`${o.orderNumber} · ${personName(o.buyer, t("ops.common.unknownBuyer"))}`} />
+      <div className="flex flex-wrap items-center gap-2">
+        <CentreOrderChip order={o} />
+        {partReleased && <span className="text-base font-semibold">{t("ops.aggregation.release.progress", { released: f.kg(releasedKg), ordered: f.kg(ordered) })}</span>}
       </div>
 
       <ol aria-label={t("ops.aggregation.orders.stepsLabel")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {STEP_ORDER.map((s, i) => {
+        {steps.map((s, i) => {
           const isDone = i < done;
           const isCurrent = i === done;
           return (
             <li
-              key={s}
+              key={s.key}
               className={cn(
                 "flex min-h-12 min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-base",
                 isDone ? "border-success bg-success-tint text-success-ink" : isCurrent ? "border-primary font-semibold" : "border-border text-muted-foreground",
@@ -167,37 +217,68 @@ export function AggregationOrderDetails() {
             >
               {isDone ? <IconCheck aria-hidden="true" className="size-5 shrink-0" /> : <IconCircleDashed aria-hidden="true" className="size-5 shrink-0" />}
               <span className="min-w-0 wrap-anywhere hyphens-auto">
-                {stepLabel[s]}
-                <span className="sr-only">
-                  {" "}
-                  {isDone ? t("ops.common.stepDone") : isCurrent ? t("ops.common.stepNow") : t("ops.common.stepLater")}
-                </span>
+                {s.label}
+                <span className="sr-only"> {isDone ? t("ops.common.stepDone") : isCurrent ? t("ops.common.stepNow") : t("ops.common.stepLater")}</span>
               </span>
             </li>
           );
         })}
       </ol>
 
+      {waitingNote && <p className="rounded-lg bg-info-tint px-4 py-3 text-base text-info-ink">{waitingNote}</p>}
+      <InlineError>{error}</InlineError>
+
       <OpsCard>
         <Facts>
           <Fact label={t("ops.common.produce")}>
             {variety(o.variety)}
-            {o.listing?.qualityGrade ? ` · ${grade(o.listing.qualityGrade)}` : ""}
+            {orderGrade ? ` · ${grade(orderGrade)}` : ""}
           </Fact>
           <Fact label={t("ops.common.quantity")}>
             <Quantity kg={o.quantity} size="lg" />
           </Fact>
+          {num(o.pricePerKg) > 0 && (
+            <Fact label={t("ops.aggregation.receipt.pricePerKg")}>
+              <Money amount={o.pricePerKg} perKg />
+            </Fact>
+          )}
           <Fact label={t("ops.common.orderValue")}>
             <Money amount={o.totalAmount} />
           </Fact>
           <Fact label={t("ops.common.payment")}>
             <OrderPaymentChip status={o.paymentStatus} />
           </Fact>
-          <Fact label={t("ops.aggregation.orders.howCollected")}>
-            {o.fulfillmentType === "request_transport" ? t("ops.aggregation.orders.byTransporter") : t("ops.aggregation.orders.buyerCollects")}
-          </Fact>
+          <Fact label={t("ops.aggregation.orders.howCollected")}>{selfPickup ? t("ops.aggregation.orders.buyerCollects") : t("ops.aggregation.orders.byTransporter")}</Fact>
           <Fact label={t("ops.common.placed")}>{f.date(o.createdAt)}</Fact>
+          {o.batchId && (
+            <Fact label={t("ops.aggregation.batchCode")}>
+              <Link to={`/verify?q=${encodeURIComponent(o.batchId)}`} className="inline-flex min-h-12 max-w-full items-center gap-1 break-all text-primary underline-offset-4 hover:underline md:min-h-0">
+                {o.batchId}
+                <IconExternalLink aria-hidden="true" className="size-4" />
+                <span className="sr-only">{t("ops.aggregation.orders.verifyBatch")}</span>
+              </Link>
+            </Fact>
+          )}
         </Facts>
+        {!selfPickup && address && (
+          <p className="text-base">
+            <span className="block text-sm text-muted-foreground">{t("ops.aggregation.orders.deliverTo")}</span>
+            {address}
+          </p>
+        )}
+        {buyerNotes && (
+          <p className="text-base">
+            <span className="block text-sm text-muted-foreground">{t("ops.aggregation.orders.buyerNotes")}</span>
+            {buyerNotes}
+          </p>
+        )}
+        {o.collectedByName && (
+          <p className="text-base">
+            <span className="block text-sm text-muted-foreground">{t("ops.aggregation.collect.collectedBy")}</span>
+            {[o.collectedByName, o.collectedByPhone].filter(Boolean).join(" · ")}
+            {o.collectionCodeVerified ? ` · ${t("ops.aggregation.collect.codeChecked")}` : ""}
+          </p>
+        )}
       </OpsCard>
 
       <OpsCard>
@@ -213,8 +294,29 @@ export function AggregationOrderDetails() {
         </Facts>
       </OpsCard>
 
-      {waitingNote && <p className="rounded-lg bg-info-tint px-4 py-3 text-base text-info-ink">{waitingNote}</p>}
-      <InlineError>{error}</InlineError>
+      {centerId && <ReserveSection order={o} centerId={centerId} data={reservations.data} onChanged={reloadAll} />}
+
+      {hasMovements && (moves.data?.length ?? 0) > 0 && (
+        <OpsCard as="article">
+          <h2 className="text-lg font-bold">{t("ops.aggregation.orders.movements")}</h2>
+          <ul className="flex flex-col divide-y divide-border">
+            {(moves.data ?? []).map((m) => (
+              <li key={m.id} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-base font-semibold">
+                    {String(m.type).toUpperCase() === "STOCK_OUT" ? t("ops.aggregation.batch.moves.STOCK_OUT") : t("ops.aggregation.batch.moves.STOCK_IN")} · {f.kg(num(m.quantity))}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {[f.dateTime(m.createdAt), m.batchId ? t("ops.aggregation.batchCodeValue", { code: m.batchId }) : null, m.qualityGrade ? grade(m.qualityGrade) : null].filter(Boolean).join(" · ")}
+                  </p>
+                  <PhotoStrip photos={m.photos} />
+                </div>
+                <ReceiptButton transactionId={m.id} centerName={center?.name} size="sm" className="self-start" />
+              </li>
+            ))}
+          </ul>
+        </OpsCard>
+      )}
 
       {action && (
         <StickyAction>
@@ -231,124 +333,46 @@ export function AggregationOrderDetails() {
         </StickyAction>
       )}
 
-      {releaseOpen && (
+      {dialog === "release" && (
         <ReleaseDialog
           order={o}
-          centerId={o.aggregationCenterId ?? center?.id ?? ""}
-          onClose={() => setReleaseOpen(false)}
-          onReleased={async () => {
-            setReleaseOpen(false);
-            const msg = t("ops.aggregation.orders.released", { order: o.orderNumber });
+          centerId={centerId}
+          releasedKg={releasedKg}
+          reservations={reservations.data?.reservations ?? []}
+          receivedBatchIds={(moves.data ?? []).filter((m) => String(m.type).toUpperCase() !== "STOCK_OUT" && m.batchId).map((m) => m.batchId as string)}
+          onClose={() => setDialog(null)}
+          onReleased={(tx) => afterMovement(tx, "release")}
+        />
+      )}
+      {dialog === "receive" && <ReceiveOrderDialog order={o} centerId={centerId} onClose={() => setDialog(null)} onDone={(tx) => afterMovement(tx, "receive")} />}
+      {dialog === "qc" && (
+        <QualityCheckDialog
+          order={o}
+          onClose={() => setDialog(null)}
+          onDone={async (approved) => {
+            setDialog(null);
+            const msg = approved ? t("ops.aggregation.qc.approved", { order: o.orderNumber }) : t("ops.aggregation.qc.rejected", { order: o.orderNumber });
             showSuccess(msg);
             announce(msg);
-            await order.reload();
+            await reloadAll();
           }}
         />
       )}
-    </div>
-  );
-}
-
-/** Release to buyer = record the stock-out from a batch (prefilled) for the order's quantity. */
-function ReleaseDialog({
-  order,
-  centerId,
-  onClose,
-  onReleased,
-}: {
-  order: MarketOrder;
-  centerId: string;
-  onClose: () => void;
-  onReleased: () => Promise<void>;
-}) {
-  const t = useT();
-  const f = useFormat();
-  const variety = useVarietyLabel();
-  const grade = useGradeLabel();
-  const errorText = useErrorText();
-  const inv = useLoad(() => aggApi.inventory(centerId), [centerId], !!centerId);
-  const qty = num(order.quantity);
-  const batches = useMemo(
-    () =>
-      (inv.data ?? [])
-        .filter((b) => b.variety === order.variety && num(b.quantity) > 0)
-        .sort((a, b) => new Date(a.stockInDate).getTime() - new Date(b.stockInDate).getTime()),
-    [inv.data, order.variety],
-  );
-  const preferred = useMemo(() => {
-    const known = [order.listing?.batchId, order.batchId].filter(Boolean);
-    return batches.find((b) => known.includes(b.batchId)) ?? batches.find((b) => num(b.quantity) >= qty) ?? batches[0];
-  }, [batches, order, qty]);
-  const [batchId, setBatchId] = useState<string | null>(null);
-  const chosen: InventoryBatch | undefined = batches.find((b) => b.batchId === (batchId ?? preferred?.batchId));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await aggApi.createStockOut({
-        centerId,
-        orderId: order.id,
-        variety: order.variety,
-        quantity: qty,
-        qualityGrade: String(chosen?.qualityGrade ?? (isUngraded(order.listing?.qualityGrade) ? null : order.listing?.qualityGrade) ?? "B").toUpperCase(),
-        ...(chosen ? { batchId: chosen.batchId } : {}),
-        buyerId: order.buyer?.id,
-        buyerName: personName(order.buyer) || undefined,
-      });
-      await onReleased();
-    } catch (e) {
-      setError(errorText(e, "ops.aggregation.orders.releaseFailed"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <OpsDialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={t("ops.aggregation.orders.releaseTitle", { order: order.orderNumber })}
-      footer={
-        <>
-          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
-            {t("common.actions.cancel")}
-          </Button>
-          <Button variant="success" className="w-full sm:w-auto" disabled={busy || inv.loading} onClick={submit}>
-            {busy ? t("common.states.saving") : t("ops.aggregation.orders.releaseConfirm", { kg: f.kg(qty) })}
-          </Button>
-        </>
-      }
-    >
-      <p className="text-base">{t("ops.aggregation.orders.releaseBody", { kg: f.kg(qty), variety: variety(order.variety) })}</p>
-      {inv.error ? (
-        <ErrorState error={inv.error} onRetry={inv.reload} />
-      ) : batches.length === 0 && !inv.loading ? (
-        <p className="rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-ink">{t("ops.aggregation.orders.noBatch")}</p>
-      ) : (
-        <Field>
-          <FieldLabel>{t("ops.aggregation.orders.batch")}</FieldLabel>
-          <OptionSelect
-            value={chosen?.batchId}
-            onValueChange={setBatchId}
-            options={batches.map((b) => ({
-              value: b.batchId,
-              label: (personName(b.farmer, b.farmerName ?? "")
-                ? t("ops.aggregation.orders.batchOptionBy", { date: f.date(b.stockInDate), farmer: personName(b.farmer, b.farmerName ?? "").split(/\s+/)[0], kg: f.kg(b.quantity), grade: grade(b.qualityGrade) })
-                : t("ops.aggregation.orders.batchOptionDate", { date: f.date(b.stockInDate), kg: f.kg(b.quantity), grade: grade(b.qualityGrade) })) +
-                ` (${t("ops.aggregation.orders.batchDays", { count: daysSince(b.stockInDate) })})`,
-            }))}
-          />
-          <FieldDescription>{t("ops.aggregation.orders.batchHint")}</FieldDescription>
-        </Field>
+      {dialog === "collect" && (
+        <CollectDialog
+          order={o}
+          onClose={() => setDialog(null)}
+          onDone={async (saved) => {
+            setDialog(null);
+            const msg = t("ops.aggregation.orders.collected", { order: o.orderNumber });
+            if (saved) showSuccess(msg);
+            else showWarning(`${msg} ${t("ops.aggregation.collect.detailsNotSaved")}`);
+            announce(msg);
+            await reloadAll();
+          }}
+        />
       )}
-      <Field>
-        <FieldLabel>{t("ops.aggregation.orders.releaseQty")}</FieldLabel>
-        <Input value={f.kg(qty)} readOnly aria-readonly="true" />
-      </Field>
-      <InlineError>{error}</InlineError>
-    </OpsDialog>
+      {receiptTx && <ReceiptSheet transactionId={receiptTx.id} fallback={receiptTx} centerName={center?.name} onClose={() => setReceiptTx(null)} />}
+    </div>
   );
 }

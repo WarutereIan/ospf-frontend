@@ -33,6 +33,7 @@ import {
   AggregationOrderDetails,
   AggregationReports,
   AggregationToday,
+  BuyerMatching,
   Analytics,
   BuyerOrderDetails,
   BuyerMarketplace,
@@ -139,8 +140,8 @@ function BuyerRateRedirect() {
 /** Old notification / SMS links (`/orders/:id`, `/transport/:id`, …) → the right screen for the role. */
 function LegacyLinkRedirect() {
   const { role } = useAuth();
-  const { pathname } = useLocation();
-  return <Navigate to={legacyLinkTarget(pathname, role) ?? homePathForRole(role)} replace />;
+  const { pathname, search } = useLocation();
+  return <Navigate to={legacyLinkTarget(pathname + search, role) ?? homePathForRole(role)} replace />;
 }
 
 /** /dashboard/farmer → Home; old advisory links (/dashboard/farmer?advisory=…) → Advice. */
@@ -231,8 +232,8 @@ export function App() {
             <Route path="/dashboard/aggregation/inventory" element={<InventoryManagement />} />
             <Route path="/dashboard/aggregation/storage" element={<Navigate to="/dashboard/aggregation/inventory" replace />} />
             <Route path="/dashboard/aggregation/capacity" element={<Navigate to="/dashboard/aggregation/inventory" replace />} />
-            <Route path="/dashboard/aggregation/quality-checks/*" element={<Navigate to="/dashboard/aggregation/order-processing" replace />} />
-            <Route path="/dashboard/aggregation/buyer-matching" element={<Navigate to="/dashboard/aggregation/today" replace />} />
+            <Route path="/dashboard/aggregation/quality-checks/*" element={<LegacyLinkRedirect />} />
+            <Route path="/dashboard/aggregation/buyer-matching" element={<BuyerMatching />} />
             <Route path="/dashboard/aggregation/reports" element={<AggregationReports />} />
             <Route path="/dashboard/aggregation/farmers" element={<FarmersCRM />} />
             {/* County Officer Routes */}

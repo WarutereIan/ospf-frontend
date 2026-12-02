@@ -6,10 +6,16 @@
  */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { IconCheck, IconChevronRight, IconX } from "@tabler/icons-react";
+import { IconCheck, IconChevronRight, IconReceipt, IconX } from "@tabler/icons-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat, useT } from "@/i18n";
 import { aggApi, num, personName, type AggCenter, type MarketOrder, type StockTx } from "@/services/opsApi";
+import { aggParityApi, type Grade, type GradingInput, type StockTxFull } from "@/services/aggParityApi";
+import { ChipGroup, GradePicker, GradingPanel } from "@/components/ops/agg-grading";
+import { gradeLetter } from "@/components/ops/agg-batches";
+import { PhotoStrip } from "@/components/ops/agg-photos";
+import { ReceiptSheet } from "@/components/ops/agg-receipt-lazy";
+import { CentreOrderChip } from "@/components/ops/agg-status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,7 +70,9 @@ export function useMyCenter() {
       return null;
     }
   });
-  const center = centers.find((c) => c.id === selectedId) ?? centers[0] ?? null;
+  // Default: the main centre (where most work happens), else the first one.
+  const center =
+    centers.find((c) => c.id === selectedId) ?? centers.find((c) => String((c as { centerType?: string }).centerType ?? "").toUpperCase() === "MAIN") ?? centers[0] ?? null;
   useEffect(() => {
     if (!center) return;
     try {
@@ -100,20 +108,25 @@ export function CenterPicker({ centers, value, onChange }: { centers: AggCenter[
 
 // ------------------------------------------------------------------ deliveries
 
-const GRADES = ["A", "B", "C"] as const;
-
-/** A farmer's delivery waiting to be weighed: inline weight + grade, Confirm / Reject. */
+/** A farmer's delivery waiting to be weighed: inline weight + grade, Confirm / Reject; then its receipt. */
 export function StockInCard({ tx, onDone }: { tx: StockTx; onDone: (id: string) => void }) {
   const t = useT();
   const f = useFormat();
   const variety = useVarietyLabel();
   const errorText = useErrorText();
+  const full = tx as StockTxFull;
   const declared = num(tx.quantity);
+  const declaredGrade = gradeLetter(tx.qualityGrade);
   const [weight, setWeight] = useState(String(declared || ""));
-  const [grade, setGrade] = useState<string>(String(tx.qualityGrade ?? "B").toUpperCase());
+  const [grade, setGrade] = useState<Grade | "UNGRADED" | null>(declaredGrade);
+  const [grading, setGrading] = useState<GradingInput>({});
+  const [note, setNote] = useState("");
+  const [noteOpen, setNoteOpen] = useState(false);
   const [busy, setBusy] = useState<"confirm" | "reject" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [received, setReceived] = useState<StockTxFull | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const farmerName = personName(tx.farmer, tx.farmerName ?? t("ops.common.unknownFarmer"));
   const weightNum = Number(weight);
   const weightOk = Number.isFinite(weightNum) && weightNum > 0;
@@ -123,20 +136,46 @@ export function StockInCard({ tx, onDone }: { tx: StockTx; onDone: (id: string) 
       setError(t("ops.aggregation.stockIn.weightRequired"));
       return;
     }
+    if (!grade || grade === "UNGRADED") {
+      setError(t("ops.aggregation.walkIn.gradeRequired"));
+      return;
+    }
     setBusy("confirm");
     setError(null);
     try {
-      await aggApi.confirmStockIn(tx.id, { actualQuantity: weightNum, qualityGrade: grade });
+      const saved = await aggParityApi.confirmDelivery(tx.id, { actualQuantity: weightNum, qualityGrade: grade, notes: note.trim() || undefined });
       const msg = t("ops.aggregation.stockIn.confirmed", { name: farmerName, kg: f.kg(weightNum) });
       showSuccess(msg);
       announce(msg);
-      onDone(tx.id);
+      setReceived({ ...full, ...(saved ?? {}), quantity: weightNum, qualityGrade: grade });
     } catch (e) {
       setError(errorText(e, "ops.aggregation.stockIn.confirmFailed"));
     } finally {
       setBusy(null);
     }
   };
+
+  if (received) {
+    return (
+      <OpsCard as="article" className="border-success">
+        <p role="status" className="flex items-center gap-2 text-lg font-bold text-success-ink">
+          <IconCheck aria-hidden="true" className="size-6" />
+          {t("ops.aggregation.stockIn.confirmed", { name: farmerName, kg: f.kg(num(received.quantity)) })}
+        </p>
+        {received.batchId && <p className="text-base">{t("ops.aggregation.walkIn.batchToWrite", { code: received.batchCode ?? received.batchId })}</p>}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button variant="outline" className="w-full sm:w-auto" onClick={() => setReceiptOpen(true)}>
+            <IconReceipt aria-hidden="true" />
+            {t("ops.aggregation.receipt.open")}
+          </Button>
+          <Button className="w-full sm:w-auto" onClick={() => onDone(tx.id)}>
+            {t("ops.aggregation.walkIn.done")}
+          </Button>
+        </div>
+        {receiptOpen && <ReceiptSheet transactionId={tx.id} fallback={received} onClose={() => setReceiptOpen(false)} />}
+      </OpsCard>
+    );
+  }
 
   return (
     <OpsCard as="article">
@@ -145,21 +184,42 @@ export function StockInCard({ tx, onDone }: { tx: StockTx; onDone: (id: string) 
           <h3 className="text-lg font-bold">{farmerName}</h3>
           <p className="text-base text-muted-foreground">
             {variety(tx.variety)} · {t("ops.aggregation.stockIn.declared", { kg: f.kg(declared) })}
+            {declaredGrade ? ` · ${t("ops.aggregation.walkIn.declaredGrade", { grade: declaredGrade })}` : ""}
           </p>
-          <p className="text-sm text-muted-foreground">{t("ops.aggregation.stockIn.arrived", { when: f.relativeDateTime(tx.createdAt) })}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("ops.aggregation.stockIn.arrived", { when: f.relativeDateTime(tx.createdAt) })}
+            {tx.batchId ? ` · ${t("ops.aggregation.batchCodeValue", { code: tx.batchId })}` : ""}
+          </p>
         </div>
         <StatusChip tone="warning" label={t("ops.aggregation.stockIn.toWeigh")} />
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {tx.notes && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-base">
+          <span className="block text-sm text-muted-foreground">{t("ops.aggregation.walkIn.pickupNotes")}</span>
+          {tx.notes}
+        </p>
+      )}
+      <PhotoStrip photos={full.photos} label={t("ops.aggregation.walkIn.pickupPhotos")} />
+      <Field>
+        <FieldLabel>{t("ops.aggregation.stockIn.weighedKg")}</FieldLabel>
+        <Input inputMode="decimal" type="number" min={0} step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} />
+      </Field>
+      <ChipGroup label={t("ops.aggregation.stockIn.grade")}>
+        <GradePicker value={grade} onChange={setGrade} />
+      </ChipGroup>
+      <GradingPanel value={grading} onChange={setGrading} onUseGrade={setGrade} currentGrade={grade} />
+      {noteOpen ? (
         <Field>
-          <FieldLabel>{t("ops.aggregation.stockIn.weighedKg")}</FieldLabel>
-          <Input inputMode="decimal" type="number" min={0} step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} />
+          <FieldLabel>
+            {t("ops.common.notes")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+          </FieldLabel>
+          <Textarea value={note} maxLength={2000} rows={2} onChange={(e) => setNote(e.target.value)} placeholder={t("ops.aggregation.walkIn.confirmNotePlaceholder")} />
         </Field>
-        <Field>
-          <FieldLabel>{t("ops.aggregation.stockIn.grade")}</FieldLabel>
-          <OptionSelect value={grade} onValueChange={setGrade} options={GRADES.map((g) => ({ value: g, label: t("ops.common.grade", { grade: g }) }))} />
-        </Field>
-      </div>
+      ) : (
+        <Button variant="link" className="self-start px-0" onClick={() => setNoteOpen(true)}>
+          {t("ops.aggregation.walkIn.addNote")}
+        </Button>
+      )}
       <InlineError>{error}</InlineError>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button variant="success" className="w-full sm:flex-1" disabled={!!busy} onClick={confirm}>
@@ -293,7 +353,7 @@ export function CenterOrderCard({ order, actionLabel, level = 3 }: { order: Mark
             {order.orderNumber} · {personName(order.buyer, t("ops.common.unknownBuyer"))}
           </p>
         </div>
-        <StatusChip kind="order" status={order.status} />
+        <CentreOrderChip order={order} />
       </div>
       <Facts>
         <Fact label={t("ops.common.produce")}>

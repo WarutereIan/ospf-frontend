@@ -354,13 +354,6 @@ export function daysSince(date: string | null | undefined, now = Date.now()): nu
   return Math.max(0, Math.floor((now - d) / 86_400_000));
 }
 
-/** One definition of produce age at the centre (used everywhere). */
-export function ageBand(days: number): "fresh" | "use_soon" | "old" {
-  if (days <= 3) return "fresh";
-  if (days <= 6) return "use_soon";
-  return "old";
-}
-
 /**
  * The detail screen's primary action: pinned above the bottom navigation on
  * phones (field roles), inline from `md`.

@@ -86,7 +86,7 @@ const common = {
     ratings: "Rate farmers",
     insights: "Insights",
     receiveFromWard: "Receive from ward",
-    buyerMatching: "Buyer matching",
+    buyerMatching: "Match orders to stock",
     reports: "Reports",
     farmers: "Farmers",
     pickupSchedules: "Pickup schedules",

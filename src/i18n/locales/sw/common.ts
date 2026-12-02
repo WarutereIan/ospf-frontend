@@ -88,7 +88,7 @@ const common: PartialMessages<typeof en> = {
     ratings: "Wapime wakulima",
     insights: "Takwimu",
     receiveFromWard: "Pokea kutoka wadi",
-    buyerMatching: "Linganisha wanunuzi",
+    buyerMatching: "Linganisha maagizo na mzigo",
     reports: "Ripoti",
     farmers: "Wakulima",
     pickupSchedules: "Ratiba za kuchukua",

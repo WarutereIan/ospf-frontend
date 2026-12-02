@@ -15,6 +15,7 @@ import {
   IconHome,
   IconInfoCircle,
   IconList,
+  IconLock,
   IconMapPin,
   IconMessage,
   IconPackage,
@@ -201,6 +202,7 @@ const aggBottom: NavItem[] = [
 const aggMore: NavItem[] = [
   item("receiveWard", "common.nav.receiveFromWard", PATHS.aggReceiveWard, IconPackage),
   item("stockOut", "common.nav.stockOut", PATHS.aggStockOut, IconPackageExport),
+  item("buyerMatching", "common.nav.buyerMatching", PATHS.aggBuyerMatching, IconLock),
   item("reports", "common.nav.reports", PATHS.aggReports, IconFileText),
   item("farmers", "common.nav.farmers", PATHS.aggFarmers, IconUsersGroup),
   profileItem,

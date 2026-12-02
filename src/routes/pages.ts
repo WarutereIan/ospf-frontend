@@ -67,6 +67,7 @@ export const FarmerPickups = lazyNamed(loaders.FarmerPickups, "FarmerPickups");
 export const FarmerPayments = lazyNamed(loaders.FarmerPayments, "FarmerPayments");
 export const FarmerInputs = lazyNamed(loaders.FarmerInputs, "FarmerInputs");
 export const AggregationToday = lazyNamed(loaders.AggregationToday, "AggregationToday");
+export const BuyerMatching = lazyNamed(loaders.BuyerMatching, "BuyerMatching");
 export const TransporterJobs = lazyNamed(loaders.TransporterJobs, "TransporterJobs");
 export const TransporterEarnings = lazyNamed(loaders.TransporterEarnings, "TransporterEarnings");
 export const MorePage = lazyNamed(loaders.MorePage, "MorePage");
