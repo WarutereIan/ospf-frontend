@@ -32,8 +32,11 @@ export function PageHeader({ title, description, actions, back, mobileTitle = "b
   usePageTitle(title)
   const { titleInTopBar } = useShell()
   const hideHeading = titleInTopBar && mobileTitle === "bar"
+  // Phone top bar shows the title and nothing else is in the header: keep the <h1> for screen
+  // readers and focus, but take no space (no empty band above the content).
+  const onlyHiddenHeading = hideHeading && !description && !actions && !back && !children
   return (
-    <header data-slot="page-header" className={cn("mb-4 flex flex-col gap-3 md:mb-6", className)}>
+    <header data-slot="page-header" className={cn(onlyHiddenHeading ? "sr-only" : "mb-4 flex flex-col gap-3 md:mb-6", className)}>
       {back && (
         <Link
           to={back.to}

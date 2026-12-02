@@ -88,11 +88,11 @@ export function StaffDashboard() {
         ) : (
           <OpsCard>
             <Facts className="sm:grid-cols-3 lg:grid-cols-5">
-              <Fact label={t("ops.staff.home.orders")}>{f.number(num(s.totalOrders))}</Fact>
-              <Fact label={t("ops.staff.home.deliveredValue")}>{f.money(num(s.totalRevenue))}</Fact>
-              <Fact label={t("ops.staff.home.farmers")}>{f.number(num(s.totalFarmers))}</Fact>
-              <Fact label={t("ops.staff.home.buyers")}>{f.number(num(s.totalBuyers))}</Fact>
-              <Fact label={t("ops.staff.home.stock")}>{f.kg(num(s.totalStock))}</Fact>
+              <Fact big label={t("ops.staff.home.orders")}>{f.number(num(s.totalOrders))}</Fact>
+              <Fact big label={t("ops.staff.home.deliveredValue")}>{f.money(num(s.totalRevenue))}</Fact>
+              <Fact big label={t("ops.staff.home.farmers")}>{f.number(num(s.totalFarmers))}</Fact>
+              <Fact big label={t("ops.staff.home.buyers")}>{f.number(num(s.totalBuyers))}</Fact>
+              <Fact big label={t("ops.staff.home.stock")}>{f.kg(num(s.totalStock))}</Fact>
             </Facts>
             <p className="text-sm text-muted-foreground">{t("ops.staff.home.monthNote")}</p>
           </OpsCard>

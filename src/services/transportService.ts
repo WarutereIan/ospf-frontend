@@ -1025,7 +1025,7 @@ export async function getAggregationCenterCapacity(centerId: string): Promise<Ag
     
     return {
       centerId: center.id || centerId,
-      centerName: center.name || "Aggregation Center",
+      centerName: center.name || "Collection centre",
       totalCapacity,
       usedCapacity,
       availableCapacity,
