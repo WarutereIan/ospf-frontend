@@ -29,7 +29,7 @@ Kwenye programu: **Zaidi** → **Miongozo ya jinsi ya kufanya** (simu) au **Msaa
 
 **Maagizo na kukabidhi**
 
-- [Andaa na utoe agizo](#centre-release)
+- [Andaa agizo na umkabidhi mnunuzi](#centre-release)
 - [Mkabidhi mnunuzi kwa namba ya kuchukua](#centre-handover)
 - [Mkabidhi msafirishaji agizo](#centre-transporter)
 - [Maagizo ya uchukuzi wa shambani: pokea na kagua ubora](#centre-farm-pickup)
@@ -70,7 +70,7 @@ Mwombe mkulima kiongozi wako au afisa ugani wa wadi yako akusajili. Mpe jina lak
 
 Utapata SMS yenye nenosiri. Kisha unaweza kuingia kwa simu janja, au kupiga **\*789\*3030#** kwa simu yoyote.
 
-<img src="images/en/how-to-join.webp" alt="Jinsi ya kujiunga: sehemu ya wakulima yenye Piga *789*3030# (1), na sehemu ya wanunuzi na washirika (2)." width="280">
+<img src="images/sw/how-to-join.webp" alt="Jinsi ya kujiunga: sehemu ya wakulima yenye Piga *789*3030# (1), na sehemu ya wanunuzi na washirika (2)." width="280">
 
 **Mimi ni mnunuzi, msafirishaji, muuzaji wa pembejeo au meneja wa kituo**
 
@@ -100,7 +100,7 @@ Fungua **ofspmarketplace.com** kwenye kivinjari cha simu au kompyuta yako.
 
 Andika **Namba ya simu au barua pepe** **(1)**, kwa mfano 0712 345 678, na **Nenosiri** **(2)**. Nenosiri lilikuja kwa SMS akaunti yako ilipofunguliwa.
 
-<img src="images/en/login.webp" alt="Kuingia: Namba ya simu au barua pepe (1), Nenosiri (2), Ingia (3), Umesahau nenosiri? (4) na Jinsi ya kujiunga (5)." width="280">
+<img src="images/sw/login.webp" alt="Kuingia: Namba ya simu au barua pepe (1), Nenosiri (2), Ingia (3), Umesahau nenosiri? (4) na Jinsi ya kujiunga (5)." width="280">
 
 **3. Bonyeza Ingia**
 
@@ -130,7 +130,7 @@ Kwenye skrini ya kuingia, bonyeza **Umesahau nenosiri?**.
 
 Andika **Namba ya simu au barua pepe** **(1)** unayotumia kuingia na ubonyeze **Nitumie namba ya siri** **(2)**.
 
-<img src="images/en/forgot-password.webp" alt="Badilisha nenosiri: Namba ya simu au barua pepe (1) na Nitumie namba ya siri (2)." width="280">
+<img src="images/sw/forgot-password.webp" alt="Badilisha nenosiri: Namba ya simu au barua pepe (1) na Nitumie namba ya siri (2)." width="280">
 
 **3. Andika namba ya siri na nenosiri jipya**
 
@@ -152,7 +152,7 @@ Inayohusiana: [Kuingia](USER_GUIDE_FARMER.sw.md#sign-in) · [Siwezi kuingia](USE
 
 Kitufe kiko juu ya kila skrini **(1)** na kwenye skrini ya kuingia. Bonyeza **SW** kwa Kiswahili au **EN** kwa Kiingereza.
 
-<img src="images/en/language-switch.webp" alt="Sehemu ya juu yenye kitufe cha lugha EN | SW (1)." width="640">
+<img src="images/sw/language-switch.webp" alt="Sehemu ya juu yenye kitufe cha lugha EN | SW (1)." width="640">
 
 **2. Endelea kutumia programu**
 
@@ -178,7 +178,7 @@ Inayohusiana: [Wasifu wako](USER_GUIDE_FARMER.sw.md#profile) · [USSD: badilisha
 
 Fungua **Zaidi** → **Wasifu na lugha** (kwenye kompyuta: **Wasifu na lugha** kwenye menyu au juu). Inaonyesha jina na simu yako **(1)**, **Lugha** **(2)** na **Zaidi kukuhusu** **(3)**.
 
-<img src="images/en/profile.webp" alt="Wasifu na lugha: jina na simu yako (1), Lugha (2) na Zaidi kukuhusu (3)." width="280">
+<img src="images/sw/profile.webp" alt="Wasifu na lugha: jina na simu yako (1), Lugha (2) na Zaidi kukuhusu (3)." width="280">
 
 **Nabadilishaje namba yangu ya simu?**
 
@@ -210,13 +210,13 @@ Inayohusiana: [Badilisha lugha](USER_GUIDE_FARMER.sw.md#language) · [Mambo ya k
 
 Kwenye simu, bonyeza **Zaidi** kisha **Miongozo ya jinsi ya kufanya** **(1)**. Kwenye kompyuta, bonyeza **Msaada** kwenye menyu ya kushoto.
 
-<img src="images/en/more-help.webp" alt="Zaidi: Miongozo ya jinsi ya kufanya (1) na Piga *789*3030# (2)." width="640">
+<img src="images/sw/more-help.webp" alt="Zaidi: Miongozo ya jinsi ya kufanya (1) na Piga *789*3030# (2)." width="640">
 
 **2. Tafuta kwa maneno yako**
 
 Andika unachotaka kufanya kwenye kisanduku cha kutafuta **(1)**, kwa mfano *thibitisha malipo* au *uchukuzi*. Makosa ya tahajia si tatizo. Miongozo hufanya kazi hata bila intaneti programu ikishafunguka.
 
-<img src="images/en/help-centre.webp" alt="Miongozo: kisanduku cha kutafuta (1) na kadi za mada (2)." width="280">
+<img src="images/sw/help-centre.webp" alt="Miongozo: kisanduku cha kutafuta (1) na kadi za mada (2)." width="280">
 
 **3. Au fungua mada**
 
@@ -248,9 +248,9 @@ Akaunti yako inafunguliwa na ofisi na kuunganishwa na kituo chako. Unafika kweny
 
 **Leo kuna nini?**
 
-Kilichoingia na kutoka leo **(1)**: kilo, mizigo, mizigo iliyotoka na maagizo. Mzigo kituoni ukilinganisha na nafasi. **Umri wa mzigo** **(2)**: *mpya* (chini ya siku 5), *unazeeka* (siku 5 hadi 7), *hatari* (zaidi ya siku 7); bonyeza kundi kufungua **Mzigo** ukiwa umechujwa. Kisha kazi zako **(3)**: mizigo ya kupima, uchukuzi wa mashambani wa kupokea, maagizo ya kukagua, maagizo ya kuandaa na maagizo tayari kutolewa.
+Kazi yako inakuja kwanza **(1)**: **Mizigo ya kupima**, uchukuzi wa shambani wa kupokea, maagizo ya kukagua na maagizo ya kuandaa. Kila kazi ina kitufe chake **(2)**. Chini ya kazi yako, muhtasari unaonyesha kilichoingia leo, kilichotoka leo na mzigo uliopo ukilinganisha na nafasi; ubonyeze kufungua **Mzigo**, ambako kuna makundi ya umri: *mpya* (chini ya siku 5), *unazeeka* (siku 5 hadi 7), *hatari* (zaidi ya siku 7).
 
-<img src="images/en/c-today.webp" alt="Leo: kilichoingia na kutoka leo (1), umri wa mzigo (2) na kazi zako (3)." width="280">
+<img src="images/sw/c-today.webp" alt="Leo: kazi yako (1) na kitufe cha kazi (2)." width="280">
 
 **Tahadhari ni zipi?**
 
@@ -260,7 +260,7 @@ Mzigo mdogo, mafungu ya zaidi ya siku 7 na ghala karibu kujaa. Unazipata pia kwa
 
 Vitufe vya chini: **Leo**, **Pokea mzigo**, **Maagizo**, **Mzigo**. **Zaidi** ina **Pokea kutoka wadi**, **Toa mzigo**, **Linganisha maagizo na mzigo**, **Ripoti**, **Wakulima**, **Wasifu na lugha**, msaada na kutoka.
 
-Inayohusiana: [Pima mzigo uliopangwa](#centre-weigh) · [Andaa na utoe agizo](#centre-release)
+Inayohusiana: [Pima mzigo uliopangwa](#centre-weigh) · [Andaa agizo na umkabidhi mnunuzi](#centre-release)
 
 ---
 
@@ -276,7 +276,7 @@ Inayohusiana: [Pima mzigo uliopangwa](#centre-weigh) · [Andaa na utoe agizo](#c
 
 Mizigo iliyopangwa inaonekana chini ya **Mizigo ya kupima** **(2)** kwenye **Leo** na **Pokea mzigo**: mkulima, aina, anachosema mkulima (kilo na daraja), ulipofika, maelezo na picha za uchukuzi, na namba ya fungu.
 
-<img src="images/en/c-stock-in.webp" alt="Pokea mzigo: Rekodi mzigo (1) na Mizigo ya kupima (2)." width="640">
+<img src="images/sw/c-stock-in.webp" alt="Pokea mzigo: Rekodi mzigo (1) na Mizigo ya kupima (2)." width="640">
 
 **2. Upime**
 
@@ -288,7 +288,7 @@ Chagua daraja, au tumia **Panga daraja kwa orodha ya ukaguzi**. Andika maelezo u
 
 **4. Thibitisha**
 
-Thibitisha uzito. Mazao yamo kwenye mzigo lakini bado hayajawekwa sokoni: mkulima anaombwa kwanza akubali bei (SMS na kadi kwenye Mwanzo wake). Akikubali na mkulima kiongozi akikagua, wanunuzi wanaweza kuyaona.
+Bonyeza **Thibitisha uzito**. Mazao yamo kwenye mzigo lakini bado hayajawekwa sokoni: mkulima anaombwa kwanza akubali bei (SMS na kadi kwenye Mwanzo wake). Akikubali na mkulima kiongozi akikagua, wanunuzi wanaweza kuyaona.
 
 > **Vizuri kujua:** Kukataa mzigo, bonyeza **Kataa mzigo**, chagua au andika sababu (kwa mfano **Imeoza au imeharibika**) na uthibitishe. Mkulima anapata SMS.
 
@@ -310,7 +310,7 @@ Fungua **Pokea mzigo** na ubonyeze **Rekodi mzigo**.
 
 Sehemu ya mkulima (si lazima) **(1)**: tafuta kwa jina au simu na umchague, au iache wazi kama humjui.
 
-<img src="images/en/c-walkin.webp" alt="Rekodi mzigo: mkulima (si lazima) (1), Aina (2) na Uzito kwenye mizani (kg) (3)." width="280">
+<img src="images/sw/c-walkin.webp" alt="Rekodi mzigo: mkulima (si lazima) (1), Aina (2) na Uzito kwenye mizani (kg) (3)." width="280">
 
 **3. Pima na upange daraja**
 
@@ -324,7 +324,7 @@ Unaweza kuuunganisha na agizo lililo njiani au kuuongeza kwenye fungu lililopo, 
 
 Bonyeza **Hifadhi mzigo**. Skrini inaonyesha **Mzigo umehifadhiwa** na namba fupi ya fungu **(1)**: iandike kwenye magunia. Bonyeza **Onyesha risiti** **(2)** upate risiti. Kama ulichagua mkulima, anaombwa akubali bei kabla mazao hayajawekwa sokoni.
 
-<img src="images/en/c-walkin-saved.webp" alt="Mzigo umehifadhiwa: namba ya fungu (1) na Onyesha risiti (2)." width="280">
+<img src="images/sw/c-walkin-saved.webp" alt="Mzigo umehifadhiwa: namba ya fungu (1) na Onyesha risiti (2)." width="280">
 
 Inayohusiana: [Risiti, namba za fungu na lebo za magunia](#centre-receipts) · [Panga daraja kwa orodha ya ukaguzi](#centre-checklist)
 
@@ -344,7 +344,7 @@ Kwenye fomu ya kupima au ya mzigo, bonyeza **Panga daraja kwa orodha ya ukaguzi*
 
 Jaza vipimo **(1)**: **Ukubwa wa viazi**, **Rangi ya ndani (1–10)** (kata kiazi kimoja: 1 ni rangi hafifu, 10 ni rangi ya chungwa iliyokolea), **Hali**, **Ubichi** au **Siku tangu kuvuna**.
 
-<img src="images/en/c-checklist.webp" alt="Panga daraja kwa orodha ya ukaguzi: vipimo (1) na Tumia Daraja … (2)." width="280">
+<img src="images/sw/c-checklist.webp" alt="Panga daraja kwa orodha ya ukaguzi: vipimo (1) na Tumia Daraja … (2)." width="280">
 
 **3. Soma pendekezo**
 
@@ -372,7 +372,7 @@ Mazao yaliyopokelewa, yaliyopokelewa kutoka kituo cha wadi, hati za kutoa mzigo 
 
 **Risiti ina nini?**
 
-Kituo, namba ya risiti, tarehe, mkulima, aina, daraja, kiasi, maelezo, aliyerekodi, namba ya fungu na QR. Yeyote anaweza kuskani QR kuona mazao yalikotoka. Tumia **Hifadhi picha**, **Hifadhi PDF** au **Chapisha**.
+Kituo, namba ya risiti, tarehe, mkulima, aina, daraja, kiasi, maelezo, aliyerekodi, namba ya fungu na QR. Yeyote anaweza kuskani QR kuona mazao yalikotoka. Tumia **Hifadhi picha**, **Hifadhi PDF** au **Chapisha**, na **Chapisha lebo ya magunia** upate lebo ya kubandika kwenye magunia.
 
 <img src="images/illustrations/receipt-qr.svg" alt="Risiti yenye QR ikiskaniwa kwa simu." width="200">
 
@@ -390,9 +390,9 @@ Inayohusiana: [Rekodi mzigo usiopangwa](#centre-walkin) · [Mzigo: umri, maelezo
 
 <a id="centre-release"></a><a id="8-prepare-and-release-an-order-buyer-collects"></a>
 
-### Andaa na utoe agizo
+### Andaa agizo na umkabidhi mnunuzi
 
-*Andaa agizo lililolipwa na ulitoe kutoka fungu, lote au sehemu.*
+*Andaa agizo lililolipwa, mwambie mnunuzi aje, na umkabidhi kutoka fungu kwa namba ya kuchukua.*
 
 Agizo linafika kituoni kwako mkulima akishathibitisha malipo ya mnunuzi.
 
@@ -400,27 +400,27 @@ Agizo linafika kituoni kwako mkulima akishathibitisha malipo ya mnunuzi.
 
 Fungua **Maagizo**. Tumia vichujio **(1)** na kutafuta, na ubonyeze **Fungua agizo** **(2)**.
 
-<img src="images/en/c-orders.webp" alt="Maagizo: vichujio (1) na Fungua agizo (2)." width="280">
+<img src="images/sw/c-orders.webp" alt="Maagizo: vichujio (1) na Fungua agizo (2)." width="280">
 
-**2. Liangalie na uanze**
+**2. Liandae**
 
 Ukurasa wa agizo unaonyesha hatua **(1)**, mazao, daraja na kiasi, malipo, jinsi litakavyochukuliwa, fungu, na mnunuzi na mkulima pamoja na vitufe vya **Piga simu**. Bonyeza hatua inayofuata **(2)**: **Anza kuandaa**.
 
-<img src="images/en/c-order.webp" alt="Agizo kituoni: hatua (1) na hatua inayofuata (2)." width="280">
+<img src="images/sw/c-order.webp" alt="Agizo kituoni: hatua (1) na hatua inayofuata (2)." width="280">
 
-**3. Chagua fungu na kiasi**
+**3. Mwambie mnunuzi aje**
 
-Likiwa tayari, fomu ya kutoa inafunguka. Chini ya **Toa kutoka fungu** **(1)**, mzigo uliowekwa kando kwa agizo hili unakuja kwanza, kisha daraja sahihi, la zamani kwanza; onyo linaonekana daraja likitofautiana. Chini ya **Kiasi cha kutoa** **(2)** unaweza kutoa sehemu sasa na iliyobaki baadaye.
+Likishafungwa, bonyeza **Tayari: mwambie mnunuzi aje**. Mnunuzi anapata SMS kwamba agizo liko tayari na analeta namba ya kuchukua.
 
-<img src="images/en/c-release.webp" alt="Fomu ya kutoa: Toa kutoka fungu (1), Kiasi cha kutoa (2) na Toa … kg (3)." width="280">
+**4. Chagua fungu na kiasi**
 
-**4. Weka gari na picha**
+Mnunuzi akifika, bonyeza **Mkabidhi mnunuzi**. Chini ya **Toa kutoka fungu** **(1)**, mzigo uliowekwa kando kwa agizo hili unakuja kwanza, kisha daraja sahihi, la zamani kwanza; onyo linaonekana daraja likitofautiana. Chini ya **Kiasi cha kutoa** **(2)** unaweza kukabidhi sehemu sasa na iliyobaki baadaye.
 
-Jaza **Gari na dereva** (si lazima: namba ya gari, jina na simu ya dereva), maelezo ya kutoa na picha za mzigo.
+<img src="images/sw/c-release.webp" alt="Fomu ya kukabidhi: Toa kutoka fungu (1), Kiasi cha kutoa (2) na Kabidhi … kg (3)." width="280">
 
-**5. Toa**
+**5. Hakikisha namba na ukabidhi**
 
-Bonyeza **Toa … kg** **(3)**. Mzigo unasasishwa na hati ya kutoa inafunguka. Mnunuzi akifika, mkabidhi kwa namba ya kuchukua.
+Andika **Namba ya kuchukua ya mnunuzi** (au chagua **Mnunuzi hana namba**; ona mwongozo unaofuata), weka picha za mzigo ukipenda, na ubonyeze **Kabidhi … kg** **(3)**. Mzigo unasasishwa na hati ya kutoa inafunguka.
 
 > **Tahadhari:** Ongea na mnunuzi kabla ya kutoa daraja tofauti na lililoagizwa.
 
@@ -438,25 +438,25 @@ Inayohusiana: [Mkabidhi mnunuzi kwa namba ya kuchukua](#centre-handover) · [Mka
 
 **1. Fungua agizo mnunuzi akifika**
 
-Fungua agizo lililotolewa na ubonyeze kitufe cha kumkabidhi mnunuzi.
+Fomu ya kukabidhi inaomba namba unapokabidhi kutoka fungu (mwongozo uliotangulia). Kwa agizo lililokwisha kutolewa, kwa mfano kwa sehemu, lifungue na ubonyeze **Mkabidhi mnunuzi**.
 
 **2. Omba namba ya kuchukua**
 
 Omba **Namba ya kuchukua ya mnunuzi** **(1)**: tarakimu 6 zilizo kwenye agizo lake au SMS yake. Iandike. Inahakikiwa na agizo; namba isiyo sahihi inakataliwa.
 
-<img src="images/en/c-collect.webp" alt="Kukabidhi: Namba ya kuchukua ya mnunuzi (1) na kitufe cha kurekodi kukabidhi (2)." width="280">
+<img src="images/sw/c-collect.webp" alt="Kukabidhi agizo lililotolewa: Namba ya kuchukua ya mnunuzi (1) na Weka imechukuliwa (2)." width="280">
 
 **3. Hana namba? Andika anayechukua**
 
-Mtu asipoweza kutoa namba (kwa mfano mtu anamchukulia mnunuzi), chagua kwamba mnunuzi hana namba. Angalia kitambulisho chake na uandike jina lake kama lilivyo kwenye kitambulisho, simu, namba ya kitambulisho na kwa nini hakuna namba. Mnunuzi anapata SMS ya aliyechukua.
+Mtu asipoweza kutoa namba (kwa mfano mtu anamchukulia mnunuzi), chagua **Mnunuzi hana namba**. Angalia kitambulisho chake na uandike jina lake kama lilivyo kwenye kitambulisho, simu, **Namba ya kitambulisho** na kwa nini hakuna namba. Mnunuzi anapata SMS ya aliyechukua.
 
 **4. Rekodi kukabidhi**
 
-Bonyeza kitufe **(2)** kurekodi. Agizo linaonyesha limekabidhiwa.
+Bonyeza **Weka imechukuliwa** **(2)**. Agizo linaonyesha limekabidhiwa.
 
 > **Tahadhari:** Kabidhi tu kwa namba sahihi, au ukiwa umeandika maelezo ya kitambulisho cha anayechukua. Usimkabidhi mtu usiyeweza kumtambua.
 
-Inayohusiana: [Andaa na utoe agizo](#centre-release) · [Chukua kituoni kwa namba yako ya kuchukua](USER_GUIDE_BUYER.sw.md#buyer-collect)
+Inayohusiana: [Andaa agizo na umkabidhi mnunuzi](#centre-release) · [Chukua kituoni kwa namba yako ya kuchukua](USER_GUIDE_BUYER.sw.md#buyer-collect)
 
 ---
 
@@ -478,7 +478,7 @@ Dereva akifika, bonyeza **Mkabidhi dereva**. Chagua fungu na kiasi, jaza **Gari 
 
 Agizo linaonyesha linasubiri msafirishaji alichukue. Msafirishaji anasasisha kazi mpaka linapofika.
 
-Inayohusiana: [Andaa na utoe agizo](#centre-release) · [Chukua kazi ya kuleta](USER_GUIDE_TRANSPORT_PROVIDER.sw.md#transport-job)
+Inayohusiana: [Andaa agizo na umkabidhi mnunuzi](#centre-release) · [Chukua kazi ya kuleta](USER_GUIDE_TRANSPORT_PROVIDER.sw.md#transport-job)
 
 ---
 
@@ -504,7 +504,7 @@ Bonyeza **Ukaguzi wa ubora**. Chagua **Kubali – yanafaa kupelekwa** au **Kataa
 
 Agizo lililokubaliwa linatolewa na kukabidhiwa kama agizo lingine lolote.
 
-Inayohusiana: [Andaa na utoe agizo](#centre-release) · [Mkabidhi mnunuzi kwa namba ya kuchukua](#centre-handover)
+Inayohusiana: [Andaa agizo na umkabidhi mnunuzi](#centre-release) · [Mkabidhi mnunuzi kwa namba ya kuchukua](#centre-handover)
 
 ---
 
@@ -518,7 +518,7 @@ Inayohusiana: [Andaa na utoe agizo](#centre-release) · [Mkabidhi mnunuzi kwa na
 
 Fungua **Zaidi** → **Linganisha maagizo na mzigo**. Jumla **(1)** zinaonyesha maagizo yaliyo wazi, kinachohitajika, kilichowekwa kando na mzigo huru. Kila agizo linaonyesha kilichowekwa kando, kama kuna upungufu na mafungu mangapi yanafaa.
 
-<img src="images/en/c-matching.webp" alt="Linganisha maagizo na mzigo: jumla (1) na Weka mzigo kando (2)." width="280">
+<img src="images/sw/c-matching.webp" alt="Linganisha maagizo na mzigo: jumla (1) na Weka mzigo kando (2)." width="280">
 
 **2. Chagua mafungu**
 
@@ -530,7 +530,7 @@ Chagua muda wa kushikilia (siku 3, 7 au 14) na uhifadhi. Mzigo uliowekwa kando u
 
 > **Vizuri kujua:** Tumia **Badilisha uliowekwa kando** au **Rudisha** kuuachilia.
 
-Inayohusiana: [Andaa na utoe agizo](#centre-release) · [Mzigo: umri, maelezo ya fungu na hasara](#centre-stock)
+Inayohusiana: [Andaa agizo na umkabidhi mnunuzi](#centre-release) · [Mzigo: umri, maelezo ya fungu na hasara](#centre-stock)
 
 ---
 
@@ -550,7 +550,7 @@ Inayohusiana: [Andaa na utoe agizo](#centre-release) · [Mzigo: umri, maelezo ya
 
 Jumla ya mzigo, nafasi iliyobaki, kilo kwa kila aina na makundi ya umri **(1)** *mpya* (chini ya siku 5), *unazeeka* (siku 5 hadi 7) na *hatari* (zaidi ya siku 7); bonyeza kundi kuchuja. Chini: **Tafuta** **(2)** kwa namba ya fungu, mkulima au aina, vichujio vya daraja, mafungu **(3)** na **Pakua CSV**.
 
-<img src="images/en/c-stock.webp" alt="Mzigo: makundi ya umri (1), Tafuta (2) na fungu (3)." width="280">
+<img src="images/sw/c-stock.webp" alt="Mzigo: makundi ya umri (1), Tafuta (2) na fungu (3)." width="280">
 
 **Naonaje fungu moja?**
 
@@ -560,7 +560,7 @@ Bonyeza **Maelezo**: kilichopo, kilicho huru, tarehe kilipoingia, mkulima, kituo
 
 Bonyeza **Rekodi hasara**, andika **Kilo ngapi zimepotea?** **(1)**, chagua **Nini kilitokea?** **(2)** (kimeoza, kimeharibika, kimezeeka, kingine), andika maelezo na ubonyeze **Rekodi hasara** **(3)**. Mzigo uliowekwa kando kwa maagizo hauwezi kurekodiwa kama hasara: urudishe kwanza.
 
-<img src="images/en/c-loss.webp" alt="Rekodi hasara: Kilo ngapi zimepotea? (1), Nini kilitokea? (2) na Rekodi hasara (3)." width="280">
+<img src="images/sw/c-loss.webp" alt="Rekodi hasara: Kilo ngapi zimepotea? (1), Nini kilitokea? (2) na Rekodi hasara (3)." width="280">
 
 > **Dokezo:** Uza au hamisha mzigo wa *hatari* kwanza.
 
@@ -580,7 +580,7 @@ Inayohusiana: [Mauzo ya hapa na kupeleka kituo kikuu](#centre-stock-out) · [Wek
 
 Fungua **Zaidi** → **Toa mzigo**. Inaorodhesha maagizo tayari kutolewa, na mzigo unaotoka bila agizo.
 
-<img src="images/en/c-stock-out.webp" alt="Toa mzigo kwenye kituo kikuu: Rekodi mauzo ya hapa (1)." width="280">
+<img src="images/sw/c-stock-out.webp" alt="Toa mzigo kwenye kituo kikuu: Rekodi mauzo ya hapa (1)." width="280">
 
 **2. Rekodi mauzo ya hapa**
 
@@ -604,7 +604,7 @@ Inayohusiana: [Pokea mzigo kutoka kituo cha wadi](#centre-receive-ward) · [Mzig
 
 Fungua **Zaidi** → **Pokea kutoka wadi**. **Iko njiani kukujia** **(1)** inaorodhesha mizigo iliyotumwa na vituo vyako vya wadi, pamoja na kituo, mazao, muda uliotumwa, fungu na kilo.
 
-<img src="images/en/c-receive-ward.webp" alt="Pokea kutoka wadi: Iko njiani kukujia (1) na Pokea … kg (2)." width="280">
+<img src="images/sw/c-receive-ward.webp" alt="Pokea kutoka wadi: Iko njiani kukujia (1) na Pokea … kg (2)." width="280">
 
 **2. Upime ukifika**
 
@@ -636,13 +636,13 @@ Inayohusiana: [Mauzo ya hapa na kupeleka kituo kikuu](#centre-stock-out)
 
 **Zaidi** → **Ripoti**: chagua kipindi **(1)** (siku 7, 30 au 90 zilizopita, au tarehe zako) na kichupo **(2)**: mzigo, maagizo, wakulima au **Uhamisho na hasara**. Kila moja ina **Pakua CSV** **(3)**, **Hifadhi PDF** na **Chapisha**.
 
-<img src="images/en/c-reports.webp" alt="Ripoti: kipindi (1), vichupo (2) na Pakua CSV (3)." width="280">
+<img src="images/sw/c-reports.webp" alt="Ripoti: kipindi (1), vichupo (2) na Pakua CSV (3)." width="280">
 
 **Wakulima wangu wako wapi?**
 
 **Zaidi** → **Wakulima**: wakulima walio kwenye kituo chako pamoja na jumla **(1)** (walioleta ndani ya siku 30, wasioleta, mzigo kituoni), **Tafuta mkulima** **(2)**, **Pakua CSV** na **Piga simu**. Bonyeza **Maelezo** kuona mizigo na maagizo ya mkulima.
 
-<img src="images/en/c-farmers.webp" alt="Wakulima: jumla (1) na Tafuta mkulima (2)." width="280">
+<img src="images/sw/c-farmers.webp" alt="Wakulima: jumla (1) na Tafuta mkulima (2)." width="280">
 
 Inayohusiana: [Mzigo: umri, maelezo ya fungu na hasara](#centre-stock)
 
@@ -694,7 +694,7 @@ Inayohusiana: [Umesahau nenosiri](USER_GUIDE_FARMER.sw.md#forgot-password) · [H
 
 Simu ikikosa mtandao, ukanda wa juu **(1)** unasema huna mtandao: unaweza kuangalia, lakini mabadiliko hayatatumwa mpaka mtandao urudi.
 
-<img src="images/en/offline.webp" alt="Mwanzo ukiwa na ukanda wa kutokuwa na mtandao juu (1)." width="280">
+<img src="images/sw/offline.webp" alt="Mwanzo ukiwa na ukanda wa kutokuwa na mtandao juu (1)." width="280">
 
 **Orodha inasema hakuna mtandao, na Jaribu tena**
 
@@ -738,6 +738,6 @@ Urudishe kwanza (**Linganisha maagizo na mzigo** → **Rudisha**).
 
 Mnunuzi akiripoti tatizo, agizo linaonyesha hivyo na ofisi inawasiliana na mnunuzi na mkulima. Weka risiti na picha zako.
 
-Inayohusiana: [Andaa na utoe agizo](#centre-release) · [Mkabidhi mnunuzi kwa namba ya kuchukua](#centre-handover) · [Hakuna mtandao au programu ni nzito](USER_GUIDE_FARMER.sw.md#no-network)
+Inayohusiana: [Andaa agizo na umkabidhi mnunuzi](#centre-release) · [Mkabidhi mnunuzi kwa namba ya kuchukua](#centre-handover) · [Hakuna mtandao au programu ni nzito](USER_GUIDE_FARMER.sw.md#no-network)
 
 ---

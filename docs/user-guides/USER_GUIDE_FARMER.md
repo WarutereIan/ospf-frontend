@@ -485,19 +485,19 @@ When a collection centre weighs and grades produce you delivered, it is not put 
 
 **1. Read the message**
 
-You get an SMS and a card on Home **(1)**, for example *Your 50 kg Kabode is at Kangundo centre. Sell at KSh 38.50/kg?*
+You get an SMS and a card on Home **(1)**, for example *Your 50 kg Kabode is at Kangundo Aggregation Center. Sell at KSh 38.50 per kg?* It also shows what buyers paid recently.
 
-<img src="images/en/f-ready-to-sell.webp" alt="Produce a centre received, on Home: the price asked (1), Yes, sell (2) and Change price (3)." width="280">
+<img src="images/en/f-ready-to-sell.webp" alt="Produce a centre received, on Home: the price asked (1), Yes, sell at KSh … (2) and Change price (3)." width="280">
 
 **2. Say yes, or change the price**
 
-Press **Yes, sell** **(2)** to sell at that price, or **Change price** **(3)** to type your own price first. When there are too few sales to suggest a price, you type your price.
+Press **Yes, sell at KSh …** **(2)** to sell at that price, or **Change price** **(3)** to type your own price first and press **Sell at KSh …**. When there are too few sales to suggest a price, press **Set your price**.
 
 **3. Wait for your lead farmer**
 
 Your lead farmer checks it as usual. Then buyers can see and order it.
 
-> **Good to know:** Until you say yes, the produce stays at the centre and buyers do not see it. You can also answer on USSD: **\*789\*3030#** → **9. My produce**.
+> **Good to know:** Until you say yes, the produce stays at the centre and buyers do not see it. Not ready to sell? Press **Keep it at the centre for now**; you can put it on sale later from **My produce**. You can also answer on USSD: **\*789\*3030#** → **9. My produce**.
 
 Related: [Put produce up for sale](#sell-produce) · [Change, stop or fix your produce for sale](#my-produce) · [USSD: my produce, prices and produce a centre received](USER_GUIDE_FARMER_USSD.md#ussd-my-produce)
 
@@ -633,9 +633,9 @@ For a request with documents, open it and read the buyer's documents **(2)** (pr
 
 **3. Send your price**
 
-Press **Send your price**. Type how many kg **(1)** you can supply and your price per kg **(2)**. You can add when it will be ready, a note, and for a request with documents your own document (for example a quality certificate). Send it **(3)**.
+Press **Send your price**. Type your price per kg **(1)** and how many kg **(2)** you can supply. You can add when it will be ready, a note, and for a request with documents your own document (for example a quality certificate). Press **Send price** **(3)**.
 
-<img src="images/en/f-request-price.webp" alt="Send your price: How many kg (1), your price per kg (2) and the send button (3)." width="280">
+<img src="images/en/f-request-price.webp" alt="Send your price: your price per kg (1), how many kg (2) and Send price (3)." width="280">
 
 **4. Wait for the buyer**
 

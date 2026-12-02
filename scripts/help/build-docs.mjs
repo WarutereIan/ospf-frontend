@@ -115,18 +115,18 @@ function homeFile(id, lang) {
 
 // ---------------------------------------------------------------- text
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const fill = (t) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => VALUES[k] ?? "");
 function inlineHtml(t) {
-  return esc(fill(t))
+  // Markup first, values after (the USSD code contains "*").
+  return esc(t)
     .replace(/\*\*(.+?)\*\*/g, '<strong class="help-ui">$1</strong>')
     .replace(/\*(.+?)\*/g, "<em>$1</em>")
-    .replace(/\((\d)\)/g, '<span class="help-mark-ref">$1</span>');
+    .replace(/\((\d)\)/g, '<span class="help-mark-ref">$1</span>')
+    .replace(/\{\{(\w+)\}\}/g, (_, k) => esc(VALUES[k] ?? ""));
 }
 function inlineMd(t) {
-  return fill(t)
-    .replace(/\*\*(.+?)\*\*/g, (_, x) => `**${x.replace(/\*/g, "\\*")}**`)
-    .replace(/(^|[^*])\*([^*]+?)\*(?!\*)/g, (_, a, x) => `${a}*${x.replace(/\*/g, "\\*")}*`)
-    .replace(/\((\d)\)/g, "**($1)**");
+  return t
+    .replace(/\((\d)\)/g, "**($1)**")
+    .replace(/\{\{(\w+)\}\}/g, (_, k) => (VALUES[k] ?? "").replace(/\*/g, "\\*"));
 }
 
 // ---------------------------------------------------------------- HTML page
@@ -154,11 +154,25 @@ body { margin:0; font-family: "PJS", system-ui, sans-serif; color:#0F172A; }
 @media print { .doc { padding: 0; } .cat { break-before: auto; } .guide-wrap { break-inside: auto; } }
 `;
 
+/**
+ * PDFs embed JPEG as it is but re-encode WebP losslessly, so the printed guides
+ * use JPEG copies of the screenshots (made once per run, in a temp folder).
+ */
+const JPEG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "help-docs-jpg-"));
+function pdfImage(webp) {
+  const out = path.join(JPEG_DIR, path.relative(path.join(ROOT, "src/help"), webp).replace(/[\\/]/g, "__").replace(/\.webp$/, ".jpg"));
+  if (!fs.existsSync(out)) {
+    const r = spawnSync("python3", ["-c", "import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert('RGB')\nw=min(im.width, 640 if im.width<im.height*1.3 else 1100)\nim=im.resize((w, round(im.height*w/im.width)), Image.LANCZOS)\nim.save(sys.argv[2],'JPEG',quality=72,optimize=True)", webp, out]);
+    if (r.status !== 0) return webp;
+  }
+  return out;
+}
+
 function shotHtml(lang, f) {
   const s = SHOTS[lang][f.id] ?? SHOTS.en[f.id];
   const srcLang = SHOTS[lang][f.id] ? lang : "en";
   if (!s) return `<p class="help-figure-missing">${esc(f.alt)}</p>`;
-  const file = path.join(ROOT, "src/help", s.src);
+  const file = pdfImage(path.join(ROOT, "src/help", s.src));
   const marks = s.marks
     .map((m) => `<span class="help-shot-box" style="left:${m.x}%;top:${m.y}%;width:${m.w}%;height:${m.h}%"></span><span class="help-shot-mark" style="left:${m.x}%;top:${m.y}%">${m.n}</span>`)
     .join("");

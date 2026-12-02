@@ -59,7 +59,7 @@ Mwombe mkulima kiongozi wako au afisa ugani wa wadi yako akusajili. Mpe jina lak
 
 Utapata SMS yenye nenosiri. Kisha unaweza kuingia kwa simu janja, au kupiga **\*789\*3030#** kwa simu yoyote.
 
-<img src="images/en/how-to-join.webp" alt="Jinsi ya kujiunga: sehemu ya wakulima yenye Piga *789*3030# (1), na sehemu ya wanunuzi na washirika (2)." width="280">
+<img src="images/sw/how-to-join.webp" alt="Jinsi ya kujiunga: sehemu ya wakulima yenye Piga *789*3030# (1), na sehemu ya wanunuzi na washirika (2)." width="280">
 
 **Mimi ni mnunuzi, msafirishaji, muuzaji wa pembejeo au meneja wa kituo**
 
@@ -89,7 +89,7 @@ Fungua **ofspmarketplace.com** kwenye kivinjari cha simu au kompyuta yako.
 
 Andika **Namba ya simu au barua pepe** **(1)**, kwa mfano 0712 345 678, na **Nenosiri** **(2)**. Nenosiri lilikuja kwa SMS akaunti yako ilipofunguliwa.
 
-<img src="images/en/login.webp" alt="Kuingia: Namba ya simu au barua pepe (1), Nenosiri (2), Ingia (3), Umesahau nenosiri? (4) na Jinsi ya kujiunga (5)." width="280">
+<img src="images/sw/login.webp" alt="Kuingia: Namba ya simu au barua pepe (1), Nenosiri (2), Ingia (3), Umesahau nenosiri? (4) na Jinsi ya kujiunga (5)." width="280">
 
 **3. Bonyeza Ingia**
 
@@ -119,7 +119,7 @@ Kwenye skrini ya kuingia, bonyeza **Umesahau nenosiri?**.
 
 Andika **Namba ya simu au barua pepe** **(1)** unayotumia kuingia na ubonyeze **Nitumie namba ya siri** **(2)**.
 
-<img src="images/en/forgot-password.webp" alt="Badilisha nenosiri: Namba ya simu au barua pepe (1) na Nitumie namba ya siri (2)." width="280">
+<img src="images/sw/forgot-password.webp" alt="Badilisha nenosiri: Namba ya simu au barua pepe (1) na Nitumie namba ya siri (2)." width="280">
 
 **3. Andika namba ya siri na nenosiri jipya**
 
@@ -141,7 +141,7 @@ Inayohusiana: [Kuingia](USER_GUIDE_FARMER.sw.md#sign-in) · [Siwezi kuingia](USE
 
 Kitufe kiko juu ya kila skrini **(1)** na kwenye skrini ya kuingia. Bonyeza **SW** kwa Kiswahili au **EN** kwa Kiingereza.
 
-<img src="images/en/language-switch.webp" alt="Sehemu ya juu yenye kitufe cha lugha EN | SW (1)." width="640">
+<img src="images/sw/language-switch.webp" alt="Sehemu ya juu yenye kitufe cha lugha EN | SW (1)." width="640">
 
 **2. Endelea kutumia programu**
 
@@ -167,7 +167,7 @@ Inayohusiana: [Wasifu wako](USER_GUIDE_FARMER.sw.md#profile) · [USSD: badilisha
 
 Fungua **Zaidi** → **Wasifu na lugha** (kwenye kompyuta: **Wasifu na lugha** kwenye menyu au juu). Inaonyesha jina na simu yako **(1)**, **Lugha** **(2)** na **Zaidi kukuhusu** **(3)**.
 
-<img src="images/en/profile.webp" alt="Wasifu na lugha: jina na simu yako (1), Lugha (2) na Zaidi kukuhusu (3)." width="280">
+<img src="images/sw/profile.webp" alt="Wasifu na lugha: jina na simu yako (1), Lugha (2) na Zaidi kukuhusu (3)." width="280">
 
 **Nabadilishaje namba yangu ya simu?**
 
@@ -199,13 +199,13 @@ Inayohusiana: [Badilisha lugha](USER_GUIDE_FARMER.sw.md#language) · [Mambo ya k
 
 Kwenye simu, bonyeza **Zaidi** kisha **Miongozo ya jinsi ya kufanya** **(1)**. Kwenye kompyuta, bonyeza **Msaada** kwenye menyu ya kushoto.
 
-<img src="images/en/more-help.webp" alt="Zaidi: Miongozo ya jinsi ya kufanya (1) na Piga *789*3030# (2)." width="640">
+<img src="images/sw/more-help.webp" alt="Zaidi: Miongozo ya jinsi ya kufanya (1) na Piga *789*3030# (2)." width="640">
 
 **2. Tafuta kwa maneno yako**
 
 Andika unachotaka kufanya kwenye kisanduku cha kutafuta **(1)**, kwa mfano *thibitisha malipo* au *uchukuzi*. Makosa ya tahajia si tatizo. Miongozo hufanya kazi hata bila intaneti programu ikishafunguka.
 
-<img src="images/en/help-centre.webp" alt="Miongozo: kisanduku cha kutafuta (1) na kadi za mada (2)." width="280">
+<img src="images/sw/help-centre.webp" alt="Miongozo: kisanduku cha kutafuta (1) na kadi za mada (2)." width="280">
 
 **3. Au fungua mada**
 
@@ -241,13 +241,13 @@ Unafanya kazi za aina mbili: safari za uchukuzi kutoka mashambani hadi kituo cha
 
 Bonyeza kitufe cha safari za uchukuzi chini na **Unda safari ya kuchukua** **(1)**.
 
-<img src="images/en/t-trips.webp" alt="Safari za uchukuzi: Unda safari ya kuchukua (1) na safari (2)." width="280">
+<img src="images/sw/t-trips.webp" alt="Safari za uchukuzi: Unda safari ya kuchukua (1) na safari (2)." width="280">
 
 **2. Sema wapi na lini**
 
 Chagua **Kituo** **(1)** unachopeleka. Andika **Njia** **(2)**: maeneo unayopita, ili wakulima wajue unapita karibu nao (kwa mfano *Kangundo – Tala – Kivaani*). Chagua tarehe na saa ya kuanza.
 
-<img src="images/en/t-trip-new.webp" alt="Unda safari ya kuchukua: Kituo (1), Njia (2) na Nafasi kwenye gari (kg) (3)." width="280">
+<img src="images/sw/t-trip-new.webp" alt="Unda safari ya kuchukua: Kituo (1), Njia (2) na Nafasi kwenye gari (kg) (3)." width="280">
 
 **3. Sema nafasi na bei**
 
@@ -275,7 +275,7 @@ Bonyeza **Ona waliohifadhi** kwenye safari. Uchukuzi wa shambani wa siku 3 zijaz
 
 **Za kuchukua** **(1)** inaorodhesha kila mkulima, aina, kilo alizoweka, mahali pa kuchukua, picha na **Piga …**.
 
-<img src="images/en/t-trip.webp" alt="Safari: Za kuchukua (1), Badilisha safari (2) na Ghairi safari (3)." width="640">
+<img src="images/sw/t-trip.webp" alt="Safari: Za kuchukua (1), Badilisha safari (2) na Ghairi safari (3)." width="640">
 
 **3. Pima na uthibitishe**
 
@@ -299,7 +299,7 @@ Inayohusiana: [Chapisha safari ya uchukuzi](#transport-trip) · [Badilisha au gh
 
 Fungua safari na ubonyeze **Badilisha safari** **(2)**. Badilisha njia, tarehe, saa, nafasi, bei, gari au dereva na ubonyeze **Hifadhi mabadiliko**. Wakulima walioweka nafasi wanaambiwa mabadiliko ya tarehe, saa au bei, na nafasi zao zinahamia na safari.
 
-<img src="images/en/t-trip.webp" alt="Safari: Za kuchukua (1), Badilisha safari (2) na Ghairi safari (3)." width="640">
+<img src="images/sw/t-trip.webp" alt="Safari: Za kuchukua (1), Badilisha safari (2) na Ghairi safari (3)." width="640">
 
 **Naighairi vipi?**
 
@@ -329,7 +329,7 @@ Inayohusiana: [Chapisha safari ya uchukuzi](#transport-trip) · [Chukua mashamba
 
 Fungua **Kazi**. **Kazi mpya unazoweza kuchukua** **(2)** inaonyesha mazao na kilo, agizo, mahali pa kuchukua na kupeleka, mteja na ujumbe wake. Kazi ulizokubali ziko chini ya **Kazi zangu** **(1)**.
 
-<img src="images/en/t-jobs.webp" alt="Kazi: Kazi zangu (1) na Kazi mpya unazoweza kuchukua (2)." width="280">
+<img src="images/sw/t-jobs.webp" alt="Kazi: Kazi zangu (1) na Kazi mpya unazoweza kuchukua (2)." width="280">
 
 **2. Kubaliana bei**
 
@@ -393,7 +393,7 @@ Akilipa baadaye, fungua **Mapato**, bonyeza **Weka imelipwa** kwenye kazi, andik
 
 **Mapato** ina kipindi **(1)** (mwezi huu, mwezi uliopita, wakati wote au tarehe zako), zilizolipwa / bado hazijalipwa, na jumla **(2)**: bei mlizokubaliana, ulicholipwa na kilichobaki kudai. Kila kazi ina **Risiti** (**Chapisha**).
 
-<img src="images/en/t-earnings.webp" alt="Mapato: kipindi (1) na jumla (2)." width="280">
+<img src="images/sw/t-earnings.webp" alt="Mapato: kipindi (1) na jumla (2)." width="640">
 
 > **Vizuri kujua:** Mteja anakulipa moja kwa moja (M-Pesa, benki au taslimu, kama mlivyokubaliana). OFSP Marketplace haishikilii pesa.
 
@@ -447,7 +447,7 @@ Inayohusiana: [Umesahau nenosiri](USER_GUIDE_FARMER.sw.md#forgot-password) · [H
 
 Simu ikikosa mtandao, ukanda wa juu **(1)** unasema huna mtandao: unaweza kuangalia, lakini mabadiliko hayatatumwa mpaka mtandao urudi.
 
-<img src="images/en/offline.webp" alt="Mwanzo ukiwa na ukanda wa kutokuwa na mtandao juu (1)." width="280">
+<img src="images/sw/offline.webp" alt="Mwanzo ukiwa na ukanda wa kutokuwa na mtandao juu (1)." width="280">
 
 **Orodha inasema hakuna mtandao, na Jaribu tena**
 

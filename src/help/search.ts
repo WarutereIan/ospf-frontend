@@ -69,10 +69,11 @@ const WEIGHT = {
 
 /** Inline markup removed, {{values}} filled: what a reader sees. */
 export function plainText(text: string, values: HelpValues = {}): string {
+  // Markup first, values after: a value may contain "*" (the USSD code *789*3030#).
   return text
-    .replace(/\{\{(\w+)\}\}/g, (_, key: string) => String(values[key] ?? ""))
     .replace(/\*\*(.+?)\*\*/g, "$1")
-    .replace(/\*(.+?)\*/g, "$1");
+    .replace(/\*(.+?)\*/g, "$1")
+    .replace(/\{\{(\w+)\}\}/g, (_, key: string) => String(values[key] ?? ""));
 }
 
 export function normalize(

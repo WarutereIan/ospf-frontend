@@ -77,7 +77,7 @@ Mwombe mkulima kiongozi wako au afisa ugani wa wadi yako akusajili. Mpe jina lak
 
 Utapata SMS yenye nenosiri. Kisha unaweza kuingia kwa simu janja, au kupiga **\*789\*3030#** kwa simu yoyote.
 
-<img src="images/en/how-to-join.webp" alt="Jinsi ya kujiunga: sehemu ya wakulima yenye Piga *789*3030# (1), na sehemu ya wanunuzi na washirika (2)." width="280">
+<img src="images/sw/how-to-join.webp" alt="Jinsi ya kujiunga: sehemu ya wakulima yenye Piga *789*3030# (1), na sehemu ya wanunuzi na washirika (2)." width="280">
 
 **Mimi ni mnunuzi, msafirishaji, muuzaji wa pembejeo au meneja wa kituo**
 
@@ -107,7 +107,7 @@ Fungua **ofspmarketplace.com** kwenye kivinjari cha simu au kompyuta yako.
 
 Andika **Namba ya simu au barua pepe** **(1)**, kwa mfano 0712 345 678, na **Nenosiri** **(2)**. Nenosiri lilikuja kwa SMS akaunti yako ilipofunguliwa.
 
-<img src="images/en/login.webp" alt="Kuingia: Namba ya simu au barua pepe (1), Nenosiri (2), Ingia (3), Umesahau nenosiri? (4) na Jinsi ya kujiunga (5)." width="280">
+<img src="images/sw/login.webp" alt="Kuingia: Namba ya simu au barua pepe (1), Nenosiri (2), Ingia (3), Umesahau nenosiri? (4) na Jinsi ya kujiunga (5)." width="280">
 
 **3. Bonyeza Ingia**
 
@@ -137,7 +137,7 @@ Kwenye skrini ya kuingia, bonyeza **Umesahau nenosiri?**.
 
 Andika **Namba ya simu au barua pepe** **(1)** unayotumia kuingia na ubonyeze **Nitumie namba ya siri** **(2)**.
 
-<img src="images/en/forgot-password.webp" alt="Badilisha nenosiri: Namba ya simu au barua pepe (1) na Nitumie namba ya siri (2)." width="280">
+<img src="images/sw/forgot-password.webp" alt="Badilisha nenosiri: Namba ya simu au barua pepe (1) na Nitumie namba ya siri (2)." width="280">
 
 **3. Andika namba ya siri na nenosiri jipya**
 
@@ -159,7 +159,7 @@ Inayohusiana: [Kuingia](#sign-in) · [Siwezi kuingia](#login-trouble)
 
 Kitufe kiko juu ya kila skrini **(1)** na kwenye skrini ya kuingia. Bonyeza **SW** kwa Kiswahili au **EN** kwa Kiingereza.
 
-<img src="images/en/language-switch.webp" alt="Sehemu ya juu yenye kitufe cha lugha EN | SW (1)." width="640">
+<img src="images/sw/language-switch.webp" alt="Sehemu ya juu yenye kitufe cha lugha EN | SW (1)." width="640">
 
 **2. Endelea kutumia programu**
 
@@ -185,7 +185,7 @@ Inayohusiana: [Wasifu wako](#profile) · [USSD: badilisha lugha](USER_GUIDE_FARM
 
 Fungua **Zaidi** → **Wasifu na lugha** (kwenye kompyuta: **Wasifu na lugha** kwenye menyu au juu). Inaonyesha jina na simu yako **(1)**, **Lugha** **(2)** na **Zaidi kukuhusu** **(3)**.
 
-<img src="images/en/profile.webp" alt="Wasifu na lugha: jina na simu yako (1), Lugha (2) na Zaidi kukuhusu (3)." width="280">
+<img src="images/sw/profile.webp" alt="Wasifu na lugha: jina na simu yako (1), Lugha (2) na Zaidi kukuhusu (3)." width="280">
 
 **Nabadilishaje namba yangu ya simu?**
 
@@ -217,13 +217,13 @@ Inayohusiana: [Badilisha lugha](#language) · [Mambo ya kwanza kufanya](#farmer-
 
 Kwenye simu, bonyeza **Zaidi** kisha **Miongozo ya jinsi ya kufanya** **(1)**. Kwenye kompyuta, bonyeza **Msaada** kwenye menyu ya kushoto.
 
-<img src="images/en/more-help.webp" alt="Zaidi: Miongozo ya jinsi ya kufanya (1) na Piga *789*3030# (2)." width="640">
+<img src="images/sw/more-help.webp" alt="Zaidi: Miongozo ya jinsi ya kufanya (1) na Piga *789*3030# (2)." width="640">
 
 **2. Tafuta kwa maneno yako**
 
 Andika unachotaka kufanya kwenye kisanduku cha kutafuta **(1)**, kwa mfano *thibitisha malipo* au *uchukuzi*. Makosa ya tahajia si tatizo. Miongozo hufanya kazi hata bila intaneti programu ikishafunguka.
 
-<img src="images/en/help-centre.webp" alt="Miongozo: kisanduku cha kutafuta (1) na kadi za mada (2)." width="280">
+<img src="images/sw/help-centre.webp" alt="Miongozo: kisanduku cha kutafuta (1) na kadi za mada (2)." width="280">
 
 **3. Au fungua mada**
 
@@ -255,7 +255,7 @@ Inayohusiana: [Kuingia](#sign-in) · [Hakuna mtandao au programu ni nzito](#no-n
 
 Wanunuzi hutuma pesa zako kwa namba hii. Kwenye **Mwanzo**, bonyeza **Weka namba ya M-Pesa**, andika namba **(1)** na ubonyeze **Hifadhi namba ya M-Pesa** **(2)**.
 
-<img src="images/en/f-mpesa.webp" alt="Namba yako ya M-Pesa: kisanduku cha namba (1) na Hifadhi namba ya M-Pesa (2)." width="280">
+<img src="images/sw/f-mpesa.webp" alt="Namba yako ya M-Pesa: kisanduku cha namba (1) na Hifadhi namba ya M-Pesa (2)." width="280">
 
 **2. Hakikisha mahali ulipo**
 
@@ -289,7 +289,7 @@ Kila kadi chini ya **Yanayokusubiri** **(1)** ina kitufe kimoja kikubwa **(2)**.
 
 **Agizo jipya kutoka kwa …**: bonyeza **Kubali au kataa**. *Uza kwa KSh …?*: kituo kimepokea mazao yako; sema kama unataka kuyauza kwa bei hiyo. **… anatoa bei**: bonyeza **Jibu ofa**. **Bidhaa yako ya … imerudishwa**: bonyeza **Rekebisha bidhaa**. **Weka namba yako ya M-Pesa** na **Angalia bei yako** zinakusaidia kulipwa na kuuza.
 
-<img src="images/en/f-home.webp" alt="Mwanzo: Yanayokusubiri (1) na kitufe kikubwa kwenye kadi (2)." width="280">
+<img src="images/sw/f-home.webp" alt="Mwanzo: Yanayokusubiri (1) na kitufe kikubwa kwenye kadi (2)." width="280">
 
 **Bei za leo ni nini?**
 
@@ -317,7 +317,7 @@ Utapata SMS na kadi kwenye Mwanzo. Bonyeza **Kubali au kataa** kwenye Mwanzo, au
 
 Angalia aina, daraja, kilo, bei na **Jumla** **(1)**, na jinsi litakavyomfikia mnunuzi.
 
-<img src="images/en/f-order-new.webp" alt="Agizo jipya: jumla (1), Kubali agizo (2) na Kataa agizo (3)." width="280">
+<img src="images/sw/f-order-new.webp" alt="Agizo jipya: jumla (1), Kubali agizo (2) na Kataa agizo (3)." width="280">
 
 **3. Kubali kama una mazao**
 
@@ -327,7 +327,7 @@ Bonyeza **Kubali agizo** **(2)**. Mnunuzi anaambiwa akulipe, na agizo linaonyesh
 
 Bonyeza **Kataa agizo**, chagua sababu **(1)** — **Sina mazao ya kutosha**, **Bei ni ndogo sana**, **Siwezi kuyaandaa kwa wakati** au **Sababu nyingine** — na ubonyeze **Ndiyo, kataa agizo** **(2)**.
 
-<img src="images/en/f-order-decline.webp" alt="Kataa agizo hili?: sababu (1) na Ndiyo, kataa agizo (2)." width="280">
+<img src="images/sw/f-order-decline.webp" alt="Kataa agizo hili?: sababu (1) na Ndiyo, kataa agizo (2)." width="280">
 
 > **Tahadhari:** Huwezi kurudisha ukishakataa. Kama huna uhakika, mpigie mnunuzi kwanza (**Piga …** kwenye agizo).
 
@@ -343,15 +343,15 @@ Inayohusiana: [Angalia na thibitisha malipo](#confirm-payment) · [Fuatilia agiz
 
 **Hatua nne zinamaanisha nini?**
 
-Kila agizo linaonyesha kinachofuata na hatua nne **(2)**: **Imekubaliwa** → **Imelipwa** → **Imekusanywa** → **Imekamilika**. *Unasubiri mnunuzi alipe* **(1)** ina maana umekubali na mnunuzi bado hajalipa. *Inakusanywa* ina maana mazao yako njiani kwenda kituoni, au yako kituoni. *Imekamilika* ina maana mnunuzi ameyapata.
+Kila agizo linaonyesha kinachofuata na hatua nne **(2)**: **Imekubaliwa** → **Imelipwa** → **Iko kituoni** → **Imekamilika**. *Unasubiri mnunuzi alipe* **(1)** ina maana umekubali na mnunuzi bado hajalipa. *Inakusanywa* ina maana mazao yako njiani kwenda kituoni, au yako kituoni. *Imekamilika* ina maana mnunuzi ameyapata.
 
-<img src="images/en/f-order-accepted.webp" alt="Agizo lililokubaliwa: Unasubiri mnunuzi alipe (1) na hatua nne (2)." width="280">
+<img src="images/sw/f-order-accepted.webp" alt="Agizo lililokubaliwa: Unasubiri mnunuzi alipe (1) na hatua nne (2)." width="280">
 
 **Napataje agizo?**
 
 Fungua **Maagizo**. Tumia vichujio **(1)** **Yote**, **Yanakusubiri**, **Yanaendelea** na **Yamekamilika**, au andika kwenye kisanduku cha kutafuta **(2)** (**Namba ya agizo, mnunuzi au aina**). Bonyeza agizo **(3)** kulifungua.
 
-<img src="images/en/f-orders.webp" alt="Maagizo: vichujio (1), kisanduku cha kutafuta (2) na agizo (3)." width="280">
+<img src="images/sw/f-orders.webp" alt="Maagizo: vichujio (1), kisanduku cha kutafuta (2) na agizo (3)." width="280">
 
 **Nimpigie nani?**
 
@@ -375,7 +375,7 @@ Mnunuzi anakulipa moja kwa moja, nje ya mfumo: kwa M-Pesa kwa namba yako, kwa be
 
 Utapata SMS kama *Sarah Mwangi amesema amelipa KSh 577.50 … (namba ya M-Pesa SKX7Y2QW1P)*. Mwanzo na agizo vinaonyesha vivyo hivyo: *Mnunuzi amesema amelipa — angalia M-Pesa yako* **(1)**.
 
-<img src="images/en/f-order-paid.webp" alt="Agizo linasema mnunuzi amesema amelipa — angalia M-Pesa yako (1), pamoja na Ndiyo, nimepokea KSh … (2) na Sijapokea (3)." width="280">
+<img src="images/sw/f-order-paid.webp" alt="Agizo linasema mnunuzi amesema amelipa — angalia M-Pesa yako (1), pamoja na Ndiyo, nimepokea KSh … (2) na Sijapokea (3)." width="280">
 
 **2. Fungua ujumbe wako wa M-Pesa**
 
@@ -387,13 +387,13 @@ Tafuta kiasi hicho hicho na namba hiyo hiyo. Fanya hivi kabla ya kubonyeza choch
 
 Bonyeza **Ndiyo, nimepokea KSh …**. Angalia kiasi na namba **(1)**, andika ujumbe ukipenda (kwa mfano *nimepokea kwa malipo mawili*) na ubonyeze **Ndiyo, nimepokea KSh …** tena **(2)**. Agizo linaendelea kwenda *Inakusanywa*.
 
-<img src="images/en/f-pay-confirm.webp" alt="Umepokea?: kiasi na namba ya muamala (1) na Ndiyo, nimepokea KSh … (2)." width="280">
+<img src="images/sw/f-pay-confirm.webp" alt="Umepokea?: kiasi na namba ya muamala (1) na Ndiyo, nimepokea KSh … (2)." width="280">
 
 **4. Kama hazipo, ripoti**
 
 Bonyeza **Sijapokea**, eleza kilichotokea **(1)** ukipenda, na ubonyeze **Ripoti: sijapokea pesa** **(2)**. Tunamwambia mnunuzi na timu yetu inakupigia.
 
-<img src="images/en/f-pay-not-received.webp" alt="Pesa hazijafika?: Nini kilitokea? (1) na Ripoti: sijapokea pesa (2)." width="280">
+<img src="images/sw/f-pay-not-received.webp" alt="Pesa hazijafika?: Nini kilitokea? (1) na Ripoti: sijapokea pesa (2)." width="280">
 
 > **Tahadhari:** Usithibitishe kabla ya kuona pesa kwenye M-Pesa yako. Usimpe mtu yeyote PIN yako ya M-Pesa, hata mnunuzi au wafanyakazi wetu.
 
@@ -413,13 +413,13 @@ Inayohusiana: [Malipo na Mauzo yangu](#farmer-payments) · [USSD: thibitisha mal
 
 **Zaidi** → **Malipo** inaorodhesha kila malipo ambayo mnunuzi anasema amekutumia, pamoja na namba ya muamala, tarehe na hali yake **(1)**: yanasubiri uyaangalie, au umeyathibitisha. Bonyeza **Angalia malipo** kujibu.
 
-<img src="images/en/f-payments.webp" alt="Malipo: malipo na hali yake (1)." width="280">
+<img src="images/sw/f-payments.webp" alt="Malipo: malipo na hali yake (1)." width="280">
 
 **Nimeuza kiasi gani?**
 
 **Zaidi** → **Mauzo yangu** inaonyesha mwezi huu na mwezi uliopita **(1)**, miezi 6 iliyopita (badilisha **Pesa (KSh)** / **Kilo** **(2)**, au **Onyesha kama jedwali**) na mauzo kwa aina. Inahesabu maagizo ambayo wanunuzi wameyalipia.
 
-<img src="images/en/f-sales.webp" alt="Mauzo yangu: mwezi huu (1) na kitufe cha Pesa (KSh) / Kilo (2)." width="280">
+<img src="images/sw/f-sales.webp" alt="Mauzo yangu: mwezi huu (1) na kitufe cha Pesa (KSh) / Kilo (2)." width="280">
 
 Inayohusiana: [Angalia na thibitisha malipo](#confirm-payment) · [USSD: thibitisha malipo](USER_GUIDE_FARMER_USSD.sw.md#ussd-payment)
 
@@ -441,31 +441,31 @@ Inayohusiana: [Angalia na thibitisha malipo](#confirm-payment) · [USSD: thibiti
 
 Fungua **Uza** na ubonyeze **Uza mazao** **(1)**. Fomu fupi inafunguka, swali moja kwa kila hatua.
 
-<img src="images/en/f-sell.webp" alt="Uza: Uza mazao (1) na Mazao yangu (2)." width="280">
+<img src="images/sw/f-sell.webp" alt="Uza: Uza mazao (1) na Mazao yangu (2)." width="280">
 
 **2. Sema unauza nini**
 
 Chagua **Aina ya mazao** **(1)** (kwa mfano *Fresh OFSP Roots*) na aina ya viazi **(2)**. Bonyeza **Ifuatayo** **(3)**. Kisha andika kilo ngapi — makadirio yako; kituo kitapima.
 
-<img src="images/en/f-sell-what.webp" alt="Fomu ya kuuza, hatua ya kwanza: Aina ya mazao (1), aina za viazi (2) na Ifuatayo (3)." width="280">
+<img src="images/sw/f-sell-what.webp" alt="Fomu ya kuuza, hatua ya kwanza: Aina ya mazao (1), aina za viazi (2) na Ifuatayo (3)." width="280">
 
 **3. Chagua daraja na bei yako**
 
 Chagua daraja, au **Acha kituo kipange daraja** **(1)** kama huna uhakika. Andika **Bei kwa kilo (KSh)** **(2)**. Fomu inaonyesha bei ya wastani ya leo kama mwongozo.
 
-<img src="images/en/f-sell-grade.webp" alt="Fomu ya kuuza, daraja na bei: Acha kituo kipange daraja (1) na Bei kwa kilo (KSh) (2)." width="280">
+<img src="images/sw/f-sell-grade.webp" alt="Fomu ya kuuza, daraja na bei: Acha kituo kipange daraja (1) na Bei kwa kilo (KSh) (2)." width="280">
 
 **4. Toa tarehe ya kuvuna**
 
 Chagua **Ilivunwa tarehe** **(1)** (leo au kabla). Jaza **Tayari kuanzia (si lazima)** **(2)** tu kama wanunuzi wanaweza kuchukua baadaye, kwa agizo la mapema. Kisha angalia **Kituo cha kukusanya** — chako kimechaguliwa tayari.
 
-<img src="images/en/f-sell-dates.webp" alt="Fomu ya kuuza, tarehe: Ilivunwa tarehe (1) na Tayari kuanzia (si lazima) (2)." width="280">
+<img src="images/sw/f-sell-dates.webp" alt="Fomu ya kuuza, tarehe: Ilivunwa tarehe (1) na Tayari kuanzia (si lazima) (2)." width="280">
 
 **5. Weka picha, kagua na utume**
 
 Weka hadi picha 6 (**Piga au chagua picha**) na **Maelezo (si lazima)**. Kagua muhtasari chini ya **Kagua kabla ya kutuma** **(1)** na ubonyeze **Weka sokoni** **(2)**.
 
-<img src="images/en/f-sell-check.webp" alt="Fomu ya kuuza, kagua: muhtasari (1) na Weka sokoni (2)." width="280">
+<img src="images/sw/f-sell-check.webp" alt="Fomu ya kuuza, kagua: muhtasari (1) na Weka sokoni (2)." width="280">
 
 > **Vizuri kujua:** Mkulima kiongozi wako anakagua mazao mapya kabla wanunuzi hawajayaona. Utapata SMS yakikubaliwa, au yakirudishwa pamoja na sababu.
 
@@ -487,19 +487,19 @@ Kituo cha kukusanya kikipima na kupanga daraja mazao uliyopeleka, hayawekwi soko
 
 **1. Soma ujumbe**
 
-Utapata SMS na kadi kwenye Mwanzo **(1)**, kwa mfano *Kabode yako kilo 50 iko kituo cha Kangundo. Uza kwa KSh 38.50/kg?*
+Utapata SMS na kadi kwenye Mwanzo **(1)**, kwa mfano *Kabode yako kilo 50 iko Kangundo Aggregation Center. Uza kwa KSh 38.50 kwa kilo?* Inaonyesha pia wanunuzi walilipa kiasi gani hivi karibuni.
 
-<img src="images/en/f-ready-to-sell.webp" alt="Mazao yaliyopokelewa kituoni, kwenye Mwanzo: bei inayoulizwa (1), Ndiyo, uza (2) na Badilisha bei (3)." width="280">
+<img src="images/sw/f-ready-to-sell.webp" alt="Mazao yaliyopokelewa kituoni, kwenye Mwanzo: bei inayoulizwa (1), Ndiyo, uza kwa KSh … (2) na Badilisha bei (3)." width="280">
 
 **2. Kubali, au badilisha bei**
 
-Bonyeza **Ndiyo, uza** **(2)** kuuza kwa bei hiyo, au **Badilisha bei** **(3)** kuandika bei yako kwanza. Mauzo yakiwa machache mno kupendekeza bei, utaandika bei yako.
+Bonyeza **Ndiyo, uza kwa KSh …** **(2)** kuuza kwa bei hiyo, au **Badilisha bei** **(3)** kuandika bei yako kwanza kisha ubonyeze **Uza kwa KSh …**. Mauzo yakiwa machache mno kupendekeza bei, bonyeza **Weka bei yako**.
 
 **3. Subiri mkulima kiongozi wako**
 
 Mkulima kiongozi wako anakagua kama kawaida. Kisha wanunuzi wanaweza kuyaona na kuyaagiza.
 
-> **Vizuri kujua:** Mpaka ukubali, mazao yanabaki kituoni na wanunuzi hawayaoni. Unaweza pia kujibu kwa USSD: **\*789\*3030#** → **9. Mazao yangu**.
+> **Vizuri kujua:** Mpaka ukubali, mazao yanabaki kituoni na wanunuzi hawayaoni. Hutaki kuuza sasa? Bonyeza **Yaache kituoni kwa sasa**; unaweza kuyaweka sokoni baadaye kutoka **Mazao yangu**. Unaweza pia kujibu kwa USSD: **\*789\*3030#** → **9. Mazao yangu**.
 
 Inayohusiana: [Weka mazao sokoni](#sell-produce) · [Badilisha, simamisha au rekebisha mazao yako sokoni](#my-produce) · [USSD: mazao yangu, bei na mazao yaliyopokelewa kituoni](USER_GUIDE_FARMER_USSD.sw.md#ussd-my-produce)
 
@@ -515,7 +515,7 @@ Inayohusiana: [Weka mazao sokoni](#sell-produce) · [Badilisha, simamisha au rek
 
 **Uza** → **Mazao yangu**. Tumia kisanduku cha kutafuta **(1)** (**Tafuta aina, kundi au mahali**) na vichujio **(2)** **Yote**, **Yanauzwa**, **Yanasubiri kukaguliwa**, **Yako kituoni**, **Hayauzwi** na **Yameuzwa**. Kila bidhaa **(3)** ina vitufe vyake.
 
-<img src="images/en/f-my-produce.webp" alt="Mazao yangu: kisanduku cha kutafuta (1), vichujio (2) na bidhaa (3)." width="280">
+<img src="images/sw/f-my-produce.webp" alt="Mazao yangu: kisanduku cha kutafuta (1), vichujio (2) na bidhaa (3)." width="280">
 
 **Nabadilishaje bei?**
 
@@ -525,7 +525,7 @@ Bonyeza **Badilisha maelezo** kwenye bidhaa, badilisha bei na ubonyeze **Hifadhi
 
 Kadi inaonyesha **Mkulima kiongozi anasema: …** **(1)**. Bonyeza **Badilisha bei na utume tena** **(2)**, rekebisha alichoomba na ubonyeze **Hifadhi na utume tena**.
 
-<img src="images/en/f-returned.webp" alt="Bidhaa iliyorudishwa: Mkulima kiongozi anasema (1) na Badilisha bei na utume tena (2)." width="280">
+<img src="images/sw/f-returned.webp" alt="Bidhaa iliyorudishwa: Mkulima kiongozi anasema (1) na Badilisha bei na utume tena (2)." width="280">
 
 **Naachaje kuuza?**
 
@@ -555,7 +555,7 @@ Inayohusiana: [Weka mazao sokoni](#sell-produce) · [Mazao yaliyopokelewa kituon
 
 Fungua **Uchukuzi** (wakulima viongozi: **Zaidi** → **Uchukuzi**). Chini ya **Weka uchukuzi** utaona magari unayoweza kuweka: siku na saa, njia, kituo, bei ya usafiri na nafasi iliyobaki.
 
-<img src="images/en/f-pickups.webp" alt="Uchukuzi: Uchukuzi wangu (1) na Weka uchukuzi huu (2)." width="280">
+<img src="images/sw/f-pickups.webp" alt="Uchukuzi: Uchukuzi wangu (1) na Weka uchukuzi huu (2)." width="280">
 
 **2. Chagua gari**
 
@@ -565,7 +565,7 @@ Bonyeza **Weka uchukuzi huu** **(2)** kwenye safari inayokufaa.
 
 Andika **Kilo ngapi?** **(1)** na **Lori likuchukulie wapi?** **(2)** (kijiji na alama ya karibu). Hakikisha **Namba ya simu kwa dereva** na uchague aina kama unaijua.
 
-<img src="images/en/f-pickup-book.webp" alt="Weka uchukuzi: Kilo ngapi? (1), Lori likuchukulie wapi? (2) na Weka uchukuzi (3)." width="280">
+<img src="images/sw/f-pickup-book.webp" alt="Weka uchukuzi: Kilo ngapi? (1), Lori likuchukulie wapi? (2) na Weka uchukuzi (3)." width="280">
 
 **4. Weka**
 
@@ -591,7 +591,7 @@ Siku ya uchukuzi, fungua **Uchukuzi** na ubonyeze **Mazao yangu yamechukuliwa** 
 
 Chagua aina **(1)**. Daraja si lazima **(2)**: acha **Sina uhakika — kituo kitaweka daraja**, au chagua unavyokisia. Kituo kinakagua daraja mazao yakifika.
 
-<img src="images/en/f-pickup-collected.webp" alt="Mazao yako yamechukuliwa?: aina (1), daraja (si lazima) (2) na Ndiyo, yamechukuliwa (3)." width="280">
+<img src="images/sw/f-pickup-collected.webp" alt="Mazao yako yamechukuliwa?: aina (1), daraja (si lazima) (2) na Ndiyo, yamechukuliwa (3)." width="280">
 
 **3. Thibitisha**
 
@@ -601,7 +601,7 @@ Bonyeza **Ndiyo, yamechukuliwa** **(3)**. Risiti yako iko tayari.
 
 Bonyeza **Risiti** kwenye uchukuzi. Inaonyesha namba ya risiti, kundi **(1)**, tarehe, kilo, aina, daraja, yalikotoka, kituo na kama kituo kimeyapokea. QR **(2)** inamwezesha yeyote kuona mazao yalikotoka. Bonyeza **Hifadhi risiti kama picha**.
 
-<img src="images/en/f-pickup-receipt.webp" alt="Risiti ya uchukuzi: kundi (1) na QR (2)." width="280">
+<img src="images/sw/f-pickup-receipt.webp" alt="Risiti ya uchukuzi: kundi (1) na QR (2)." width="280">
 
 Inayohusiana: [Weka uchukuzi](#book-pickup) · [Mazao yaliyopokelewa kituoni: kubali kuuza](#ready-to-sell)
 
@@ -623,21 +623,21 @@ Wanunuzi wanaweka wanachohitaji. Maombi mengine ni ya kawaida; makubwa hufanya k
 
 **1. Fungua orodha**
 
-Fungua **Uza** na uangalie **Wanunuzi wanaotafuta mazao** (Mwanzo unaonyesha wangapi). Kila ombi **(1)** linaonyesha mnunuzi, aina, kilo, daraja, bei, tarehe na mahali. Maombi yenye nyaraka yana alama ya *Ina nyaraka*.
+Fungua **Uza** na uangalie **Wanunuzi wanaotafuta mazao** (Mwanzo unaonyesha wangapi). Kila ombi **(1)** linaonyesha mnunuzi, aina, kilo, daraja, bei, tarehe na mahali. Maombi yenye nyaraka yana alama ya **Ina nyaraka**.
 
-<img src="images/en/f-requests.webp" alt="Wanunuzi wanaotafuta mazao: ombi (1) na kitufe cha kutuma bei yako (2)." width="280">
+<img src="images/sw/f-requests.webp" alt="Wanunuzi wanaotafuta mazao: ombi (1) na kitufe cha kutuma bei yako (2)." width="280">
 
 **2. Soma nyaraka kwanza**
 
 Kwa ombi lenye nyaraka, lifungue na usome nyaraka za mnunuzi **(2)** (bonyeza kila moja kuipakua). Angalia tarehe ya kufunga **(1)**.
 
-<img src="images/en/f-rfq.webp" alt="Ombi lenye nyaraka: tarehe ya kufunga (1) na nyaraka za mnunuzi (2)." width="280">
+<img src="images/sw/f-rfq.webp" alt="Ombi lenye nyaraka: tarehe ya kufunga (1) na nyaraka za mnunuzi (2)." width="280">
 
 **3. Tuma bei yako**
 
-Bonyeza kitufe cha kutuma bei yako. Andika kilo ngapi **(1)** unaweza kuleta na bei yako kwa kilo **(2)**. Unaweza kuongeza lini yatakuwa tayari, ujumbe, na kwa ombi lenye nyaraka hati yako (kwa mfano cheti cha ubora). Tuma **(3)**.
+Bonyeza **Tuma bei yako**. Andika bei yako kwa kilo **(1)** na kilo ngapi **(2)** unaweza kuleta. Unaweza kuongeza lini yatakuwa tayari, ujumbe, na kwa ombi lenye nyaraka hati yako (kwa mfano cheti cha ubora). Bonyeza **Tuma bei** **(3)**.
 
-<img src="images/en/f-request-price.webp" alt="Tuma bei yako: kilo ngapi (1), bei yako kwa kilo (2) na kitufe cha kutuma (3)." width="280">
+<img src="images/sw/f-request-price.webp" alt="Tuma bei yako: bei yako kwa kilo (1), kilo ngapi (2) na Tuma bei (3)." width="280">
 
 **4. Subiri mnunuzi**
 
@@ -663,7 +663,7 @@ Inayohusiana: [Mnunuzi anatoa bei](#price-offers-farmer) · [USSD: bei na maombi
 
 Utaiona kwenye Mwanzo (**… anatoa bei**, **Jibu ofa**) na kwenye **Zaidi** → **Ofa za bei**. Inaonyesha bei na kilo za mnunuzi **(1)**, bei yako na muda wa kujibu.
 
-<img src="images/en/f-offer.webp" alt="Ofa ya bei: bei ya mnunuzi (1), Kubali (2), Toa bei nyingine (3) na Kataa (4)." width="280">
+<img src="images/sw/f-offer.webp" alt="Ofa ya bei: bei ya mnunuzi (1), Kubali (2), Toa bei nyingine (3) na Kataa (4)." width="280">
 
 **2. Ikubali**
 
@@ -699,7 +699,7 @@ Inayohusiana: [Wanunuzi wanaotafuta mazao: tuma bei yako](#buyer-requests-farmer
 
 Fungua **Zaidi** → **Nunua miche na pembejeo**. Kila bidhaa **(1)** inaonyesha muuzaji, bei, mahali na kiasi kilichopo.
 
-<img src="images/en/f-inputs.webp" alt="Nunua miche na pembejeo: bidhaa (1) na Agiza (2)." width="280">
+<img src="images/sw/f-inputs.webp" alt="Nunua miche na pembejeo: bidhaa (1) na Agiza (2)." width="280">
 
 **2. Bonyeza Agiza**
 
@@ -709,7 +709,7 @@ Bonyeza **Agiza** **(2)** kwenye bidhaa unayotaka.
 
 Andika ngapi **(1)**. Chini ya **Utazipataje?** **(2)** chagua **Nitazichukua kwa muuzaji** au **Niletewe**. Bonyeza **Tuma agizo** **(3)**.
 
-<img src="images/en/f-input-order.webp" alt="Agiza pembejeo: ngapi (1), Utazipataje? (2) na Tuma agizo (3)." width="280">
+<img src="images/sw/f-input-order.webp" alt="Agiza pembejeo: ngapi (1), Utazipataje? (2) na Tuma agizo (3)." width="280">
 
 **4. Chukua na umlipe muuzaji**
 
@@ -729,7 +729,7 @@ Inayohusiana: [Ushauri na jinsi ya kuchagua viazi](#farmer-advice) · [USSD: nun
 
 **Zaidi** → **Ushauri** inaorodhesha ushauri wa maafisa ugani kwa eneo lako **(1)**, wa karibuni kwanza. Ushauri huo huo unakuja kwa SMS na kwenye USSD (**7. Ushauri wa kilimo**).
 
-<img src="images/en/f-advice.webp" alt="Ushauri: ujumbe kutoka kwa afisa wako (1)." width="640">
+<img src="images/sw/f-advice.webp" alt="Ushauri: ujumbe kutoka kwa afisa wako (1)." width="640">
 
 **Nachaguaje viazi vyangu?**
 
@@ -789,7 +789,7 @@ Inayohusiana: [Umesahau nenosiri](#forgot-password) · [Hakuna mtandao au progra
 
 Simu ikikosa mtandao, ukanda wa juu **(1)** unasema huna mtandao: unaweza kuangalia, lakini mabadiliko hayatatumwa mpaka mtandao urudi.
 
-<img src="images/en/offline.webp" alt="Mwanzo ukiwa na ukanda wa kutokuwa na mtandao juu (1)." width="280">
+<img src="images/sw/offline.webp" alt="Mwanzo ukiwa na ukanda wa kutokuwa na mtandao juu (1)." width="280">
 
 **Orodha inasema hakuna mtandao, na Jaribu tena**
 
@@ -817,7 +817,7 @@ Inayohusiana: [Siwezi kuingia](#login-trouble) · [Anza USSD na PIN yako](USER_G
 
 Usithibitishe. Bonyeza **Sijapokea** **(2)** na **Ripoti: sijapokea pesa**. Agizo linaonyesha *Tatizo limeripotiwa — tutakupigia*, na timu yetu inakupigia wewe na mnunuzi.
 
-<img src="images/en/f-home-paid.webp" alt="Kwenye Mwanzo: Ndiyo, nimepokea KSh … (1) na Sijapokea (2)." width="280">
+<img src="images/sw/f-home-paid.webp" alt="Kwenye Mwanzo: Ndiyo, nimepokea KSh … (1) na Sijapokea (2)." width="280">
 
 **Mnunuzi ameripoti tatizo baada ya kuchukua**
 

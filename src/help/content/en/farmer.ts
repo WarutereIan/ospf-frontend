@@ -434,9 +434,9 @@ export const farmer: HelpGuide[] = [
       {
         title: "Send your price",
         body: [
-          "Press **Send your price**. Type how many kg (1) you can supply and your price per kg (2). You can add when it will be ready, a note, and for a request with documents your own document (for example a quality certificate). Send it (3).",
+          "Press **Send your price**. Type your price per kg (1) and how many kg (2) you can supply. You can add when it will be ready, a note, and for a request with documents your own document (for example a quality certificate). Press **Send price** (3).",
         ],
-        figure: { kind: "shot", id: "f-request-price", alt: "Send your price: How many kg (1), your price per kg (2) and the send button (3)." },
+        figure: { kind: "shot", id: "f-request-price", alt: "Send your price: your price per kg (1), how many kg (2) and Send price (3)." },
       },
       {
         title: "Wait for the buyer",

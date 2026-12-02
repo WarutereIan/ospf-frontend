@@ -302,6 +302,20 @@ async function orderReleased() {
   return api.get("buyer", `/marketplace/orders/${o.id}`);
 }
 
+/** A paid "Deliver to me" order the centre made ready for a driver: a job transporters can take. */
+const deliveryJob = memo("deliveryJob", async () => {
+  const open = list(await api.get("transporter", "/transport/requests?limit=100")).filter((r) => /PENDING|OPEN|REQUESTED/i.test(String(r.status)));
+  if (open.length) return open[0];
+  await kabodeStock();
+  const o = await newOrder(15, { fulfillmentType: "request_transport", deliveryAddress: "Mwangi Foods, Industrial Area, Nairobi", deliveryCounty: "Nairobi", notes: "Gate B, ask for the store keeper" });
+  await api.put("farmer", `/marketplace/orders/${o.id}/status`, { status: "ORDER_ACCEPTED" });
+  await api.post("buyer", `/payments/orders/${o.id}/confirm`, { amount: Number(o.totalAmount), method: "MPESA", transactionReference: mpesaCode(), confirmed: true, paymentDate: new Date().toISOString() });
+  await api.post("farmer", `/payments/orders/${o.id}/confirm-by-farmer`, { confirmed: true });
+  await api.put("centre", `/marketplace/orders/${o.id}/start-processing`, {}, { ok: false });
+  await api.put("centre", `/marketplace/orders/${o.id}/ready-for-collection`, {}, { ok: false });
+  return o;
+});
+
 const openTrip = memo("openTrip", async () => {
   const c = await centre();
   const all = list(await api.get("transporter", "/transport/pickup-schedules?limit=100"));
@@ -707,6 +721,7 @@ const recipes = {
     await page.getByLabel(R(ctx, "farmer.sellMore.harvestedLabel")).first().fill(nairobiDate(-1));
     await next();
     await page.waitForTimeout(800);
+    await page.getByRole("radio", { name: /Kangundo Aggregation Cent/ }).first().check({ force: true }).catch(() => {});
     await next();
     const review = text(page, ctx, "farmer.sellForm.reviewTitle");
     const submit = button(page, ctx, "farmer.sellForm.submit");
@@ -855,7 +870,7 @@ const recipes = {
     await go(page, "/dashboard/farmer/home");
     const check = link(page, ctx, "farmer.home.approvalsAction").or(button(page, ctx, "farmer.home.approvalsAction"));
     const c = card(check.first());
-    return { crop: [c], marks: [[1, c.getByText(/listing|tangazo|matangazo/i).first()], [2, check.first()]] };
+    return { crop: [c], marks: [[1, c.locator("h2, h3, p").first()], [2, check.first()]] };
   }),
   "l-approvals": phone("lead", async (page, ctx) => {
     await pendingListing();
@@ -949,12 +964,13 @@ const recipes = {
   "b-order-ready": phone("buyer", async (page, ctx) => {
     const o = await orderReleased();
     await go(page, `/dashboard/buyer/orders/${o.id}`);
-    const code = page.getByText(/pickup code|namba ya kuchukua/i).first();
+    const code = page.getByText(R(ctx, "buyer.buyMore.pickupCodeLabel")).first();
     if (!(await code.count())) throw new Error(`order ${o.orderNumber} (${o.status}) shows no pickup code`);
     const collected = page.getByRole("button", { name: /I collected it|Nimechukua/i }).first();
     return { crop: [card(code), collected], fixed: true, full: true, marks: [[1, card(code)], [2, collected]] };
   }),
   "b-track": phone("buyer", async (page) => {
+    await deliveryJob();
     await go(page, "/dashboard/buyer/deliveries");
     const first = page.locator("main li, main article").first();
     return { crop: [first], marks: [[1, first]] };
@@ -990,10 +1006,10 @@ const recipes = {
     const next = scope.getByRole("button", { name: /^(Next|Endelea|Ifuatayo|Mbele)$/i }).last();
     return { crop: [scope], within: (await page.getByRole("dialog").count()) ? scope : undefined, fixed: true, marks: [[1, what], [2, kg], [3, next]], after: () => closeDialogs(page) };
   }),
-  "b-request-offers": phone("buyer", async (page) => {
+  "b-request-offers": phone("buyer", async (page, ctx) => {
     const r = await requestWithOffer();
     await go(page, "/dashboard/buyer/sourcing-requests");
-    await page.getByRole("button", { name: /See offers|Ona ofa/i }).first().click().catch(() => {});
+    await page.getByRole("button", { name: R(ctx, "buyer.requests.seeOffers") }).first().click().catch(() => {});
     await page.waitForTimeout(800);
     const accept = page.getByRole("button", { name: /Accept offer|Kubali ofa/i }).first();
     if (!(await accept.count())) throw new Error(`no farmer offer on request ${r.requestId ?? r.id}`);
@@ -1108,12 +1124,12 @@ const recipes = {
     await tall(page);
     const o = await orderReleased();
     await go(page, `/dashboard/aggregation/orders/${o.id}`);
-    await page.locator("main").getByRole("button").filter({ hasText: /Hand over to buyer|Buyer has collected|Kabidhi|amechukua/i }).first().click();
+    await page.locator("main").getByRole("button", { name: R(ctx, "ops.aggregation.orders.handOverBuyerAction") }).first().click();
     const d = dialog(page);
     await d.waitFor();
     await page.waitForTimeout(500);
     const code = d.getByLabel(/pickup code|namba ya kuchukua/i).first();
-    return { crop: [d], within: d, fixed: true, marks: [[1, code], [2, d.getByRole("button").filter({ hasText: /Hand over|collected|Kabidhi|amechukua/i }).last()]], after: () => closeDialogs(page) };
+    return { crop: [d], within: d, fixed: true, marks: [[1, code], [2, d.getByRole("button", { name: R(ctx, "ops.aggregation.collect.confirm") }).last()]], after: () => closeDialogs(page) };
   }),
   "c-matching": phone("centre", async (page, ctx) => {
     await kabodeStock();
@@ -1123,9 +1139,9 @@ const recipes = {
     const setAside = button(page, ctx, "ops.aggregation.reserve.open");
     return { crop: [totals, card(setAside)], marks: [[1, totals], [2, setAside]] };
   }),
-  "c-stock": phone("centre", async (page) => {
+  "c-stock": phone("centre", async (page, ctx) => {
     await go(page, "/dashboard/aggregation/inventory");
-    const bands = page.locator("main").getByRole("button", { name: /Fresh|Mpya|Safi/i }).first().locator("xpath=..");
+    const bands = page.locator("main").getByRole("button", { name: R(ctx, "ops.aggregation.inventory.bands.FRESH") }).first().locator("xpath=..");
     const search = page.locator("main input[type=search]").first();
     const batch = page.locator("main li, main article").filter({ hasText: /kg/ }).first();
     return { crop: [bands, search, batch], marks: [[1, bands], [2, search], [3, batch]] };
@@ -1169,10 +1185,11 @@ const recipes = {
 
   // ---- transporter
   "t-jobs": phone("transporter", async (page, ctx) => {
+    await deliveryJob();
     await go(page, "/dashboard/transport-provider/jobs");
     const mine = heading(page, ctx, "ops.transport.jobs.mine");
     const open = heading(page, ctx, "ops.transport.jobs.open");
-    return { crop: [mine, open], marks: [[1, mine], [2, open]] };
+    return { crop: [mine.locator("xpath=.."), open.locator("xpath=..")], marks: [[1, mine], [2, open]] };
   }),
   "t-trips": phone("transporter", async (page, ctx) => {
     await openTrip();
@@ -1387,7 +1404,7 @@ export default {
     desk: { width: 1366, height: 768, deviceScaleFactor: 1 },
   },
   context: { locale: "en-GB", timezoneId: "Africa/Nairobi" },
-  css: `[data-sonner-toaster], [data-sonner-toast], .vite-error-overlay, vite-error-overlay { display: none !important; }
+  css: `[data-sonner-toaster], [data-sonner-toast], .vite-error-overlay, vite-error-overlay, ol.z-\\[100\\], li[data-radix-collection-item][data-state] { display: none !important; }
     *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }`,
   /** Reuse a saved session for the role (cookies + local storage). */
   async contextFor(role) {

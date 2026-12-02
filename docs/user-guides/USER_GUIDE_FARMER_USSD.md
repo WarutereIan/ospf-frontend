@@ -307,7 +307,7 @@ Choose produce that is for sale, type **1** (**Change price**), type the new pri
 
 When a centre weighs your produce you get an SMS. Open **9**, choose the produce waiting for you and choose to sell at the price shown, change the price, or keep it at the centre.
 
-<img src="images/en/ussd-produceAwaiting.webp" alt="USSD: 50 kg Kabode grade A at Kangundo, 1 Sell at KSh 38.50/kg, 2 Change price, 3 Keep at centre." width="280">
+<img src="images/en/ussd-produceAwaiting.webp" alt="USSD: Kabode grade A 50 kg at Kangundo. Sell at KSh 38.50/kg? 1 Yes, sell, 2 Change price, 3 Keep at centre." width="280">
 
 > **Good to know:** Your lead farmer checks it, then buyers can see it. Until you answer, buyers do not see it.
 

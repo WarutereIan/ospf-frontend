@@ -309,7 +309,7 @@ Chagua mazao yanayouzwa, andika **1** (Badilisha bei), andika bei mpya kwa kilo 
 
 Kituo kikipima mazao yako unapata SMS. Fungua **9**, chagua mazao yanayokusubiri, kisha chagua kuuza kwa bei iliyoonyeshwa, kubadilisha bei, au kuyaacha kituoni.
 
-<img src="images/sw/ussd-produceAwaiting.webp" alt="USSD: Kabode kilo 50 daraja A Kangundo, 1 Uza kwa KSh 38.50/kg, 2 Badilisha bei, 3 Acha kituoni." width="280">
+<img src="images/sw/ussd-produceAwaiting.webp" alt="USSD: Kabode daraja A kilo 50 kituo Kangundo. Uza kwa KSh 38.50/kg? 1 Ndiyo, uza, 2 Badilisha bei, 3 Acha kituoni." width="280">
 
 > **Vizuri kujua:** Mkulima kiongozi wako anakagua, kisha wanunuzi wanaweza kuyaona. Mpaka ujibu, wanunuzi hawayaoni.
 

@@ -304,15 +304,15 @@ Related: [My area this week](#officer-area)
 
 *Send advice by SMS and in the app to your area, a ward, a group or one farmer.*
 
-**1. Open Advisory**
+**1. Open Send advice**
 
-Open **Advisory** (or **Send advice** on **My area**, or **Send advice to this farmer** on a farmer page).
+Open **Send advice** in the menu (or **Send advice** on **My area**, or **Send advice to this farmer** on a farmer page).
 
 **2. Choose who gets it**
 
 Under **Who should get it?** **(1)** choose your whole area, one sub-county, one ward, one farmer group, or one farmer. The screen shows how many farmers it will reach, by SMS and in the app.
 
-<img src="images/en/o-advice.webp" alt="Advisory: Who should get it? (1), Title (2) and Message (3)." width="280">
+<img src="images/en/o-advice.webp" alt="Send advice: Who should get it? (1), Title (2) and Message (3)." width="280">
 
 **3. Write the advice**
 

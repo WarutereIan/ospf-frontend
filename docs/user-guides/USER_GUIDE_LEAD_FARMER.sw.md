@@ -37,13 +37,13 @@ Mwanakikundi akiweka mazao sokoni, unapata SMS na namba kwenye **Idhini** inaong
 
 Bonyeza **Idhini** chini, au **Kagua bidhaa** **(2)** kwenye Mwanzo inapoonyesha ngapi zinasubiri **(1)**.
 
-<img src="images/en/l-home.webp" alt="Mwanzo wa mkulima kiongozi: bidhaa za kukagua (1) na Kagua bidhaa (2)." width="640">
+<img src="images/sw/l-home.webp" alt="Mwanzo wa mkulima kiongozi: bidhaa za kukagua (1) na Kagua bidhaa (2)." width="640">
 
 **2. Angalia bidhaa**
 
 Kichupo cha kukagua **(1)** kinaorodhesha zinazosubiri. Angalia mkulima na lini alituma (**Piga …** inampigia), aina, daraja, bei kwa kilo na kilo, picha, tarehe ya kuvuna, kituo na maelezo.
 
-<img src="images/en/l-approvals.webp" alt="Idhini: za kukagua (1), bei ya soko (2), Idhinisha (3) na Mrudishie mkulima (4)." width="280">
+<img src="images/sw/l-approvals.webp" alt="Idhini: za kukagua (1), bei ya soko (2), Idhinisha (3) na Mrudishie mkulima (4)." width="280">
 
 **3. Linganisha bei**
 
@@ -71,7 +71,7 @@ Kwenye bidhaa, bonyeza **Idhinisha**.
 
 Kisanduku kinaonyesha wanunuzi wataona nini **(1)**, kwa mfano *John Mutua: Kabode, kilo 200 kwa KSh 40 kwa kilo. Wanunuzi wataiona.*
 
-<img src="images/en/l-approve.webp" alt="Idhinisha bidhaa hii?: wanunuzi wataona nini (1) na Ndiyo, idhinisha (2)." width="280">
+<img src="images/sw/l-approve.webp" alt="Idhinisha bidhaa hii?: wanunuzi wataona nini (1) na Ndiyo, idhinisha (2)." width="280">
 
 **3. Bonyeza Ndiyo, idhinisha**
 
@@ -97,7 +97,7 @@ Kwenye bidhaa, bonyeza **Mrudishie mkulima**.
 
 Chagua angalau sababu moja **(1)**: **Ongeza picha**, **Bei iko juu sana**, **Daraja si sahihi**, **Kiasi (kilo) si sahihi**.
 
-<img src="images/en/l-return.webp" alt="Mrudishie mkulima: sababu (1), Maoni (si lazima) (2) na Rudisha bidhaa (3)." width="280">
+<img src="images/sw/l-return.webp" alt="Mrudishie mkulima: sababu (1), Maoni (si lazima) (2) na Rudisha bidhaa (3)." width="280">
 
 **3. Andika maoni**
 

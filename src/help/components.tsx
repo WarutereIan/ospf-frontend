@@ -22,21 +22,22 @@ import type { HelpCallout, HelpFigure, HelpGuide, HelpValues } from "./types.ts"
 /** **Label**, *term*, (n) and {{value}} as React (text only, never markup). */
 export function HelpText({ text, values = {} }: { text: string; values?: HelpValues }) {
   const t = useT();
-  const filled = text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => String(values[key] ?? ""));
+  // Values are filled after the markup is read: a value may contain "*" (the USSD code *789*3030#).
+  const fill = (x: string) => x.replace(/\{\{(\w+)\}\}/g, (_, key: string) => String(values[key] ?? ""));
   const parts: ReactNode[] = [];
   const re = /\*\*(.+?)\*\*|\*(.+?)\*|\((\d)\)/g;
   let last = 0;
-  for (const m of filled.matchAll(re)) {
+  for (const m of text.matchAll(re)) {
     const at = m.index ?? 0;
-    if (at > last) parts.push(filled.slice(last, at));
+    if (at > last) parts.push(fill(text.slice(last, at)));
     if (m[0].startsWith("**")) {
       parts.push(
         <strong key={at} className="help-ui">
-          {m[1]}
+          {fill(m[1])}
         </strong>,
       );
     } else if (m[0].startsWith("*")) {
-      parts.push(<em key={at}>{m[2]}</em>);
+      parts.push(<em key={at}>{fill(m[2])}</em>);
     } else {
       parts.push(
         <span key={at} className="help-mark-ref" role="img" aria-label={t("help.markLabel", { n: m[3] })}>
@@ -46,7 +47,7 @@ export function HelpText({ text, values = {} }: { text: string; values?: HelpVal
     }
     last = at + m[0].length;
   }
-  if (last < filled.length) parts.push(filled.slice(last));
+  if (last < text.length) parts.push(fill(text.slice(last)));
   return <>{parts}</>;
 }
 

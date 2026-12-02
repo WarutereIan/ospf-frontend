@@ -54,7 +54,7 @@ Mwombe mkulima kiongozi wako au afisa ugani wa wadi yako akusajili. Mpe jina lak
 
 Utapata SMS yenye nenosiri. Kisha unaweza kuingia kwa simu janja, au kupiga **\*789\*3030#** kwa simu yoyote.
 
-<img src="images/en/how-to-join.webp" alt="Jinsi ya kujiunga: sehemu ya wakulima yenye Piga *789*3030# (1), na sehemu ya wanunuzi na washirika (2)." width="280">
+<img src="images/sw/how-to-join.webp" alt="Jinsi ya kujiunga: sehemu ya wakulima yenye Piga *789*3030# (1), na sehemu ya wanunuzi na washirika (2)." width="280">
 
 **Mimi ni mnunuzi, msafirishaji, muuzaji wa pembejeo au meneja wa kituo**
 
@@ -84,7 +84,7 @@ Fungua **ofspmarketplace.com** kwenye kivinjari cha simu au kompyuta yako.
 
 Andika **Namba ya simu au barua pepe** **(1)**, kwa mfano 0712 345 678, na **Nenosiri** **(2)**. Nenosiri lilikuja kwa SMS akaunti yako ilipofunguliwa.
 
-<img src="images/en/login.webp" alt="Kuingia: Namba ya simu au barua pepe (1), Nenosiri (2), Ingia (3), Umesahau nenosiri? (4) na Jinsi ya kujiunga (5)." width="280">
+<img src="images/sw/login.webp" alt="Kuingia: Namba ya simu au barua pepe (1), Nenosiri (2), Ingia (3), Umesahau nenosiri? (4) na Jinsi ya kujiunga (5)." width="280">
 
 **3. Bonyeza Ingia**
 
@@ -114,7 +114,7 @@ Kwenye skrini ya kuingia, bonyeza **Umesahau nenosiri?**.
 
 Andika **Namba ya simu au barua pepe** **(1)** unayotumia kuingia na ubonyeze **Nitumie namba ya siri** **(2)**.
 
-<img src="images/en/forgot-password.webp" alt="Badilisha nenosiri: Namba ya simu au barua pepe (1) na Nitumie namba ya siri (2)." width="280">
+<img src="images/sw/forgot-password.webp" alt="Badilisha nenosiri: Namba ya simu au barua pepe (1) na Nitumie namba ya siri (2)." width="280">
 
 **3. Andika namba ya siri na nenosiri jipya**
 
@@ -136,7 +136,7 @@ Inayohusiana: [Kuingia](USER_GUIDE_FARMER.sw.md#sign-in) · [Siwezi kuingia](USE
 
 Kitufe kiko juu ya kila skrini **(1)** na kwenye skrini ya kuingia. Bonyeza **SW** kwa Kiswahili au **EN** kwa Kiingereza.
 
-<img src="images/en/language-switch.webp" alt="Sehemu ya juu yenye kitufe cha lugha EN | SW (1)." width="640">
+<img src="images/sw/language-switch.webp" alt="Sehemu ya juu yenye kitufe cha lugha EN | SW (1)." width="640">
 
 **2. Endelea kutumia programu**
 
@@ -162,7 +162,7 @@ Inayohusiana: [Wasifu wako](USER_GUIDE_FARMER.sw.md#profile) · [USSD: badilisha
 
 Fungua **Zaidi** → **Wasifu na lugha** (kwenye kompyuta: **Wasifu na lugha** kwenye menyu au juu). Inaonyesha jina na simu yako **(1)**, **Lugha** **(2)** na **Zaidi kukuhusu** **(3)**.
 
-<img src="images/en/profile.webp" alt="Wasifu na lugha: jina na simu yako (1), Lugha (2) na Zaidi kukuhusu (3)." width="280">
+<img src="images/sw/profile.webp" alt="Wasifu na lugha: jina na simu yako (1), Lugha (2) na Zaidi kukuhusu (3)." width="280">
 
 **Nabadilishaje namba yangu ya simu?**
 
@@ -194,13 +194,13 @@ Inayohusiana: [Badilisha lugha](USER_GUIDE_FARMER.sw.md#language) · [Mambo ya k
 
 Kwenye simu, bonyeza **Zaidi** kisha **Miongozo ya jinsi ya kufanya** **(1)**. Kwenye kompyuta, bonyeza **Msaada** kwenye menyu ya kushoto.
 
-<img src="images/en/more-help.webp" alt="Zaidi: Miongozo ya jinsi ya kufanya (1) na Piga *789*3030# (2)." width="640">
+<img src="images/sw/more-help.webp" alt="Zaidi: Miongozo ya jinsi ya kufanya (1) na Piga *789*3030# (2)." width="640">
 
 **2. Tafuta kwa maneno yako**
 
 Andika unachotaka kufanya kwenye kisanduku cha kutafuta **(1)**, kwa mfano *thibitisha malipo* au *uchukuzi*. Makosa ya tahajia si tatizo. Miongozo hufanya kazi hata bila intaneti programu ikishafunguka.
 
-<img src="images/en/help-centre.webp" alt="Miongozo: kisanduku cha kutafuta (1) na kadi za mada (2)." width="280">
+<img src="images/sw/help-centre.webp" alt="Miongozo: kisanduku cha kutafuta (1) na kadi za mada (2)." width="280">
 
 **3. Au fungua mada**
 
@@ -236,7 +236,7 @@ Unaona eneo tu ulilopewa na msimamizi (kaunti, kaunti ndogo au wadi). Mpaka liwe
 
 **Eneo lako: …** na siku 7 zilizopita **(1)**: mazao yaliyowekwa sokoni, maagizo, mizigo iliyofika vituoni na ushauri uliotumwa. Kisha wakulima (waliosajiliwa, wanaotumia, waliojiunga mwezi huu), vituo vya kukusanya, mazao yaliyoletwa wiki 12 zilizopita (pamoja na jedwali), wakulima kwa wadi, **Ripoti za eneo lako** **(2)** na kilichotokea wiki hii.
 
-<img src="images/en/o-area.webp" alt="Eneo langu wiki hii: siku 7 zilizopita (1) na Ripoti za eneo lako (2)." width="280">
+<img src="images/sw/o-area.webp" alt="Eneo langu wiki hii: siku 7 zilizopita (1) na Ripoti za eneo lako (2)." width="280">
 
 **Napakuaje ripoti?**
 
@@ -256,7 +256,7 @@ Inayohusiana: [Tafuta na chuja wakulima](#officer-farmers) · [Tuma ushauri kwa 
 
 Fungua **Wakulima**. Orodha inaanza na eneo lako, pamoja na jina, simu, mahali na tarehe ya kujiunga.
 
-<img src="images/en/o-farmers.webp" alt="Wakulima: Tafuta mkulima (1), Chuja (2) na Pakua wakulima (CSV) (3)." width="640">
+<img src="images/sw/o-farmers.webp" alt="Wakulima: Tafuta mkulima (1), Chuja (2) na Pakua wakulima (CSV) (3)." width="640">
 
 **2. Tafuta au chuja**
 
@@ -284,7 +284,7 @@ Inayohusiana: [Eneo langu wiki hii](#officer-area) · [Tuma ushauri kwa wakulima
 
 Madaraja na vipimo vilivyorekodiwa na vituo vya eneo lako. Chagua kipindi, kaunti ndogo, aina ya kituo na kituo **(1)**. Unaona mizigo iliyopimwa, vipimo vilivyofikia kiwango, iliyokataliwa, madaraja yaliyotolewa, jedwali la vipimo, madaraja wiki kwa wiki na kwa kituo. Bonyeza **Pakua CSV** **(2)**.
 
-<img src="images/en/o-quality.webp" alt="Viwango vya ubora: vichujio (1) na Pakua CSV (2)." width="640">
+<img src="images/sw/o-quality.webp" alt="Viwango vya ubora: vichujio (1) na Pakua CSV (2)." width="640">
 
 **Muhtasari wa maeneo ni nini?**
 
@@ -294,7 +294,7 @@ Kwa mipango na ripoti: mauzo kwa mahali au mzigo kwa mahali, kwa kipindi, kwa ka
 
 Vituo vya eneo lako: jumla **(1)**, na kwa kila kituo **(2)** meneja wake (**Piga simu**), mzigo, nafasi, kilichoingia na kutoka leo na hali, pamoja na ramani.
 
-<img src="images/en/o-centres.webp" alt="Vituo vya kukusanya: jumla (1) na kituo (2)." width="640">
+<img src="images/sw/o-centres.webp" alt="Vituo vya kukusanya: jumla (1) na kituo (2)." width="640">
 
 Inayohusiana: [Eneo langu wiki hii](#officer-area)
 
@@ -306,15 +306,15 @@ Inayohusiana: [Eneo langu wiki hii](#officer-area)
 
 *Tuma ushauri kwa SMS na kwenye programu kwa eneo lako, wadi, kikundi au mkulima mmoja.*
 
-**1. Fungua Ushauri wa kilimo**
+**1. Fungua Tuma ushauri**
 
-Fungua **Ushauri wa kilimo** (au **Tuma ushauri** kwenye **Eneo langu**, au **Tuma ushauri kwa mkulima huyu** kwenye ukurasa wa mkulima).
+Fungua **Tuma ushauri** kwenye menyu (au kitufe cha **Tuma ushauri** kwenye **Eneo langu**, au **Tuma ushauri kwa mkulima huyu** kwenye ukurasa wa mkulima).
 
 **2. Chagua atakayeupata**
 
 Chini ya **Nani aupate?** **(1)** chagua eneo lako lote, kaunti ndogo moja, wadi moja, kikundi kimoja, au mkulima mmoja. Skrini inaonyesha utawafikia wakulima wangapi, kwa SMS na kwenye programu.
 
-<img src="images/en/o-advice.webp" alt="Ushauri wa kilimo: Nani aupate? (1), Kichwa (2) na Ujumbe (3)." width="280">
+<img src="images/sw/o-advice.webp" alt="Tuma ushauri: Nani aupate? (1), Kichwa (2) na Ujumbe (3)." width="280">
 
 **3. Andika ushauri**
 
@@ -378,7 +378,7 @@ Inayohusiana: [Umesahau nenosiri](USER_GUIDE_FARMER.sw.md#forgot-password) · [H
 
 Simu ikikosa mtandao, ukanda wa juu **(1)** unasema huna mtandao: unaweza kuangalia, lakini mabadiliko hayatatumwa mpaka mtandao urudi.
 
-<img src="images/en/offline.webp" alt="Mwanzo ukiwa na ukanda wa kutokuwa na mtandao juu (1)." width="280">
+<img src="images/sw/offline.webp" alt="Mwanzo ukiwa na ukanda wa kutokuwa na mtandao juu (1)." width="280">
 
 **Orodha inasema hakuna mtandao, na Jaribu tena**
 

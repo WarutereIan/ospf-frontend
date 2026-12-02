@@ -320,15 +320,15 @@ When the farmer accepts, you get an SMS and the order shows **Accepted — pay �
 
 The sheet shows the **Amount to pay** and the farmer's **M-Pesa number** **(1)** (**Copy number**). Send the money from your phone or bank.
 
-<img src="images/en/b-pay.webp" alt="Pay sheet: the farmer's M-Pesa number (1), How did you pay? (2), the code (3), I sent … (4) and Send — I have paid (5)." width="280">
+<img src="images/en/b-pay.webp" alt="Pay sheet: the farmer's M-Pesa number (1), How did you pay? (2), the code (3) and I sent KSh … to … (4)." width="280">
 
 **3. Type the payment code**
 
-Choose **How did you pay?** **(2)** (**M-Pesa** or **Bank transfer**), type the **M-Pesa code** **(3)** (for example SKX7Y2QW1P) or **Bank reference**, the **Date you paid** and a **Note (optional)**.
+Choose **How did you pay?** **(2)**: **M-Pesa**, **Bank transfer** or **Cash**. Type the **M-Pesa code** **(3)** (for example SKX7Y2QW1P) or **Bank reference**, the **Date you paid** and a **Note (optional)**. For cash, the note is needed: who received it and where.
 
-**4. Confirm and send**
+**4. Tell the farmer you paid**
 
-Tick **I sent KSh … to …** **(4)** and press **Send — I have paid** **(5)**. The order shows that you paid and are waiting for the farmer to confirm. Then the centre prepares your order.
+Press **I sent KSh … to …** **(4)**. The order shows that you paid and are waiting for the farmer to confirm. Then the centre prepares your order.
 
 > **Careful:** Type the code exactly as in your M-Pesa SMS. A code can only be used once.
 

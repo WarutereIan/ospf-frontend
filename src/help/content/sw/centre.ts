@@ -156,14 +156,14 @@ export const centre: HelpGuide[] = [
     keywords: ["namba ya kuchukua", "kukabidhi", "amechukua", "mnunuzi anachukua", "kitambulisho", "hana namba", "hand over", "pickup code"],
     hero: { kind: "illustration", name: "pickup-code", alt: "" },
     steps: [
-      { title: "Fungua agizo mnunuzi akifika", body: ["Fungua agizo lililotolewa na ubonyeze **Mkabidhi mnunuzi**."] },
+      { title: "Fungua agizo mnunuzi akifika", body: ["Fomu ya kukabidhi inaomba namba unapokabidhi kutoka fungu (mwongozo uliotangulia). Kwa agizo lililokwisha kutolewa, kwa mfano kwa sehemu, lifungue na ubonyeze **Mkabidhi mnunuzi**."] },
       {
         title: "Omba namba ya kuchukua",
         body: ["Omba **Namba ya kuchukua ya mnunuzi** (1): tarakimu 6 zilizo kwenye agizo lake au SMS yake. Iandike. Inahakikiwa na agizo; namba isiyo sahihi inakataliwa."],
-        figure: { kind: "shot", id: "c-collect", alt: "Kukabidhi: Namba ya kuchukua ya mnunuzi (1) na kitufe cha kurekodi kukabidhi (2)." },
+        figure: { kind: "shot", id: "c-collect", alt: "Kukabidhi agizo lililotolewa: Namba ya kuchukua ya mnunuzi (1) na Weka imechukuliwa (2)." },
       },
       { title: "Hana namba? Andika anayechukua", body: ["Mtu asipoweza kutoa namba (kwa mfano mtu anamchukulia mnunuzi), chagua **Mnunuzi hana namba**. Angalia kitambulisho chake na uandike jina lake kama lilivyo kwenye kitambulisho, simu, **Namba ya kitambulisho** na kwa nini hakuna namba. Mnunuzi anapata SMS ya aliyechukua."] },
-      { title: "Rekodi kukabidhi", body: ["Bonyeza kitufe (2) kurekodi. Agizo linaonyesha limekabidhiwa."] },
+      { title: "Rekodi kukabidhi", body: ["Bonyeza **Weka imechukuliwa** (2). Agizo linaonyesha limekabidhiwa."] },
     ],
     callouts: [{ tone: "warning", text: "Kabidhi tu kwa namba sahihi, au ukiwa umeandika maelezo ya kitambulisho cha anayechukua. Usimkabidhi mtu usiyeweza kumtambua." }],
     related: ["centre-release", "buyer-collect"],

@@ -72,9 +72,9 @@ describe("help end to end", { skip: !BASE && "set BASE to a running app" }, () =
     const { ctx, page } = await contextFor("farmer", PHONE);
     try {
       await page.goto(`${BASE}/dashboard/farmer/home`);
-      await page.getByRole("button", { name: /^More$/ }).click();
-      const sheet = page.getByRole("dialog");
-      await sheet.getByRole("link", { name: "How-to guides" }).click();
+      // "More" is a sheet on some builds and a page on others: either way it lists How-to guides.
+      await page.getByRole("navigation").getByRole("link", { name: /^More$/ }).or(page.getByRole("button", { name: /^More$/ })).first().click();
+      await page.getByRole("link", { name: "How-to guides" }).first().click();
       await page.waitForURL(/\/dashboard\/help$/);
       await page.getByRole("heading", { level: 1, name: "How-to guides" }).waitFor();
       await noSideScroll(page);

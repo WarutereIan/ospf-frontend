@@ -227,14 +227,14 @@ export const centre: HelpGuide[] = [
     steps: [
       {
         title: "Open the order when the buyer comes",
-        body: ["Open the released order and press **Hand over to buyer**."],
+        body: ["The hand-over sheet asks for the code when you hand over from a batch (previous guide). For an order already released, for example in parts, open it and press **Hand over to buyer**."],
       },
       {
         title: "Ask for the pickup code",
         body: [
           "Ask for the **Buyer's pickup code** (1): 6 digits on their order page or in their SMS. Type it. It is checked against the order; a wrong code is refused.",
         ],
-        figure: { kind: "shot", id: "c-collect", alt: "Hand over: Buyer's pickup code (1) and the button that records the hand-over (2)." },
+        figure: { kind: "shot", id: "c-collect", alt: "Hand over a released order: Buyer's pickup code (1) and Mark as collected (2)." },
       },
       {
         title: "No code? Record who collects",
@@ -244,7 +244,7 @@ export const centre: HelpGuide[] = [
       },
       {
         title: "Record the hand-over",
-        body: ["Press the button (2) to record it. The order shows it was handed over."],
+        body: ["Press **Mark as collected** (2). The order shows it was handed over."],
       },
     ],
     callouts: [{ tone: "warning", text: "Hand over only with the right code, or with the collector's ID details written down. Never hand over to someone you cannot identify." }],

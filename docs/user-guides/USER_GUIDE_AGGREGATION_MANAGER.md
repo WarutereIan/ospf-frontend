@@ -27,7 +27,7 @@ In the app: **More** → **How-to guides** (phones) or **Help** in the menu (com
 
 **Orders and hand-over**
 
-- [Prepare and release an order](#centre-release)
+- [Prepare an order and hand it to the buyer](#centre-release)
 - [Hand over to the buyer with the pickup code](#centre-handover)
 - [Hand an order to a transporter](#centre-transporter)
 - [Farm-pickup orders: receive and quality check](#centre-farm-pickup)
@@ -246,9 +246,9 @@ Your account is created by the office and linked to your centre. You land on **T
 
 **What is on Today?**
 
-In and out today **(1)**: kg, deliveries, dispatches and orders. Stock at the centre against your space. **Age of the stock** **(2)**: *Fresh* (under 5 days), *Ageing* (5 to 7 days), *Critical* (over 7 days); press a band to open **Stock** filtered to it. Then your work **(3)**: deliveries to weigh, farm pickups to receive, orders to quality check, orders to prepare and orders ready to release.
+Your work comes first **(1)**: **Deliveries to weigh**, farm pickups to receive, orders to quality check and orders to prepare. Each job has its button **(2)**. Below your work, a summary shows **In today**, **Out today** and the stock in now against your space; press it to open **Stock**, where the age bands are: *Fresh* (under 5 days), *Ageing* (5 to 7 days), *Critical* (over 7 days).
 
-<img src="images/en/c-today.webp" alt="Today: in and out today (1), the age of the stock (2) and your work (3)." width="280">
+<img src="images/en/c-today.webp" alt="Today: your work (1) and the button on a job (2)." width="280">
 
 **What are the alerts?**
 
@@ -258,7 +258,7 @@ Low stock, batches older than 7 days and a store that is almost full. You also g
 
 Bottom buttons: **Today**, **Stock in**, **Orders**, **Stock**. **More** holds **Receive from ward**, **Stock out**, **Match orders to stock**, **Reports**, **Farmers**, **Profile and language**, help and sign out.
 
-Related: [Weigh a booked delivery](#centre-weigh) · [Prepare and release an order](#centre-release)
+Related: [Weigh a booked delivery](#centre-weigh) · [Prepare an order and hand it to the buyer](#centre-release)
 
 ---
 
@@ -286,7 +286,7 @@ Choose the grade, or use **Grade with the checklist**. Add a note if needed (for
 
 **4. Confirm**
 
-Confirm the weight. The produce is in stock but not on sale yet: the farmer is asked to confirm the price first (an SMS and a card on their Home). After the farmer says yes and the lead farmer checks it, buyers can see it.
+Press **Confirm weight**. The produce is in stock but not on sale yet: the farmer is asked to confirm the price first (an SMS and a card on their Home). After the farmer says yes and the lead farmer checks it, buyers can see it.
 
 > **Good to know:** To refuse a delivery, press **Turn away**, choose or write a reason (for example **Rotten or spoiled**) and confirm. The farmer gets an SMS.
 
@@ -370,7 +370,7 @@ Produce received, received from a ward centre, dispatch notes and pickups receiv
 
 **What is on a receipt?**
 
-The centre, receipt number, date, farmer, variety, grade, quantity, notes, who recorded it, the batch code and a QR code. Anyone can scan the QR code to see where the produce came from. Use **Save picture**, **Save PDF** or **Print**.
+The centre, receipt number, date, farmer, variety, grade, quantity, notes, who recorded it, the batch code and a QR code. Anyone can scan the QR code to see where the produce came from. Use **Save picture**, **Save PDF** or **Print**, and **Print bag label** for a label to stick on the bags.
 
 <img src="images/illustrations/receipt-qr.svg" alt="A receipt with a QR code being scanned by a phone." width="200">
 
@@ -388,9 +388,9 @@ Related: [Record a walk-in delivery](#centre-walkin) · [Stock: age, batch detai
 
 <a id="centre-release"></a><a id="8-prepare-and-release-an-order-buyer-collects"></a>
 
-### Prepare and release an order
+### Prepare an order and hand it to the buyer
 
-*Prepare a paid order and release it from a batch, all at once or in parts.*
+*Prepare a paid order, tell the buyer to come, and hand it over from a batch with the pickup code.*
 
 An order reaches your centre once the farmer has confirmed the buyer's payment.
 
@@ -400,25 +400,25 @@ Open **Orders**. Use the filters **(1)** and search, and press **Open order** **
 
 <img src="images/en/c-orders.webp" alt="Orders: the filters (1) and Open order (2)." width="280">
 
-**2. Check it and start**
+**2. Prepare it**
 
 The order page shows the steps **(1)**, the produce, grade and quantity, the payment, how it is collected, the batch and the buyer and farmer with **Call** buttons. Press the next action **(2)**: **Start preparing**.
 
 <img src="images/en/c-order.webp" alt="An order at the centre: the steps (1) and the next action (2)." width="280">
 
-**3. Choose the batch and quantity**
+**3. Tell the buyer to come**
 
-When it is ready, the release sheet opens. Under **Take it from batch** **(1)**, stock set aside for the order comes first, then the right grade, oldest first; a warning shows if the grade differs. Under **Quantity to release** **(2)** you can release part now and the rest later.
+When it is packed, press **Ready: tell the buyer to come**. The buyer gets an SMS that the order is ready and brings the pickup code.
 
-<img src="images/en/c-release.webp" alt="Release sheet: Take it from batch (1), Quantity to release (2) and Release … kg (3)." width="280">
+**4. Choose the batch and quantity**
 
-**4. Add the vehicle and photos**
+When the buyer comes, press **Hand over to buyer**. Under **Take it from batch** **(1)**, stock set aside for the order comes first, then the right grade, oldest first; a warning shows if the grade differs. Under **Quantity to release** **(2)** you can hand over part now and the rest later.
 
-Fill **Vehicle and driver (Optional)** (number plate, driver's name and phone), dispatch notes and photos of the load.
+<img src="images/en/c-release.webp" alt="Hand-over sheet: Take it from batch (1), Quantity to release (2) and Hand over … kg (3)." width="280">
 
-**5. Release**
+**5. Check the code and hand over**
 
-Press **Release … kg** **(3)**. The stock is updated and the dispatch note opens. When the buyer comes, hand it over with the pickup code.
+Type the **Buyer's pickup code** (or choose **The buyer has no code**; see the next guide), add photos of the load if you want, and press **Hand over … kg** **(3)**. The stock is updated and the dispatch note opens.
 
 > **Careful:** Check with the buyer before releasing a different grade from the one ordered.
 
@@ -436,13 +436,13 @@ Related: [Hand over to the buyer with the pickup code](#centre-handover) · [Han
 
 **1. Open the order when the buyer comes**
 
-Open the released order and press **Hand over to buyer**.
+The hand-over sheet asks for the code when you hand over from a batch (previous guide). For an order already released, for example in parts, open it and press **Hand over to buyer**.
 
 **2. Ask for the pickup code**
 
 Ask for the **Buyer's pickup code** **(1)**: 6 digits on their order page or in their SMS. Type it. It is checked against the order; a wrong code is refused.
 
-<img src="images/en/c-collect.webp" alt="Hand over: Buyer's pickup code (1) and the button that records the hand-over (2)." width="280">
+<img src="images/en/c-collect.webp" alt="Hand over a released order: Buyer's pickup code (1) and Mark as collected (2)." width="280">
 
 **3. No code? Record who collects**
 
@@ -450,11 +450,11 @@ If the person cannot give the code (for example someone collects for the buyer),
 
 **4. Record the hand-over**
 
-Press the button **(2)** to record it. The order shows it was handed over.
+Press **Mark as collected** **(2)**. The order shows it was handed over.
 
 > **Careful:** Hand over only with the right code, or with the collector's ID details written down. Never hand over to someone you cannot identify.
 
-Related: [Prepare and release an order](#centre-release) · [Collect at the centre with your pickup code](USER_GUIDE_BUYER.md#buyer-collect)
+Related: [Prepare an order and hand it to the buyer](#centre-release) · [Collect at the centre with your pickup code](USER_GUIDE_BUYER.md#buyer-collect)
 
 ---
 
@@ -476,7 +476,7 @@ When the driver arrives, press **Hand over to the driver**. Choose the batch and
 
 The order shows it is waiting for the transporter to pick it up. The transporter updates the job until delivery.
 
-Related: [Prepare and release an order](#centre-release) · [Take a delivery job](USER_GUIDE_TRANSPORT_PROVIDER.md#transport-job)
+Related: [Prepare an order and hand it to the buyer](#centre-release) · [Take a delivery job](USER_GUIDE_TRANSPORT_PROVIDER.md#transport-job)
 
 ---
 
@@ -502,7 +502,7 @@ Press **Quality check**. Choose **Approve – good to send** or **Reject – not
 
 An approved order is then released and handed over like any other order.
 
-Related: [Prepare and release an order](#centre-release) · [Hand over to the buyer with the pickup code](#centre-handover)
+Related: [Prepare an order and hand it to the buyer](#centre-release) · [Hand over to the buyer with the pickup code](#centre-handover)
 
 ---
 
@@ -528,7 +528,7 @@ Choose how long to hold it (3, 7 or 14 days) and save. Stock set aside is used f
 
 > **Good to know:** Use **Change what is set aside** or **Put back** to free it.
 
-Related: [Prepare and release an order](#centre-release) · [Stock: age, batch details and losses](#centre-stock)
+Related: [Prepare an order and hand it to the buyer](#centre-release) · [Stock: age, batch details and losses](#centre-stock)
 
 ---
 
@@ -736,6 +736,6 @@ Put the stock back first (**Match orders to stock** → **Put back**).
 
 If the buyer reports a problem, the order shows it and the office contacts the buyer and farmer. Keep your receipts and photos.
 
-Related: [Prepare and release an order](#centre-release) · [Hand over to the buyer with the pickup code](#centre-handover) · [No network or the app is slow](USER_GUIDE_FARMER.md#no-network)
+Related: [Prepare an order and hand it to the buyer](#centre-release) · [Hand over to the buyer with the pickup code](#centre-handover) · [No network or the app is slow](USER_GUIDE_FARMER.md#no-network)
 
 ---

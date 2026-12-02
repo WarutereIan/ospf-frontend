@@ -27,7 +27,7 @@ Every guide shared by several roles (signing in, language, profile, no network) 
 | What | Command | Notes |
 |---|---|---|
 | Screenshots of the real app | `BASE=http://localhost:5295 API=http://localhost:3195/api/v1 npm run help:shots` | One command, any running stack (a test stack: it creates orders, payments, trips, requests and offers through the API, find-or-create). Phone 360 × 740 at 2×, desk 1366 × 768, English and Kiswahili UI, WebP. Writes `src/help/shots/{en,sw}/*.webp` and `src/help/shots.{en,sw}.json`. Re-shoot some: `-- --only f-order-new,b-pay`; one language: `-- --lang sw`; keep raw pictures and failure screenshots: `HELP_SHOTS_DEBUG=/tmp/shots`. Accounts default to the backend seed; override with `HELP_SHOTS_USERS`. |
-| USSD screens | `BACKEND_DIR=../backend npm run help:ussd` | Renders the backend's own USSD screens and texts into `src/help/ussd-screens.json`. |
+| USSD screens | `BACKEND_DIR=../backend npm run help:ussd` | Renders the backend's own USSD screens and texts into `src/help/ussd-screens.{en,sw}.json`. |
 | These markdown files and PDFs | `npm run help:docs` (`-- --no-pdf` for markdown only) | Figures are photographed with their numbered marks into `images/`. |
 | Checks | `npm run test:help` and `BASE=… npm run test:help:e2e` | Guide integrity, marks, step rules, English/Kiswahili parity, labels, search with real queries; end-to-end: help opens from More / the sidebar and from a How do I…? link, on a phone and a desk. |
 

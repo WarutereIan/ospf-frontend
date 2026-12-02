@@ -319,7 +319,7 @@ export const farmer: HelpGuide[] = [
     steps: [
       {
         title: "Fungua orodha",
-        body: ["Fungua **Uza** na uangalie **Wanunuzi wanaotafuta mazao** (Mwanzo unaonyesha wangapi). Kila ombi (1) linaonyesha mnunuzi, aina, kilo, daraja, bei, tarehe na mahali. Maombi yenye nyaraka yana alama ya *Ina nyaraka*."],
+        body: ["Fungua **Uza** na uangalie **Wanunuzi wanaotafuta mazao** (Mwanzo unaonyesha wangapi). Kila ombi (1) linaonyesha mnunuzi, aina, kilo, daraja, bei, tarehe na mahali. Maombi yenye nyaraka yana alama ya **Ina nyaraka**."],
         figure: { kind: "shot", id: "f-requests", alt: "Wanunuzi wanaotafuta mazao: ombi (1) na kitufe cha kutuma bei yako (2)." },
       },
       {
@@ -329,8 +329,8 @@ export const farmer: HelpGuide[] = [
       },
       {
         title: "Tuma bei yako",
-        body: ["Bonyeza kitufe cha kutuma bei yako. Andika kilo ngapi (1) unaweza kuleta na bei yako kwa kilo (2). Unaweza kuongeza lini yatakuwa tayari, ujumbe, na kwa ombi lenye nyaraka hati yako (kwa mfano cheti cha ubora). Tuma (3)."],
-        figure: { kind: "shot", id: "f-request-price", alt: "Tuma bei yako: kilo ngapi (1), bei yako kwa kilo (2) na kitufe cha kutuma (3)." },
+        body: ["Bonyeza **Tuma bei yako**. Andika bei yako kwa kilo (1) na kilo ngapi (2) unaweza kuleta. Unaweza kuongeza lini yatakuwa tayari, ujumbe, na kwa ombi lenye nyaraka hati yako (kwa mfano cheti cha ubora). Bonyeza **Tuma bei** (3)."],
+        figure: { kind: "shot", id: "f-request-price", alt: "Tuma bei yako: bei yako kwa kilo (1), kilo ngapi (2) na Tuma bei (3)." },
       },
       { title: "Subiri mnunuzi", body: ["Ombi likiwa wazi unaweza **Badilisha bei yangu** au **Ondoa bei yangu**. Mnunuzi akikuchagua, agizo linaundwa ili ulikubali. Asipokuchagua, unaambiwa amechagua mkulima mwingine."] },
     ],
