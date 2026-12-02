@@ -4,9 +4,15 @@
  */
 import { lazy, type ComponentType } from "react";
 import { loaders } from "./loaders";
+import { getCurrentLanguage, loadLanguage } from "@/i18n/core";
 
 function lazyNamed<M, K extends keyof M>(factory: () => Promise<M>, name: K) {
-  return lazy(async () => ({ default: (await factory())[name] as unknown as ComponentType }));
+  return lazy(async () => {
+    const mod = await factory();
+    // The page registered its strings: wait for their Kiswahili copy when in use (no English flash).
+    await loadLanguage(getCurrentLanguage());
+    return { default: mod[name] as unknown as ComponentType };
+  });
 }
 
 export const RegisterPage = lazyNamed(loaders.RegisterPage, "RegisterPage");

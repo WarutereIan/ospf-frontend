@@ -1,26 +1,17 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { type ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { ProfileProvider } from "@/contexts/ProfileContext";
-import { InputProvider } from "@/contexts/InputContext";
-import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
-import { TransportProvider } from "@/contexts/TransportContext";
-import { AggregationProvider } from "@/contexts/AggregationContext";
-import { PaymentProvider } from "@/contexts/PaymentContext";
-import { NotificationProvider } from "@/contexts/NotificationContext";
-import { AnalyticsProvider } from "@/contexts/AnalyticsContext";
-import { CatalogProvider } from "@/contexts/CatalogContext";
 import { I18nProvider, LanguageSync } from "@/i18n";
-import { Layout } from "@/components/layout/Layout";
+import { SignedInShell } from "@/components/layout/lazy-shell";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { LiveAnnouncer } from "@/components/layout/LiveAnnouncer";
 import { VercelAnalytics } from "@/components/layout/VercelAnalytics";
 import { Toaster } from "@/components/ui/toaster";
-import { PushNotificationPrompt } from "@/components/notifications/PushNotificationPrompt";
 import { LoginPage } from "@/pages/auth/LoginPage";
 import { NotFoundRoute } from "@/pages/NotFoundPage";
 import { LEGACY_LINK_PATTERNS, legacyLinkTarget } from "@/lib/notification-links";
 import { homePathForRole } from "@/lib/navigation";
+// Static: /dashboard only redirects, a lazy chunk would add a round trip before the home screen.
+import { DashboardPage } from "@/pages/dashboard/DashboardPage";
 import {
   RegisterPage,
   ForgotPasswordPage,
@@ -43,7 +34,6 @@ import {
   Centers,
   ChangePasswordPage,
   CommoditySettings,
-  DashboardPage,
   FarmerAdvice,
   FarmerGroups,
   FarmerHome,
@@ -95,36 +85,6 @@ import {
   FarmerSales,
 } from "@/routes/pages";
 
-/**
- * Per-user data providers. Keyed on the user id so that logging out / in as a
- * different user remounts them with empty state: the next user on a shared
- * device never sees the previous user's data.
- */
-function UserScopedProviders({ children }: { children: ReactNode }) {
-  const { userId } = useAuth();
-  return (
-    <CatalogProvider key={userId ?? "anonymous"}>
-      <ProfileProvider>
-        <InputProvider>
-          <MarketplaceProvider>
-            <TransportProvider>
-              <AggregationProvider>
-                <PaymentProvider>
-                  <NotificationProvider>
-                    <AnalyticsProvider>
-                      {children}
-                    </AnalyticsProvider>
-                  </NotificationProvider>
-                </PaymentProvider>
-              </AggregationProvider>
-            </TransportProvider>
-          </MarketplaceProvider>
-        </InputProvider>
-      </ProfileProvider>
-    </CatalogProvider>
-  );
-}
-
 /** Farmers and buyers have their own payments screens; everyone else keeps the shared one. */
 function PaymentsRoute() {
   const { role } = useAuth();
@@ -170,8 +130,7 @@ export function App() {
       <BrowserRouter>
         <AuthProvider>
           <LanguageSync />
-          <UserScopedProviders>
-            <Routes>
+          <Routes>
               {/* Public routes */}
               <Route element={<PublicShell />}>
                 <Route path="/login" element={<LoginPage />} />
@@ -184,8 +143,8 @@ export function App() {
               {/* Unknown paths: inside the app shell when signed in, a simple public page otherwise */}
               <Route path="*" element={<NotFoundRoute />} />
 
-              {/* Signed-in routes inside the app shell */}
-              <Route element={<Layout />}>
+              {/* Signed-in routes inside the app shell (providers + Layout, loaded lazily) */}
+              <Route element={<SignedInShell />}>
             <Route path="/marketplace" element={<Navigate to="/dashboard" replace />} />
             <Route path="/farmer/marketplace" element={<Navigate to="/dashboard/farmer/sell" replace />} />
             <Route path="/dashboard/buyer/marketplace" element={<BuyerMarketplace />} />
@@ -304,10 +263,8 @@ export function App() {
               <Route key={pattern} path={pattern} element={<LegacyLinkRedirect />} />
             ))}
               </Route>
-            </Routes>
-          </UserScopedProviders>
+          </Routes>
           <Toaster />
-          <PushNotificationPrompt />
           <LiveAnnouncer />
           <VercelAnalytics />
         </AuthProvider>

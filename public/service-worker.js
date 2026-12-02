@@ -14,6 +14,9 @@ const SHELL_CACHE = 'ofsp-shell-v2';
 const ASSET_CACHE = 'ofsp-assets-v2';
 const KEEP_CACHES = [CACHE_NAME, STATIC_CACHE_NAME, SHELL_CACHE, ASSET_CACHE];
 const SHELL_URL = '/';
+// The app's index.html, fetched by name: "/" itself is the public landing page
+// (vercel.json redirects it), so it must never be stored as the app shell.
+const SHELL_SOURCE_URL = '/index.html';
 const OFFLINE_URL = '/offline.html';
 const OFFLINE_SCRIPT_URL = '/offline.js';
 const LANDING_URL = '/landing-page.html';
@@ -82,8 +85,8 @@ async function storeShell(response) {
 /** Cache index.html and the hashed JS/CSS it references, so the app opens offline. */
 async function precacheShell() {
   try {
-    const response = await fetch(SHELL_URL, { cache: 'reload' });
-    if (response.ok) await storeShell(response);
+    const response = await fetch(SHELL_SOURCE_URL, { cache: 'reload' });
+    if (response.ok && !response.redirected) await storeShell(response);
   } catch (err) {
     console.warn('[Service Worker] Shell precache failed:', err);
   }
@@ -206,11 +209,12 @@ async function offlineResponse() {
 async function handleNavigation(event) {
   const { request } = event;
   const url = new URL(request.url);
-  const isLanding = url.pathname === LANDING_URL;
+  // "/" is the public landing page: serve it directly (no app download, no redirect).
+  const isLanding = url.pathname === LANDING_URL || url.pathname === '/';
   const shell = await caches.open(SHELL_CACHE);
   const cachedShell = await shell.match(isLanding ? LANDING_URL : SHELL_URL, MATCH);
   try {
-    const network = fetch(request);
+    const network = fetch(url.pathname === '/' ? LANDING_URL : request);
     const response = await (cachedShell ? Promise.race([network, timeout(NAVIGATION_TIMEOUT_MS)]) : network);
     const type = response.headers.get('content-type') || '';
     if (response.ok && type.includes('text/html')) {
