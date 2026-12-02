@@ -19,9 +19,9 @@ export const centre: HelpGuide[] = [
       {
         title: "What is on Today?",
         body: [
-          "Your work comes first (1): **Deliveries to weigh**, farm pickups to receive, orders to quality check and orders to prepare, each with its button. Below, a summary (2) shows **In today**, **Out today** and the stock in now against your space; press it to open **Stock**, where the age bands are: *Fresh* (under 5 days), *Ageing* (5 to 7 days), *Critical* (over 7 days).",
+          "Your work comes first (1): **Deliveries to weigh**, farm pickups to receive, orders to quality check and orders to prepare. Each job has its button (2). Below your work, a summary shows **In today**, **Out today** and the stock in now against your space; press it to open **Stock**, where the age bands are: *Fresh* (under 5 days), *Ageing* (5 to 7 days), *Critical* (over 7 days).",
         ],
-        figure: { kind: "shot", id: "c-today", alt: "Today: your work (1) and in and out today (2)." },
+        figure: { kind: "shot", id: "c-today", alt: "Today: your work (1) and the button on a job (2)." },
       },
       {
         title: "What are the alerts?",
@@ -176,9 +176,9 @@ export const centre: HelpGuide[] = [
     id: "centre-release",
     audience: AUD,
     category: "c-orders",
-    title: "Prepare and release an order",
-    summary: "Prepare a paid order and release it from a batch, all at once or in parts.",
-    keywords: ["release", "prepare", "dispatch", "order", "ready for collection", "start preparing", "batch", "toa"],
+    title: "Prepare an order and hand it to the buyer",
+    summary: "Prepare a paid order, tell the buyer to come, and hand it over from a batch with the pickup code.",
+    keywords: ["release", "prepare", "dispatch", "order", "ready for collection", "start preparing", "batch", "hand over", "toa"],
     intro: ["An order reaches your centre once the farmer has confirmed the buyer's payment."],
     steps: [
       {
@@ -187,26 +187,28 @@ export const centre: HelpGuide[] = [
         figure: { kind: "shot", id: "c-orders", alt: "Orders: the filters (1) and Open order (2)." },
       },
       {
-        title: "Check it and start",
+        title: "Prepare it",
         body: [
-          "The order page shows the steps (1), the produce, grade and quantity, the payment, how it is collected, the batch and the buyer and farmer with **Call** buttons. Press the next action (2): **Start preparing**, then **Ready: tell the buyer to come** when it is packed.",
+          "The order page shows the steps (1), the produce, grade and quantity, the payment, how it is collected, the batch and the buyer and farmer with **Call** buttons. Press the next action (2): **Start preparing**.",
         ],
         figure: { kind: "shot", id: "c-order", alt: "An order at the centre: the steps (1) and the next action (2)." },
       },
       {
+        title: "Tell the buyer to come",
+        body: ["When it is packed, press **Ready: tell the buyer to come**. The buyer gets an SMS that the order is ready and brings the pickup code."],
+      },
+      {
         title: "Choose the batch and quantity",
         body: [
-          "Press **Release to buyer** to open the release sheet. Under **Take it from batch** (1), stock set aside for the order comes first, then the right grade, oldest first; a warning shows if the grade differs. Under **Quantity to release** (2) you can release part now and the rest later.",
+          "When the buyer comes, press **Hand over to buyer**. Under **Take it from batch** (1), stock set aside for the order comes first, then the right grade, oldest first; a warning shows if the grade differs. Under **Quantity to release** (2) you can hand over part now and the rest later.",
         ],
-        figure: { kind: "shot", id: "c-release", alt: "Release sheet: Take it from batch (1), Quantity to release (2) and Release … kg (3)." },
+        figure: { kind: "shot", id: "c-release", alt: "Hand-over sheet: Take it from batch (1), Quantity to release (2) and Hand over … kg (3)." },
       },
       {
-        title: "Add the vehicle and photos",
-        body: ["Fill **Vehicle and driver (Optional)** (number plate, driver's name and phone), dispatch notes and photos of the load."],
-      },
-      {
-        title: "Release",
-        body: ["Press **Release … kg** (3). The stock is updated and the dispatch note opens. When the buyer comes, hand it over with the pickup code."],
+        title: "Check the code and hand over",
+        body: [
+          "Type the **Buyer's pickup code** (or choose **The buyer has no code**; see the next guide), add photos of the load if you want, and press **Hand over … kg** (3). The stock is updated and the dispatch note opens.",
+        ],
       },
     ],
     callouts: [{ tone: "warning", text: "Check with the buyer before releasing a different grade from the one ordered." }],

@@ -179,6 +179,40 @@ const readyToSell = memo("readyToSell", async () => {
   return api.post("centre", "/aggregation/stock-in", { centerId: c.id, farmerId: f.id, variety: "KABODE", quantity: 50, qualityGrade: "B", notes: "Sorted roots" }, { ok: false });
 });
 
+/**
+ * A load on its way from a ward centre to the main centre (for "Receive from
+ * ward"): a ward centre linked to John's main centre, its manager (made by the
+ * administrator), a delivery there and a transfer sent to the main centre.
+ */
+const WARD_MANAGER = { email: "ruth.ndunda@example.com", phone: "+254700100203", password: "Demo#Pass123" };
+const wardLoad = memo("wardLoad", async () => {
+  const main = await centre();
+  const incoming = list(await api.get("centre", `/aggregation/transfers/incoming?centerId=${main.id}`).catch(() => []));
+  if (incoming.length) return incoming[0];
+  const centres = list(await api.get("admin", "/aggregation/centers"));
+  let ward = centres.find((c) => String(c.centerType).toUpperCase() === "SATELLITE" && c.mainCenterId === main.id);
+  if (!ward) {
+    ward = await api.post("admin", "/aggregation/centers", {
+      name: "Kangundo East Ward Centre", location: "Kangundo East, near the chief's office", county: "Machakos", subCounty: "Kangundo",
+      centerType: "SATELLITE", mainCenterId: main.id, totalCapacity: 2000, status: "OPERATIONAL", coordinates: "-1.2833,37.3167",
+    }, { ok: false });
+    if (ward?.error) return null;
+  }
+  const users = list(await api.get("admin", "/users?limit=200&role=AGGREGATION_MANAGER"));
+  if (!users.some((u) => u.email === WARD_MANAGER.email)) {
+    await api.post("admin", "/users", {
+      email: WARD_MANAGER.email, phone: WARD_MANAGER.phone, password: WARD_MANAGER.password, role: "AGGREGATION_MANAGER",
+      profile: { firstName: "Ruth", lastName: "Ndunda", county: "Machakos", subcounty: "Kangundo", aggregationCenterId: ward.id },
+    }, { ok: false });
+  }
+  await api.loginAs("ward", WARD_MANAGER.email, WARD_MANAGER.password);
+  const f = (await me()).farmer;
+  const tx = await api.post("ward", "/aggregation/stock-in", { centerId: ward.id, farmerId: f.id, variety: "KABODE", quantity: 120, qualityGrade: "B", notes: "Ward delivery" }, { ok: false });
+  const batch = tx?.batchId ?? list(await api.get("ward", `/aggregation/inventory/batches?centerId=${ward.id}`))[0]?.batchId;
+  if (!batch) return null;
+  return api.post("ward", "/aggregation/stock-out", { centerId: ward.id, batchId: batch, quantity: 100, dispatchType: "TRANSFER", vehicleReg: "KCB 456C", driverName: "James Omondi", dispatchNotes: "For the main centre" }, { ok: false });
+});
+
 async function farmerListings() {
   const f = (await me()).farmer;
   return list(await api.get("farmer", `/marketplace/listings?farmerId=${f.id}`));
@@ -982,8 +1016,9 @@ const recipes = {
   "c-today": phone("centre", async (page, ctx) => {
     await go(page, "/dashboard/aggregation/today");
     const work = page.locator("main").getByRole("region").first();
-    const summary = page.locator("main").getByRole("link").filter({ hasText: R(ctx, "ops.aggregation.todayPlus.inToday") }).first();
-    return { crop: [work.getByRole("heading").first(), work.locator("article").first(), summary], marks: [[1, work.getByRole("heading").first()], [2, summary]] };
+    const job = work.locator("article").first();
+    const btn = job.getByRole("button").filter({ hasText: /\w/ }).last().or(job.getByRole("link").first());
+    return { crop: [work.getByRole("heading").first(), job], marks: [[1, work.getByRole("heading").first()], [2, job.getByRole("link").first().or(job.getByRole("button", { name: R(ctx, "ops.aggregation.stockIn.confirmWeight") })).first()]] };
   }),
   "c-stock-in": phone("centre", async (page, ctx) => {
     await go(page, "/dashboard/aggregation/stock-in");
@@ -1059,13 +1094,13 @@ const recipes = {
     await tall(page);
     const o = await orderProcessing();
     await go(page, `/dashboard/aggregation/orders/${o.id}`);
-    await page.locator("main").getByRole("button", { name: R(ctx, "ops.aggregation.orders.releaseAction") }).first().click();
+    await page.locator("main").getByRole("button", { name: R(ctx, "ops.aggregation.orders.handOverBuyerAction") }).first().click();
     const d = dialog(page);
     await d.waitFor();
     await page.waitForTimeout(500);
     return {
       crop: [d], within: d, fixed: true,
-      marks: [[1, d.getByText(R(ctx, "ops.aggregation.orders.batch")).first().locator("xpath=..")], [2, d.getByLabel(R(ctx, "ops.aggregation.orders.releaseQty")).first()], [3, d.getByRole("button", { name: R(ctx, "ops.aggregation.orders.releaseConfirm") }).last()]],
+      marks: [[1, d.getByText(R(ctx, "ops.aggregation.orders.batch")).first().locator("xpath=..")], [2, d.getByLabel(R(ctx, "ops.aggregation.orders.releaseQty")).first()], [3, d.getByRole("button", { name: R(ctx, "ops.aggregation.orders.handOverConfirm") }).last()]],
       after: () => closeDialogs(page),
     };
   }),
@@ -1110,6 +1145,7 @@ const recipes = {
     return { crop: [page.locator("main h1, main [data-slot=page-header]").first(), card(sale)], marks: [[1, sale]] };
   }),
   "c-receive-ward": phone("centre", async (page, ctx) => {
+    await wardLoad();
     await go(page, "/dashboard/aggregation/receive-ward");
     if (await page.getByText(/No ward centres linked|Hakuna vituo vya wadi/i).count()) throw new Error("this centre has no ward centres linked (none on this stack)");
     const incoming = page.getByRole("heading", { name: R(ctx, "ops.aggregation.ward.incoming") }).first();
@@ -1273,7 +1309,10 @@ const recipes = {
   "s-messages": desk("staff", async (page, ctx) => {
     await go(page, "/dashboard/staff/messages");
     await page.getByRole("group", { name: R(ctx, "ops.staff.messages.who") }).getByRole("checkbox").first().check().catch(() => {});
-    await page.waitForTimeout(1500);
+    // The reach preview (which tells the page the server takes a Kiswahili version) runs once "Where?" is chosen.
+    await page.getByRole("combobox").first().click().catch(() => {});
+    await page.getByRole("option").first().click().catch(() => {});
+    await page.waitForTimeout(2000);
     const who = page.getByText(R(ctx, "ops.staff.messages.who")).first().locator("xpath=..");
     const en = page.getByLabel(R(ctx, "ops.staff.messages.messageEn")).first();
     const sw = page.getByText(R(ctx, "ops.staff.messages.swTitle")).first().locator("xpath=..");

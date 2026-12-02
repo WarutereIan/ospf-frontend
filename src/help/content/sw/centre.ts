@@ -16,8 +16,8 @@ export const centre: HelpGuide[] = [
     points: [
       {
         title: "Leo kuna nini?",
-        body: ["Kazi yako inakuja kwanza (1): **Mizigo ya kupima**, uchukuzi wa shambani wa kupokea, maagizo ya kukagua na maagizo ya kuandaa, kila moja na kitufe chake. Chini, muhtasari (2) unaonyesha kilichoingia leo, kilichotoka leo na mzigo uliopo ukilinganisha na nafasi; ubonyeze kufungua **Mzigo**, ambako kuna makundi ya umri: *mpya* (chini ya siku 5), *unazeeka* (siku 5 hadi 7), *hatari* (zaidi ya siku 7)."],
-        figure: { kind: "shot", id: "c-today", alt: "Leo: kazi yako (1) na kilichoingia na kutoka leo (2)." },
+        body: ["Kazi yako inakuja kwanza (1): **Mizigo ya kupima**, uchukuzi wa shambani wa kupokea, maagizo ya kukagua na maagizo ya kuandaa. Kila kazi ina kitufe chake (2). Chini ya kazi yako, muhtasari unaonyesha kilichoingia leo, kilichotoka leo na mzigo uliopo ukilinganisha na nafasi; ubonyeze kufungua **Mzigo**, ambako kuna makundi ya umri: *mpya* (chini ya siku 5), *unazeeka* (siku 5 hadi 7), *hatari* (zaidi ya siku 7)."],
+        figure: { kind: "shot", id: "c-today", alt: "Leo: kazi yako (1) na kitufe cha kazi (2)." },
       },
       { title: "Tahadhari ni zipi?", body: ["Mzigo mdogo, mafungu ya zaidi ya siku 7 na ghala karibu kujaa. Unazipata pia kwa SMS."] },
       { title: "Vingine viko wapi?", body: ["Vitufe vya chini: **Leo**, **Pokea mzigo**, **Maagizo**, **Mzigo**. **Zaidi** ina **Pokea kutoka wadi**, **Toa mzigo**, **Linganisha maagizo na mzigo**, **Ripoti**, **Wakulima**, **Wasifu na lugha**, msaada na kutoka."] },
@@ -119,9 +119,9 @@ export const centre: HelpGuide[] = [
     id: "centre-release",
     audience: AUD,
     category: "c-orders",
-    title: "Andaa na utoe agizo",
-    summary: "Andaa agizo lililolipwa na ulitoe kutoka fungu, lote au sehemu.",
-    keywords: ["toa", "andaa", "kutoa mzigo", "agizo", "tayari kuchukuliwa", "anza kuandaa", "fungu", "release"],
+    title: "Andaa agizo na umkabidhi mnunuzi",
+    summary: "Andaa agizo lililolipwa, mwambie mnunuzi aje, na umkabidhi kutoka fungu kwa namba ya kuchukua.",
+    keywords: ["toa", "andaa", "kutoa mzigo", "agizo", "tayari kuchukuliwa", "anza kuandaa", "fungu", "kukabidhi", "release"],
     intro: ["Agizo linafika kituoni kwako mkulima akishathibitisha malipo ya mnunuzi."],
     steps: [
       {
@@ -130,17 +130,17 @@ export const centre: HelpGuide[] = [
         figure: { kind: "shot", id: "c-orders", alt: "Maagizo: vichujio (1) na Fungua agizo (2)." },
       },
       {
-        title: "Liangalie na uanze",
-        body: ["Ukurasa wa agizo unaonyesha hatua (1), mazao, daraja na kiasi, malipo, jinsi litakavyochukuliwa, fungu, na mnunuzi na mkulima pamoja na vitufe vya **Piga simu**. Bonyeza hatua inayofuata (2): **Anza kuandaa**, kisha **Tayari: mwambie mnunuzi aje** likishafungwa."],
+        title: "Liandae",
+        body: ["Ukurasa wa agizo unaonyesha hatua (1), mazao, daraja na kiasi, malipo, jinsi litakavyochukuliwa, fungu, na mnunuzi na mkulima pamoja na vitufe vya **Piga simu**. Bonyeza hatua inayofuata (2): **Anza kuandaa**."],
         figure: { kind: "shot", id: "c-order", alt: "Agizo kituoni: hatua (1) na hatua inayofuata (2)." },
       },
+      { title: "Mwambie mnunuzi aje", body: ["Likishafungwa, bonyeza **Tayari: mwambie mnunuzi aje**. Mnunuzi anapata SMS kwamba agizo liko tayari na analeta namba ya kuchukua."] },
       {
         title: "Chagua fungu na kiasi",
-        body: ["Bonyeza **Toa kwa mnunuzi** kufungua fomu ya kutoa. Chini ya **Toa kutoka fungu** (1), mzigo uliowekwa kando kwa agizo hili unakuja kwanza, kisha daraja sahihi, la zamani kwanza; onyo linaonekana daraja likitofautiana. Chini ya **Kiasi cha kutoa** (2) unaweza kutoa sehemu sasa na iliyobaki baadaye."],
-        figure: { kind: "shot", id: "c-release", alt: "Fomu ya kutoa: Toa kutoka fungu (1), Kiasi cha kutoa (2) na Toa … kg (3)." },
+        body: ["Mnunuzi akifika, bonyeza **Mkabidhi mnunuzi**. Chini ya **Toa kutoka fungu** (1), mzigo uliowekwa kando kwa agizo hili unakuja kwanza, kisha daraja sahihi, la zamani kwanza; onyo linaonekana daraja likitofautiana. Chini ya **Kiasi cha kutoa** (2) unaweza kukabidhi sehemu sasa na iliyobaki baadaye."],
+        figure: { kind: "shot", id: "c-release", alt: "Fomu ya kukabidhi: Toa kutoka fungu (1), Kiasi cha kutoa (2) na Kabidhi … kg (3)." },
       },
-      { title: "Weka gari na picha", body: ["Jaza **Gari na dereva** (si lazima: namba ya gari, jina na simu ya dereva), maelezo ya kutoa na picha za mzigo."] },
-      { title: "Toa", body: ["Bonyeza **Toa … kg** (3). Mzigo unasasishwa na hati ya kutoa inafunguka. Mnunuzi akifika, mkabidhi kwa namba ya kuchukua."] },
+      { title: "Hakikisha namba na ukabidhi", body: ["Andika **Namba ya kuchukua ya mnunuzi** (au chagua **Mnunuzi hana namba**; ona mwongozo unaofuata), weka picha za mzigo ukipenda, na ubonyeze **Kabidhi … kg** (3). Mzigo unasasishwa na hati ya kutoa inafunguka."] },
     ],
     callouts: [{ tone: "warning", text: "Ongea na mnunuzi kabla ya kutoa daraja tofauti na lililoagizwa." }],
     action: { label: "Fungua Maagizo", to: "/dashboard/aggregation/order-processing" },

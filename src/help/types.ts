@@ -169,14 +169,14 @@ export const SHOTS = {
   "b-spending": "Spending: (1) this month, (2) by variety",
 
   // Collection centre
-  "c-today": "Today: (1) your work, (2) in and out today",
+  "c-today": "Today: (1) your work, (2) the button on a job",
   "c-stock-in": "Stock in: (1) Record a delivery, (2) Deliveries to weigh",
   "c-walkin": "Record a delivery: (1) Farmer (Optional), (2) Variety, (3) Weight on the scale (kg)",
   "c-walkin-saved": "Delivery saved: (1) the batch code, (2) Show receipt",
   "c-checklist": "Grade with the checklist: (1) the checks, (2) Use Grade …",
   "c-orders": "Orders: (1) the filters, (2) Open order",
   "c-order": "An order at the centre: (1) the steps, (2) the next action",
-  "c-release": "Release sheet: (1) Take it from batch, (2) Quantity to release, (3) Release … kg",
+  "c-release": "Hand-over sheet: (1) Take it from batch, (2) Quantity to release, (3) Hand over … kg",
   "c-collect": "Hand over to the buyer: (1) Buyer's pickup code, (2) the button that records the hand-over",
   "c-matching": "Match orders to stock: (1) the totals, (2) Set aside stock",
   "c-stock": "Stock: (1) the age bands, (2) Search, (3) a batch",
