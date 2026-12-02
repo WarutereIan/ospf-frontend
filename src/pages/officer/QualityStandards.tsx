@@ -22,6 +22,7 @@ import { OptionSelect } from "@/components/ui/select";
 import { StatusChip } from "@/components/ui/status-chip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
+import { LazyDeskChart } from "@/components/ops/LazyDeskChart";
 import "@/i18n/ns/ops";
 
 type Delivery = StockTx & { weightRange?: string | null; colorIntensity?: number | null; physicalCondition?: string | null; freshness?: string | null };
@@ -53,15 +54,25 @@ export function QualityStandards() {
   const f = useFormat();
   const [period, setPeriod] = useState<Period>("month");
   const [centreId, setCentreId] = useState("all");
+  const [subCounty, setSubCounty] = useState("all");
+  const [centreType, setCentreType] = useState("all");
   const centres = useLoad(() => aggApi.centers(), []);
   const deliveries = useLoad(
-    () => aggApi.stockTransactions({ type: "STOCK_IN", status: "CONFIRMED", dateFrom: sinceIso(PERIOD_DAYS[period]), limit: 1000 }) as Promise<Delivery[]>,
+    () => aggApi.stockTransactions({ type: "STOCK_IN", dateFrom: sinceIso(PERIOD_DAYS[period]), limit: 1000 }) as Promise<Delivery[]>,
     [period],
   );
 
   const view = useMemo(() => {
-    const ids = new Set((centres.data ?? []).map((c) => c.id));
-    const all = (deliveries.data ?? []).filter((d) => ids.has(d.centerId) && (centreId === "all" || d.centerId === centreId));
+    const inScope = (centres.data ?? []).filter(
+      (c) =>
+        (centreId === "all" || c.id === centreId) &&
+        (subCounty === "all" || String(c.subCounty ?? "") === subCounty) &&
+        (centreType === "all" || String((c as { centerType?: string }).centerType ?? "").toUpperCase() === centreType),
+    );
+    const ids = new Set(inScope.map((c) => c.id));
+    const mine = (deliveries.data ?? []).filter((d) => ids.has(d.centerId));
+    const all = mine.filter((d) => String(d.status ?? "").toUpperCase() === "CONFIRMED");
+    const rejected = mine.filter((d) => String(d.status ?? "").toUpperCase() === "REJECTED").length;
     const kg = all.reduce((s, d) => s + num(d.quantity), 0);
     const grades = [...GRADES, "other" as const].map((g) => {
       const list = all.filter((d) => gradeOf(d) === g);
@@ -73,8 +84,19 @@ export function QualityStandards() {
       return { id: c.id, checked: checked.length, met, rate: pct(met, checked.length) };
     });
     const withAnyCheck = all.filter((d) => CHECKS.some((c) => c.has(d))).length;
-    const byCentre = (centres.data ?? [])
-      .filter((c) => centreId === "all" || c.id === centreId)
+    // Grades per week (oldest first) for the trend chart and table.
+    const weeks = Math.max(1, Math.ceil(PERIOD_DAYS[period] / 7));
+    const weekly = period === "week" ? [] : Array.from({ length: Math.min(weeks, 13) }, (_, i) => {
+      const end = new Date(`${nairobiToday()}T23:59:59+03:00`);
+      end.setDate(end.getDate() - 7 * i);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 7);
+      const list = all.filter((d) => new Date(d.createdAt) > start && new Date(d.createdAt) <= end);
+      return { start: start.toISOString(), ...Object.fromEntries(GRADES.map((g) => [g, list.filter((d) => gradeOf(d) === g).length])), total: list.length } as Record<string, number | string>;
+    }).reverse();
+    const checked = CHECKS.reduce((n, c) => n + all.filter(c.has).length, 0);
+    const met = CHECKS.reduce((n, c) => n + all.filter((d) => c.has(d) && c.ok(d)).length, 0);
+    const byCentre = inScope
       .map((c) => {
         const list = all.filter((d) => d.centerId === c.id);
         const last = list.reduce<string | null>((m, d) => (!m || d.createdAt > m ? d.createdAt : m), null);
@@ -87,8 +109,8 @@ export function QualityStandards() {
           last,
         };
       });
-    return { all, kg, grades, checks, withAnyCheck, byCentre };
-  }, [centres.data, deliveries.data, centreId]);
+    return { all, kg, grades, checks, withAnyCheck, byCentre, rejected, weekly, checked, met };
+  }, [centres.data, deliveries.data, centreId, subCounty, centreType, period]);
 
   const checkStatus = (c: { checked: number; rate: number }) =>
     c.checked === 0
@@ -105,6 +127,10 @@ export function QualityStandards() {
   const exportCsv = () => {
     const H = [t("ops.officer.quality.csv.section"), t("ops.officer.quality.csv.item"), t("ops.officer.quality.csv.deliveries"), t("ops.officer.quality.csv.kg"), t("ops.officer.quality.csv.result")];
     const rows: unknown[][] = [
+      [t("ops.officer.quality.summary"), t("ops.officer.quality.deliveries"), total, view.kg, ""],
+      [t("ops.officer.quality.summary"), t("ops.officer.quality.rejected"), view.rejected, "", ""],
+      [t("ops.officer.quality.summary"), t("ops.officer.quality.overall"), view.checked, "", view.checked ? `${view.met} / ${view.checked} (${pct(view.met, view.checked)}%)` : t("ops.officer.quality.status.none")],
+      ...view.weekly.map((w) => [t("ops.officer.quality.byWeek"), f.date(String(w.start)), w.total, "", GRADES.map((g) => `${g}: ${w[g]}`).join(" · ")]),
       ...shownGrades.map((g) => [t("ops.officer.quality.gradesTitle"), gradeName(g.grade), g.count, g.kg, `${pct(g.count, total)}%`]),
       ...view.checks.map((c) => [
         t("ops.officer.quality.checksTitle"),
@@ -126,6 +152,7 @@ export function QualityStandards() {
 
   const error = centres.error || deliveries.error;
   const loading = !centres.data || (deliveries.loading && !deliveries.data);
+  const subCountyNames = [...new Set((centres.data ?? []).map((c) => c.subCounty).filter((x): x is string => !!x))].sort();
   const centreOptions = [{ value: "all", label: t("ops.officer.quality.allCentres") }, ...(centres.data ?? []).map((c) => ({ value: c.id, label: c.name }))];
 
   return (
@@ -140,7 +167,7 @@ export function QualityStandards() {
           </Button>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field>
           <FieldLabel>{t("ops.common.period")}</FieldLabel>
           <OptionSelect
@@ -149,12 +176,26 @@ export function QualityStandards() {
             options={(Object.keys(PERIOD_DAYS) as Period[]).map((p) => ({ value: p, label: t(`ops.common.periods.${p}`) }))}
           />
         </Field>
-        {(centres.data?.length ?? 0) > 1 && (
-          <Field>
-            <FieldLabel>{t("ops.officer.quality.centre")}</FieldLabel>
-            <OptionSelect value={centreId} onValueChange={setCentreId} options={centreOptions} />
-          </Field>
-        )}
+        <Field>
+          <FieldLabel>{t("ops.officer.quality.subCounty")}</FieldLabel>
+          <OptionSelect
+            value={subCounty}
+            onValueChange={setSubCounty}
+            options={[{ value: "all", label: t("ops.officer.quality.allSubCounties") }, ...subCountyNames.map((n) => ({ value: n, label: n }))]}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>{t("ops.officer.centres.typeFilter")}</FieldLabel>
+          <OptionSelect
+            value={centreType}
+            onValueChange={setCentreType}
+            options={[{ value: "all", label: t("ops.officer.centres.allTypes") }, ...(["MAIN", "SATELLITE"] as const).map((x) => ({ value: x, label: t(`ops.common.centreType.${x}`) }))]}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>{t("ops.officer.quality.centre")}</FieldLabel>
+          <OptionSelect value={centreId} onValueChange={setCentreId} options={centreOptions} />
+        </Field>
       </div>
       {error ? (
         <ErrorState error={error} onRetry={() => void Promise.all([centres.reload(), deliveries.reload()])} />
@@ -165,11 +206,17 @@ export function QualityStandards() {
       ) : (
         <>
           <OpsCard>
-            <Facts className="sm:grid-cols-3">
+            <Facts className="sm:grid-cols-3 lg:grid-cols-5">
               <Fact label={t("ops.officer.quality.deliveries")}>{f.number(total)}</Fact>
               <Fact label={t("ops.officer.quality.weight")}>{f.kg(view.kg)}</Fact>
               <Fact label={t("ops.officer.quality.withChecks")}>
                 {t("ops.common.percentOf", { pct: pct(view.withAnyCheck, total), count: view.withAnyCheck, total })}
+              </Fact>
+              <Fact label={t("ops.officer.quality.overall")}>
+                {view.checked ? t("ops.common.percentOf", { pct: pct(view.met, view.checked), count: view.met, total: view.checked }) : t("ops.officer.quality.status.none")}
+              </Fact>
+              <Fact label={t("ops.officer.quality.rejected")}>
+                {t("ops.common.percentOf", { pct: pct(view.rejected, total + view.rejected), count: view.rejected, total: total + view.rejected })}
               </Fact>
             </Facts>
           </OpsCard>
@@ -230,6 +277,49 @@ export function QualityStandards() {
               <p className="text-sm text-muted-foreground">{t("ops.officer.quality.checksNote")}</p>
             </Section>
           </div>
+          {view.weekly.length > 1 && (
+            <Section id="weeks" title={t("ops.officer.quality.byWeek")}>
+              <OpsCard>
+                <LazyDeskChart
+                  kind="bar"
+                  label={t("ops.officer.quality.byWeek")}
+                  data={view.weekly.map((w) => ({ ...w, week: f.date(String(w.start), false) }))}
+                  xKey="week"
+                  series={GRADES.map((g) => ({ key: g, label: t("ops.common.grade", { grade: g }) }))}
+                />
+                <div className="rounded-xl border border-border">
+                  <Table label={t("ops.officer.quality.byWeek")}>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead scope="col">{t("ops.officer.quality.weekFrom")}</TableHead>
+                        {GRADES.map((g) => (
+                          <TableHead key={g} scope="col" className="text-right">
+                            {t("ops.common.grade", { grade: g })}
+                          </TableHead>
+                        ))}
+                        <TableHead scope="col" className="text-right">
+                          {t("ops.common.total")}
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {view.weekly.map((w) => (
+                        <TableRow key={String(w.start)}>
+                          <TableCell className="text-base">{f.date(String(w.start))}</TableCell>
+                          {GRADES.map((g) => (
+                            <TableCell key={g} className="text-right text-base tabular-nums">
+                              {w[g]}
+                            </TableCell>
+                          ))}
+                          <TableCell className="text-right text-base tabular-nums">{w.total}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </OpsCard>
+            </Section>
+          )}
           <Section id="centres" title={t("ops.officer.quality.centresTitle")} count={view.byCentre.length}>
             <DataList
               label={t("ops.officer.quality.centresTitle")}

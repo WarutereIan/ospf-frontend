@@ -32,6 +32,7 @@ export function AggregationCenters() {
   const list = useLoad(() => aggApi.centers() as Promise<Centre[]>, []);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [type, setType] = useState("all");
   const [editing, setEditing] = useState<Centre | "new" | null>(null);
   const statusLabel = (s?: string | null) => t.dynamic(`ops.common.centreStatus.${String(s ?? "").toUpperCase()}`, undefined, t("ops.common.centreStatus.unknown"));
   const typeLabel = (s?: string | null) => t.dynamic(`ops.common.centreType.${String(s ?? "").toUpperCase()}`, undefined, "");
@@ -42,9 +43,10 @@ export function AggregationCenters() {
     return (list.data ?? []).filter(
       (c) =>
         (status === "all" || String(c.status).toUpperCase() === status) &&
+        (type === "all" || String(c.centerType ?? "").toUpperCase() === type) &&
         (!q || [c.name, c.code, c.location, c.county, c.subCounty].some((v) => String(v ?? "").toLowerCase().includes(q))),
     );
-  }, [list.data, search, status]);
+  }, [list.data, search, status, type]);
 
   const editButton = (c: Centre, className?: string) => (
     <Button variant="outline" size="sm" className={className} onClick={() => setEditing(c)} aria-label={t("ops.staff.centres.editNamed", { name: c.name })}>
@@ -64,10 +66,18 @@ export function AggregationCenters() {
           </Button>
         }
       />
-      <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <Field>
           <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>
           <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.staff.centres.searchPlaceholder")} />
+        </Field>
+        <Field>
+          <FieldLabel>{t("ops.staff.centres.type")}</FieldLabel>
+          <OptionSelect
+            value={type}
+            onValueChange={setType}
+            options={[{ value: "all", label: t("ops.officer.centres.allTypes") }, ...TYPES.map((x) => ({ value: x, label: t(`ops.common.centreType.${x}`) }))]}
+          />
         </Field>
         <Field>
           <FieldLabel>{t("ops.common.status")}</FieldLabel>
@@ -85,7 +95,7 @@ export function AggregationCenters() {
         loading={list.loading}
         error={list.error || undefined}
         onRetry={list.reload}
-        empty={<EmptyState title={search || status !== "all" ? t("common.states.noResults") : t("ops.staff.centres.empty")} offlineAware={!search && status === "all"} />}
+        empty={<EmptyState title={search || status !== "all" || type !== "all" ? t("common.states.noResults") : t("ops.staff.centres.empty")} offlineAware={false} />}
         renderCard={(c) => (
           <OpsCard as="article">
             <div className="flex flex-wrap items-start justify-between gap-2">

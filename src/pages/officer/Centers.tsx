@@ -48,12 +48,14 @@ export function Centers() {
     });
   }, [data.data]);
 
-  const types = useMemo(() => [...new Set(rows.map((r) => String(r.centerType ?? "").toUpperCase()).filter(Boolean))], [rows]);
+  const types = ["MAIN", "SATELLITE"];
+  const countOf = (x: string) => rows.filter((r) => String(r.centerType ?? "").toUpperCase() === x).length;
   const shown = type === "all" ? rows : rows.filter((r) => String(r.centerType ?? "").toUpperCase() === type);
   const todayKnown = data.data?.tx !== null;
   const totals = {
     stock: shown.reduce((s, r) => s + r.stock, 0),
     space: shown.reduce((s, r) => s + r.space, 0),
+    capacity: shown.reduce((s, r) => s + r.capacity, 0),
     inToday: shown.reduce((s, r) => s + r.inToday, 0),
     outToday: shown.reduce((s, r) => s + r.outToday, 0),
   };
@@ -81,8 +83,16 @@ export function Centers() {
       ) : (
         <>
           <OpsCard>
-            <Facts className="sm:grid-cols-3 lg:grid-cols-5">
-              <Fact label={t("ops.officer.centres.count")}>{shown.length}</Fact>
+            <Facts className="sm:grid-cols-3 lg:grid-cols-4">
+              <Fact label={t("ops.officer.centres.count")}>
+                {shown.length}{" "}
+                <span className="font-normal text-muted-foreground">
+                  · {t("ops.officer.centres.mainAndWard", { main: countOf("MAIN"), ward: countOf("SATELLITE") })}
+                </span>
+              </Fact>
+              <Fact label={t("ops.officer.centres.used")}>
+                {totals.capacity > 0 ? t("ops.officer.centres.usedValue", { pct: Math.round((totals.stock / totals.capacity) * 100) }) : t("ops.officer.centres.notKnown")}
+              </Fact>
               <Fact label={t("ops.officer.centres.inStock")}>{f.kg(totals.stock)}</Fact>
               <Fact label={t("ops.officer.centres.space")}>{f.kg(totals.space)}</Fact>
               <Fact label={t("ops.officer.centres.inToday")}>{today(totals.inToday)}</Fact>
@@ -90,7 +100,7 @@ export function Centers() {
             </Facts>
             {!todayKnown && <p className="text-sm text-muted-foreground">{t("ops.officer.centres.todayUnavailable")}</p>}
           </OpsCard>
-          {types.length > 1 && (
+          {(
             <Field className="sm:max-w-xs">
               <FieldLabel>{t("ops.officer.centres.typeFilter")}</FieldLabel>
               <OptionSelect

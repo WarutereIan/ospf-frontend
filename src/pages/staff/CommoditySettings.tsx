@@ -275,6 +275,7 @@ function ItemDialog({ editing, productTypeLabel, nextOrder, onClose, onSaved }: 
         <Input value={label} onChange={(e) => setLabel(e.target.value)} aria-invalid={!!errors.label} />
         {errors.label && <FieldError>{errors.label}</FieldError>}
       </Field>
+      {it && <p className="text-sm text-muted-foreground">{t("ops.staff.produce.codeIs", { code: it.code })}</p>}
       {!it && (
         <Field>
           <FieldLabel>{t("ops.staff.produce.code")}</FieldLabel>

@@ -20,6 +20,7 @@ import { SkeletonList } from "@/components/ui/skeleton";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
+import { LazyDeskChart } from "@/components/ops/LazyDeskChart";
 import "@/i18n/ns/ops";
 
 type Range = "week" | "month" | "quarter" | "year";
@@ -84,6 +85,7 @@ export function Analytics() {
   const s = data.data?.stats;
   const rows = [...(data.data?.trends ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
   const valueLabel = s?.labels?.totalRevenue || t("ops.staff.analytics.orderValue");
+  const chartRows = [...rows].reverse().map((r) => ({ day: f.date(r.date, false), orders: num(r.orders), value: num(r.revenue), farmers: num(r.farmers), buyers: num(r.buyers) }));
 
   const exportCsv = () =>
     downloadCsv(
@@ -155,6 +157,36 @@ export function Analytics() {
               <p className="text-sm text-muted-foreground">{t("ops.staff.analytics.peopleNote")}</p>
             </OpsCard>
           </Section>
+          {rows.length > 0 && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <OpsCard>
+                <h2 className="text-lg font-bold">{t("ops.staff.analytics.ordersChart")}</h2>
+                <LazyDeskChart
+                  label={t("ops.staff.analytics.ordersChart")}
+                  data={chartRows}
+                  xKey="day"
+                  series={[
+                    { key: "orders", label: t("ops.staff.analytics.orders") },
+                    { key: "value", label: valueLabel, right: true },
+                  ]}
+                  format={(v, k) => (k === "value" ? f.money(v) : f.number(v))}
+                />
+              </OpsCard>
+              <OpsCard>
+                <h2 className="text-lg font-bold">{t("ops.staff.analytics.peopleChart")}</h2>
+                <LazyDeskChart
+                  kind="bar"
+                  label={t("ops.staff.analytics.peopleChart")}
+                  data={chartRows}
+                  xKey="day"
+                  series={[
+                    { key: "farmers", label: t("ops.staff.analytics.newFarmers") },
+                    { key: "buyers", label: t("ops.staff.analytics.newBuyers") },
+                  ]}
+                />
+              </OpsCard>
+            </div>
+          )}
           <Section id="days" title={t("ops.staff.analytics.byDay")} count={rows.length}>
             <DataList<TrendRow>
               label={t("ops.staff.analytics.byDay")}

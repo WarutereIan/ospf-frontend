@@ -5,7 +5,7 @@
  * dialog (no browser pop-ups).
  */
 import { useMemo, useState } from "react";
-import { IconPlus } from "@tabler/icons-react";
+import { IconArrowDown, IconArrowUp, IconPlus } from "@tabler/icons-react";
 import { useT } from "@/i18n";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api-client";
 import { showSuccess } from "@/lib/toast";
@@ -48,6 +48,7 @@ export function Locations() {
   const t = useT();
   const [tab, setTab] = useState<Level>("county");
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<{ col: "name" | "other"; dir: 1 | -1 }>({ col: "name", dir: 1 });
   const data = useLoad(async () => {
     const [c, s, w, v] = await Promise.all([
       apiGet<unknown>(`${P}/counties`, undefined, quiet).then(asArray<County>),
@@ -70,12 +71,32 @@ export function Locations() {
   const parentLevel = PARENT_LEVEL[tab];
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = [...(data.data?.[tab] ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+    const other = (p: Place) => (PARENT_LEVEL[tab] ? nameOf(PARENT_LEVEL[tab], p.parentId) : p.code ?? "");
+    const list = [...(data.data?.[tab] ?? [])].sort(
+      (a, b) => sort.dir * (sort.col === "name" ? a.name.localeCompare(b.name) : other(a).localeCompare(other(b)) || a.name.localeCompare(b.name)),
+    );
     if (!q) return list;
     return list.filter((p) => [p.name, p.code, nameOf(PARENT_LEVEL[tab], p.parentId)].some((v) => String(v ?? "").toLowerCase().includes(q)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.data, tab, search]);
+  }, [data.data, tab, search, sort]);
   const levelName = (l: Level) => t(`ops.staff.locations.levels.${l}.many`);
+  /** Column heading that sorts the list (click again to reverse). */
+  const sortHeader = (col: "name" | "other", label: string) => {
+    const active = sort.col === col;
+    const Icon = active && sort.dir === -1 ? IconArrowUp : IconArrowDown;
+    return (
+      <button
+        type="button"
+        className="-mx-2 inline-flex min-h-10 items-center gap-1 rounded-md px-2 font-semibold hover:bg-muted"
+        onClick={() => setSort((s) => ({ col, dir: s.col === col ? ((s.dir * -1) as 1 | -1) : 1 }))}
+        aria-label={t("ops.staff.locations.sortBy", { column: label })}
+        aria-pressed={active}
+      >
+        {label}
+        <Icon aria-hidden="true" className={cn("size-4", !active && "opacity-40")} />
+      </button>
+    );
+  };
 
   const actions = (p: Place, full = false) => (
     <div className={cn("flex gap-2", full ? "flex-col sm:flex-row" : "justify-end")}>
@@ -145,10 +166,15 @@ export function Locations() {
               </OpsCard>
             )}
             columns={[
-              { id: "name", header: t("ops.common.name"), className: "font-semibold whitespace-normal", cell: (p) => p.name },
+              { id: "name", header: sortHeader("name", t("ops.common.name")), className: "font-semibold whitespace-normal", cell: (p) => p.name },
               parentLevel
-                ? { id: "parent", header: t(`ops.staff.locations.levels.${parentLevel}.one`), className: "whitespace-normal", cell: (p) => nameOf(parentLevel, p.parentId) || t("ops.staff.users.notSet") }
-                : { id: "code", header: t("ops.staff.locations.code"), cell: (p) => p.code || t("ops.staff.users.notSet") },
+                ? {
+                    id: "parent",
+                    header: sortHeader("other", t(`ops.staff.locations.levels.${parentLevel}.one`)),
+                    className: "whitespace-normal",
+                    cell: (p) => nameOf(parentLevel, p.parentId) || t("ops.staff.users.notSet"),
+                  }
+                : { id: "code", header: sortHeader("other", t("ops.staff.locations.code")), cell: (p) => p.code || t("ops.staff.users.notSet") },
               { id: "act", header: <span className="sr-only">{t("ops.common.actions")}</span>, align: "right", cell: (p) => actions(p) },
             ]}
           />

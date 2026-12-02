@@ -1,10 +1,11 @@
 /**
- * Staff / admin — reports. Pick one of four plain reports and a period; the
- * server builds and saves it; the figures show here in plain words and
- * download as CSV (exactly what is shown). Earlier reports can be reopened.
+ * Staff / admin — reports. Every report the server offers (GET
+ * /analytics/report-templates) can be made for a period; the server builds and
+ * saves it; the figures show here in plain words, grouped by section, and can be
+ * downloaded as CSV or PDF, or printed. Earlier reports can be reopened.
  */
-import { useState, type ReactNode } from "react";
-import { IconDownload, IconFileText } from "@tabler/icons-react";
+import { useRef, useState, type ReactNode } from "react";
+import { IconDownload, IconFileText, IconPrinter } from "@tabler/icons-react";
 import { useFormat, useT } from "@/i18n";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { downloadCsv } from "@/lib/csv";
@@ -22,18 +23,35 @@ import { Fact, Facts, InlineError, OpsCard, Section, useErrorText, useLoad } fro
 import "@/i18n/ns/ops";
 
 const quiet = { showErrorToast: false } as const;
-const KINDS = ["financial", "operational", "user-activity", "transaction-evidence"] as const;
-type Kind = (typeof KINDS)[number];
+/** Templates the screen has plain names for, in the order they are offered. Others still work (server name). */
+const KNOWN = [
+  "financial",
+  "operational",
+  "user-activity",
+  "transaction-evidence",
+  "performance",
+  "compliance",
+  "quality-summary",
+  "geographic",
+  "partner-engagement",
+  "data-quality",
+] as const;
 const RANGES = ["week", "month", "quarter", "year"] as const;
 type Range = (typeof RANGES)[number];
 
 type Payload = Record<string, unknown> & {
   id?: string;
   templateId?: string;
+  templateName?: string;
   generatedAt?: string;
   parameters?: { timeRange?: string };
   dateRange?: { start: string; end: string };
 };
+interface Template {
+  id: string;
+  name?: string;
+  description?: string;
+}
 interface Saved {
   id: string;
   templateId: string;
@@ -42,88 +60,170 @@ interface Saved {
   createdAt: string;
 }
 
-/** One figure: a label and an already formatted value. */
 type Line = { label: string; value: string };
-/** A breakdown table: label → count. */
-type Breakdown = { title: string; rows: Line[] };
-type Built = { facts: Line[]; breakdowns: Breakdown[] };
+type Table2 = { title: string; rows: Line[] };
+type Block = { title: string; facts: Line[]; tables: Table2[]; note?: string };
 
-const obj = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
 
+/** Turns whatever sections a report payload has into plain-language blocks. */
 function useBuild() {
   const t = useT();
   const f = useFormat();
+  const L = (key: string, value: string): Line => ({ label: t.dynamic(`ops.staff.reports.f.${key}`, undefined, key), value });
   const role = (r: unknown) => t.dynamic(`common.roles.${String(r).toLowerCase()}`, undefined, t("common.roles.unknown"));
   const stage = (s: unknown) => t.dynamic(`status.order.${String(s).toUpperCase()}`, undefined, t("status.unknown"));
-  const L = (key: string, value: string): Line => ({ label: t.dynamic(`ops.staff.reports.f.${key}`, undefined, key), value });
-  return (kind: string, p: Payload): Built => {
+  const status = (s: unknown) => t.dynamic(`ops.staff.userStatus.${String(s).toUpperCase()}`, undefined, t("status.unknown"));
+  const grade = (g: unknown) => (g ? t("ops.common.grade", { grade: String(g).toUpperCase() }) : t("ops.common.gradeUnknown"));
+  const S = (key: string) => t.dynamic(`ops.staff.reports.s.${key}`, undefined, key);
+  const pct = (v: unknown) => `${Math.round(num(v))}%`;
+
+  return (p: Payload): Block[] => {
+    const blocks: Block[] = [];
     const s = obj(p.summary);
-    if (kind === "financial") {
-      const fin = obj(p.financial);
-      return {
+    if (s) {
+      blocks.push({
+        title: S("summary"),
         facts: [
           L("orders", f.number(num(s.totalOrders))),
-          L("orderValue", f.money(num(fin.total_revenue ?? s.totalRevenue))),
-          L("average", f.money(num(fin.average_order_value ?? s.averageOrderValue))),
+          L("orderValue", f.money(num(s.totalRevenue))),
+          L("average", f.money(num(s.averageOrderValue))),
+          L("accounts", f.number(num(s.totalUsers))),
+          L("farmers", f.number(num(s.totalFarmers))),
+          L("buyers", f.number(num(s.totalBuyers))),
+          L("stockNow", f.kg(num(s.totalStock))),
+        ],
+        tables: [],
+        note: t("ops.staff.analytics.valueNote"),
+      });
+    }
+    const fin = obj(p.financial);
+    if (fin) {
+      blocks.push({
+        title: S("financial"),
+        facts: [
+          L("orderValue", f.money(num(fin.total_revenue))),
+          L("average", f.money(num(fin.average_order_value))),
           L("kgSold", f.kg(num(fin.total_volume_kg))),
           L("pricePerKg", f.pricePerKg(num(fin.average_price_per_kg))),
           L("paymentsDeclared", f.number(num(fin.payments_secured_count))),
           L("paymentsWaiting", f.number(num(fin.payments_pending_count))),
+          L("paymentsFailed", f.number(num(fin.payments_failed_count))),
         ],
-        breakdowns: [{ title: t("ops.staff.reports.f.byStage"), rows: list(fin.order_status_distribution).map((r) => ({ label: stage(r.status), value: f.number(num(r.count)) })) }],
-      };
+        tables: [
+          { title: t("ops.staff.reports.f.byStage"), rows: list(fin.order_status_distribution).map((r) => ({ label: stage(r.status), value: f.number(num(r.count)) })) },
+          {
+            title: t("ops.staff.reports.f.valueByPlace"),
+            rows: list(fin.revenue_by_location).map((r) => ({
+              label: String(r.location ?? r.subCounty ?? r.county ?? t("ops.staff.reports.f.notSet")),
+              value: f.money(num(r.revenue ?? r.total ?? r.value)),
+            })),
+          },
+        ],
+      });
     }
-    if (kind === "operational") {
-      const op = obj(p.operational);
-      const q = obj(p.quality);
-      return {
+    const op = obj(p.operational);
+    if (op) {
+      blocks.push({
+        title: S("operational"),
         facts: [
           L("received", f.kg(num(op.stock_in_quantity_kg))),
           L("sentOut", f.kg(num(op.stock_out_quantity_kg))),
           L("freshNow", f.kg(num(op.inventory_fresh_kg))),
           L("centres", f.number(num(op.centers_count))),
           L("activeCentres", f.number(num(op.centers_with_activity_count))),
+          L("actions", f.number(num(op.activity_log_count))),
+        ],
+        tables: [],
+      });
+    }
+    const q = obj(p.quality);
+    if (q) {
+      blocks.push({
+        title: S("quality"),
+        facts: [
+          L("gradeA", pct(q.quality_grade_a_pct)),
+          L("passed", f.number(num(q.quality_approved_count))),
+          L("rejected", f.number(num(q.quality_rejected_count))),
           L("lost", f.kg(num(q.wastage_quantity_kg))),
         ],
-        breakdowns: [],
-      };
+        tables: [{ title: t("ops.staff.reports.f.byGrade"), rows: list(q.grade_distribution).map((r) => ({ label: grade(r.grade ?? r.qualityGrade), value: f.number(num(r.count)) })) }],
+      });
     }
-    if (kind === "user-activity") {
-      const u = obj(p.users);
-      const g = obj(p.geographic);
-      const fg = obj(p.farmerGroups);
-      return {
+    const u = obj(p.users);
+    if (u) {
+      blocks.push({
+        title: S("users"),
         facts: [
           L("accounts", f.number(num(u.total_users))),
           L("farmers", f.number(num(u.total_farmers))),
           L("buyers", f.number(num(u.total_buyers))),
           L("newFarmers", f.number(num(u.new_farmers_in_period))),
           L("newBuyers", f.number(num(u.new_buyers_in_period))),
+          L("activeAccounts", f.number(num(u.active_users_count))),
           L("signedIn", f.number(num(u.last_login_count))),
-          L("groups", f.number(num(fg.farmer_groups_count))),
-          L("noGroup", f.number(num(fg.farmers_unassigned_count))),
         ],
-        breakdowns: [
+        tables: [
           { title: t("ops.staff.reports.f.byRole"), rows: list(u.user_role_distribution).map((r) => ({ label: role(r.role), value: f.number(num(r.count)) })) },
+          { title: t("ops.staff.reports.f.byStatus"), rows: list(u.user_status_distribution).map((r) => ({ label: status(r.status), value: f.number(num(r.count)) })) },
+        ],
+      });
+    }
+    const g = obj(p.geographic);
+    if (g) {
+      blocks.push({
+        title: S("geographic"),
+        facts: [],
+        tables: [
+          { title: t("ops.staff.reports.f.byCounty"), rows: list(g.farmers_by_county).map((r) => ({ label: String(r.county || t("ops.staff.reports.f.notSet")), value: f.number(num(r.count)) })) },
+          { title: t("ops.staff.reports.f.bySubCounty"), rows: list(g.farmers_by_subcounty).map((r) => ({ label: String(r.subCounty || t("ops.staff.reports.f.notSet")), value: f.number(num(r.count)) })) },
           {
-            title: t("ops.staff.reports.f.bySubCounty"),
-            rows: list(g.farmers_by_subcounty).map((r) => ({ label: String(r.subCounty || t("ops.staff.reports.f.notSet")), value: f.number(num(r.count)) })),
+            title: t("ops.staff.reports.f.centresByPlace"),
+            rows: list(g.centers_by_location).map((r) => ({ label: [r.subCounty, r.county].filter(Boolean).join(", ") || t("ops.staff.reports.f.notSet"), value: f.number(num(r.count)) })),
           },
         ],
-      };
+      });
+    }
+    const fg = obj(p.farmerGroups);
+    if (fg) {
+      blocks.push({
+        title: S("groups"),
+        facts: [L("groups", f.number(num(fg.farmer_groups_count))), L("groupMembers", f.number(num(fg.farmer_group_members_total))), L("noGroup", f.number(num(fg.farmers_unassigned_count)))],
+        tables: [],
+      });
     }
     const e = obj(p.transactionEvidence);
-    return {
-      facts: [
-        L("ordersInPeriod", f.number(num(e.total_orders_in_period ?? s.totalOrders))),
-        L("withProof", f.number(num(e.orders_with_payment_evidence))),
-        L("withoutProof", f.number(num(e.orders_without_evidence))),
-        L("delivered", f.number(num(e.orders_delivered_count))),
-        L("disputed", f.number(num(e.disputed_orders_count))),
-      ],
-      breakdowns: [],
-    };
+    if (e) {
+      blocks.push({
+        title: S("evidence"),
+        facts: [
+          L("ordersInPeriod", f.number(num(e.total_orders_in_period))),
+          L("withProof", f.number(num(e.orders_with_payment_evidence))),
+          L("withoutProof", f.number(num(e.orders_without_evidence))),
+          L("delivered", f.number(num(e.orders_delivered_count))),
+          L("disputed", f.number(num(e.disputed_orders_count))),
+          L("proofShare", pct(e.evidence_coverage_pct)),
+          L("deliveredShare", pct(e.delivery_rate_pct)),
+          L("disputedShare", pct(e.dispute_rate_pct)),
+        ],
+        tables: [],
+      });
+    }
+    const trends = list(p.trends);
+    if (trends.length) {
+      blocks.push({
+        title: S("trends"),
+        facts: [],
+        tables: [
+          {
+            title: t("ops.staff.reports.f.ordersByDay"),
+            rows: trends.map((r) => ({ label: f.date(String(r.date)), value: t("ops.staff.reports.f.dayLine", { orders: f.number(num(r.orders)), value: f.money(num(r.revenue)) }) })),
+          },
+        ],
+      });
+    }
+    return blocks.map((b) => ({ ...b, tables: b.tables.filter((x) => x.rows.length > 0) })).filter((b) => b.facts.length || b.tables.length);
   };
 }
 
@@ -132,15 +232,30 @@ export function StaffReports() {
   const f = useFormat();
   const errorText = useErrorText();
   const build = useBuild();
-  const [kind, setKind] = useState<Kind>("financial");
+  const templates = useLoad(
+    () =>
+      apiGet<Template[]>("/analytics/report-templates", undefined, quiet)
+        .then((r) => (Array.isArray(r) ? r : []))
+        .catch(() => [] as Template[]),
+    [],
+  );
+  const fromServer = templates.data ?? [];
+  const ordered = [
+    ...KNOWN.map((k) => fromServer.find((x) => x.id === k)).filter((x): x is Template => !!x),
+    ...fromServer.filter((x) => !(KNOWN as readonly string[]).includes(x.id)),
+  ];
+  const offered: Template[] = ordered.length ? ordered : KNOWN.slice(0, 4).map((id) => ({ id }));
+  const [kind, setKind] = useState<string>("financial");
   const [range, setRange] = useState<Range>("month");
   const [busy, setBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<Payload | null>(null);
-  const known = (id?: string) => (KINDS as readonly string[]).includes(String(id));
-  // Reports of other kinds (made by older screens) cannot be shown in plain words, so they are not listed.
-  const saved = useLoad(() => apiGet<Saved[]>("/analytics/reports", { limit: 50 }, quiet).then((r) => (Array.isArray(r) ? r.filter((x) => known(x.templateId)).slice(0, 20) : [])), []);
-  const kindName = (id?: string) => (known(id) ? t(`ops.staff.reports.kinds.${id as Kind}.name`) : t("ops.staff.reports.otherReport"));
+  const reportRef = useRef<HTMLDivElement>(null);
+  const saved = useLoad(() => apiGet<Saved[]>("/analytics/reports", { limit: 30 }, quiet).then((r) => (Array.isArray(r) ? r : [])), []);
+  const kindName = (id?: string, fallback?: string) =>
+    t.dynamic(`ops.staff.reports.kinds.${id}.name`, undefined, fallback || offered.find((x) => x.id === id)?.name || t("ops.staff.reports.otherReport"));
+  const kindAbout = (id: string) => t.dynamic(`ops.staff.reports.kinds.${id}.about`, undefined, offered.find((x) => x.id === id)?.description ?? "");
   const rangeName = (r?: string) => t.dynamic(`ops.staff.analytics.ranges.${r}`, undefined, "");
 
   const generate = async () => {
@@ -161,7 +276,8 @@ export function StaffReports() {
     setError(null);
     try {
       const r = await apiGet<Payload>(`/analytics/reports/${encodeURIComponent(s.id)}`, undefined, quiet);
-      setReport({ ...r, id: s.id, templateId: s.templateId, parameters: s.parameters, generatedAt: s.createdAt });
+      setReport({ ...r, id: s.id, templateId: s.templateId, templateName: s.templateName, parameters: s.parameters ?? r.parameters, generatedAt: s.createdAt });
+      requestAnimationFrame(() => document.getElementById("report-h")?.scrollIntoView({ block: "start" }));
     } catch (e) {
       setError(errorText(e, "ops.staff.reports.failed"));
     } finally {
@@ -169,26 +285,38 @@ export function StaffReports() {
     }
   };
 
-  const built = report && known(report.templateId) ? build(String(report.templateId), report) : null;
+  const blocks = report ? build(report) : [];
+  const fileBase = report ? `${report.templateId ?? "report"}-${report.parameters?.timeRange ?? ""}-${nairobiToday()}` : "report";
   const exportCsv = () => {
-    if (!report || !built) return;
-    const name = kindName(report.templateId);
-    const rows: unknown[][] = [
-      ...built.facts.map((l) => [name, l.label, l.value]),
-      ...built.breakdowns.flatMap((b) => b.rows.map((l) => [b.title, l.label, l.value])),
-    ];
-    downloadCsv(`${report.templateId}-${report.parameters?.timeRange ?? ""}-${nairobiToday()}`, [t("ops.staff.reports.csv.section"), t("ops.staff.reports.csv.item"), t("ops.staff.reports.csv.value")], rows);
+    const rows: unknown[][] = blocks.flatMap((b) => [
+      ...b.facts.map((l) => [b.title, l.label, l.value]),
+      ...b.tables.flatMap((x) => x.rows.map((l) => [`${b.title} — ${x.title}`, l.label, l.value])),
+    ]);
+    downloadCsv(fileBase, [t("ops.staff.reports.csv.section"), t("ops.staff.reports.csv.item"), t("ops.staff.reports.csv.value")], rows);
+  };
+  const exportPdf = async () => {
+    if (!reportRef.current) return;
+    setPdfBusy(true);
+    setError(null);
+    try {
+      const { exportReportToPdf } = await import("@/lib/export-report-pdf");
+      await exportReportToPdf(reportRef.current, { filename: `${fileBase}.pdf` });
+    } catch {
+      setError(t("ops.staff.reports.pdfFailed"));
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("ops.staff.reports.title")} description={t("ops.staff.reports.description")} />
-      <OpsCard>
+      <OpsCard className="print:hidden">
         <h2 className="text-xl font-bold">{t("ops.staff.reports.makeTitle")}</h2>
         <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] md:items-end">
           <Field>
             <FieldLabel>{t("ops.staff.reports.which")}</FieldLabel>
-            <OptionSelect value={kind} onValueChange={(v) => setKind(v as Kind)} options={KINDS.map((k) => ({ value: k, label: t(`ops.staff.reports.kinds.${k}.name`) }))} />
+            <OptionSelect value={kind} onValueChange={setKind} options={offered.map((x) => ({ value: x.id, label: kindName(x.id, x.name) }))} />
           </Field>
           <Field>
             <FieldLabel>{t("ops.common.period")}</FieldLabel>
@@ -199,82 +327,98 @@ export function StaffReports() {
             {busy ? t("common.states.loading") : t("ops.staff.reports.make")}
           </Button>
         </div>
-        <p className="text-base text-muted-foreground">{t(`ops.staff.reports.kinds.${kind}.about`)}</p>
+        {kindAbout(kind) && <p className="text-base text-muted-foreground">{kindAbout(kind)}</p>}
         <InlineError>{error}</InlineError>
       </OpsCard>
 
       {report && (
         <Section
           id="report"
-          title={kindName(report.templateId)}
+          title={kindName(report.templateId, report.templateName)}
           action={
-            built ? (
-              <Button variant="outline" onClick={exportCsv}>
-                <IconDownload aria-hidden="true" />
-                {t("ops.common.downloadCsv")}
-              </Button>
+            blocks.length > 0 ? (
+              <div className="flex flex-wrap gap-2 print:hidden">
+                <Button variant="outline" onClick={exportCsv}>
+                  <IconDownload aria-hidden="true" />
+                  {t("ops.common.downloadCsv")}
+                </Button>
+                <Button variant="outline" disabled={pdfBusy} onClick={() => void exportPdf()}>
+                  <IconDownload aria-hidden="true" />
+                  {pdfBusy ? t("common.states.loading") : t("ops.staff.reports.downloadPdf")}
+                </Button>
+                <Button variant="outline" onClick={() => window.print()}>
+                  <IconPrinter aria-hidden="true" />
+                  {t("ops.staff.reports.print")}
+                </Button>
+              </div>
             ) : undefined
           }
         >
-          <p className="text-base text-muted-foreground">
-            {[
-              rangeName(report.parameters?.timeRange),
-              report.dateRange ? t("ops.staff.analytics.between", { from: f.date(report.dateRange.start), to: f.date(Math.min(Date.parse(report.dateRange.end), Date.parse(report.generatedAt ?? "") || Date.now())) }) : "",
-              report.generatedAt ? t("ops.staff.reports.madeOn", { when: f.dateTime(report.generatedAt) }) : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {!built ? (
-            <EmptyState title={t("ops.staff.reports.cannotShow")} offlineAware={false} />
-          ) : (
-            <>
-              <OpsCard>
-                <Facts className="sm:grid-cols-3 lg:grid-cols-4">
-                  {built.facts.map((l) => (
-                    <Fact key={l.label} label={l.label}>
-                      {l.value}
-                    </Fact>
-                  ))}
-                </Facts>
-                {report.templateId === "financial" && <p className="text-sm text-muted-foreground">{t("ops.staff.analytics.valueNote")}</p>}
-              </OpsCard>
-              {built.breakdowns.length > 0 && (
-                <div className="grid gap-6 lg:grid-cols-2">
-                  {built.breakdowns.map((b) => (
-                    <Breakdown key={b.title} title={b.title}>
-                      {b.rows.length === 0 ? (
-                        <p className="px-4 py-3 text-base text-muted-foreground">{t("ops.staff.reports.nothing")}</p>
-                      ) : (
-                        <Table label={b.title}>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead scope="col">{t("ops.staff.reports.csv.item")}</TableHead>
-                              <TableHead scope="col" className="text-right">
-                                {t("ops.staff.reports.count")}
-                              </TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {b.rows.map((l) => (
-                              <TableRow key={l.label}>
-                                <TableCell className="whitespace-normal text-base">{l.label}</TableCell>
-                                <TableCell className="text-right text-base tabular-nums">{l.value}</TableCell>
+          <div ref={reportRef} className="flex flex-col gap-4 bg-background">
+            <p className="text-base text-muted-foreground">
+              {[
+                rangeName(report.parameters?.timeRange),
+                report.dateRange
+                  ? t("ops.staff.analytics.between", {
+                      from: f.date(report.dateRange.start),
+                      to: f.date(Math.min(Date.parse(report.dateRange.end), Date.parse(report.generatedAt ?? "") || Date.now())),
+                    })
+                  : "",
+                report.generatedAt ? t("ops.staff.reports.madeOn", { when: f.dateTime(report.generatedAt) }) : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            {blocks.length === 0 ? (
+              <EmptyState title={t("ops.staff.reports.cannotShow")} offlineAware={false} />
+            ) : (
+              blocks.map((b) => (
+                <OpsCard key={b.title}>
+                  <h3 className="text-lg font-bold">{b.title}</h3>
+                  {b.facts.length > 0 && (
+                    <Facts className="sm:grid-cols-3 lg:grid-cols-4">
+                      {b.facts.map((l) => (
+                        <Fact key={l.label} label={l.label}>
+                          {l.value}
+                        </Fact>
+                      ))}
+                    </Facts>
+                  )}
+                  {b.note && <p className="text-sm text-muted-foreground">{b.note}</p>}
+                  {b.tables.length > 0 && (
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      {b.tables.map((x) => (
+                        <Breakdown key={x.title} title={x.title}>
+                          <Table label={x.title}>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead scope="col">{t("ops.staff.reports.csv.item")}</TableHead>
+                                <TableHead scope="col" className="text-right">
+                                  {t("ops.staff.reports.csv.value")}
+                                </TableHead>
                               </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      )}
-                    </Breakdown>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+                            </TableHeader>
+                            <TableBody>
+                              {x.rows.map((l, i) => (
+                                <TableRow key={`${l.label}-${i}`}>
+                                  <TableCell className="whitespace-normal text-base">{l.label}</TableCell>
+                                  <TableCell className="text-right text-base tabular-nums">{l.value}</TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </Breakdown>
+                      ))}
+                    </div>
+                  )}
+                </OpsCard>
+              ))
+            )}
+          </div>
         </Section>
       )}
 
-      <Section id="saved" title={t("ops.staff.reports.savedTitle")}>
+      <Section id="saved" title={t("ops.staff.reports.savedTitle")} className="print:hidden">
         {saved.error ? (
           <ErrorState error={saved.error} onRetry={saved.reload} />
         ) : !saved.data ? (
@@ -286,16 +430,20 @@ export function StaffReports() {
             {saved.data.map((s) => (
               <li key={s.id} className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2">
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-base font-semibold">{kindName(s.templateId)}</span>
+                  <span className="text-base font-semibold">{kindName(s.templateId, s.templateName)}</span>
                   <span className="text-sm text-muted-foreground">
                     {[rangeName(s.parameters?.timeRange), t("ops.staff.reports.madeOn", { when: f.dateTime(s.createdAt) })].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                {known(s.templateId) && (
-                  <Button variant="outline" size="sm" disabled={busy} onClick={() => void open(s)} aria-label={t("ops.staff.reports.openNamed", { name: kindName(s.templateId), when: f.dateTime(s.createdAt) })}>
-                    {t("ops.staff.reports.open")}
-                  </Button>
-                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void open(s)}
+                  aria-label={t("ops.staff.reports.openNamed", { name: kindName(s.templateId, s.templateName), when: f.dateTime(s.createdAt) })}
+                >
+                  {t("ops.staff.reports.open")}
+                </Button>
               </li>
             ))}
           </ul>
@@ -308,7 +456,7 @@ export function StaffReports() {
 function Breakdown({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-lg font-bold">{title}</h3>
+      <h4 className="text-base font-bold">{title}</h4>
       <div className="rounded-xl border border-border bg-card">{children}</div>
     </section>
   );
