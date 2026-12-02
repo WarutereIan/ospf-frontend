@@ -15,15 +15,11 @@ export type HelpData = {
   ussd: Record<string, string>;
 };
 
+// One chunk per language: guides, screenshot marks and USSD texts together, so the
+// help never leaves small chunks behind for the bundler to merge into other screens.
 const loaders: Record<HelpLanguage, () => Promise<HelpData>> = {
-  en: async () => {
-    const [content, shots, ussd] = await Promise.all([import("./content/en/index.ts"), import("./shots.en.json"), import("./ussd-screens.json")]);
-    return { lang: "en", content: content.default, shots: shots.default as HelpData["shots"], ussd: ussd.default.en };
-  },
-  sw: async () => {
-    const [content, shots, ussd] = await Promise.all([import("./content/sw/index.ts"), import("./shots.sw.json"), import("./ussd-screens.json")]);
-    return { lang: "sw", content: content.default, shots: shots.default as HelpData["shots"], ussd: ussd.default.sw };
-  },
+  en: async () => (await import("./content/en/bundle.ts")).default,
+  sw: async () => (await import("./content/sw/bundle.ts")).default,
 };
 
 const cache = new Map<HelpLanguage, Promise<HelpData>>();

@@ -16,7 +16,7 @@ const CONTENT = {
   sw: (await import("../../src/help/content/sw/index.ts")).default,
 };
 const SHOT_FILES = { en: JSON.parse(read("src/help/shots.en.json")), sw: JSON.parse(read("src/help/shots.sw.json")) };
-const USSD = JSON.parse(read("src/help/ussd-screens.json"));
+const USSD = Object.fromEntries(["en", "sw"].map((l) => [l, JSON.parse(read(`src/help/ussd-screens.${l}.json`)).screens]));
 const ILLUSTRATION_SRC = read("src/help/illustrations.tsx");
 
 const marksIn = (text) => [...text.matchAll(/\((\d)\)/g)].map((m) => Number(m[1]));

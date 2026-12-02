@@ -159,7 +159,7 @@ describe("labels are the app's own words", () => {
   // Labels from the audit-3 fix round (being built now): the lead re-checks these after it merges.
   const PENDING = new Set(["Yes, sell", "Has documents", "Send your price", "Change my price", "Withdraw my price", "Hand over to buyer", "The buyer has no code", "ID number", "Ndiyo, uza"]);
   const OTHER = new Set(["ofspmarketplace.com"]);
-  const ussd = JSON.parse(fs.readFileSync(new URL("src/help/ussd-screens.json", root), "utf8"));
+  const ussd = Object.fromEntries(["en", "sw"].map((l) => [l, JSON.parse(fs.readFileSync(new URL(`src/help/ussd-screens.${l}.json`, root), "utf8")).screens]));
   async function words(lang) {
     const dir = new URL(`src/i18n/locales/${lang}/`, root);
     const out = [];

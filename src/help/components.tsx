@@ -7,7 +7,7 @@
 import "@/i18n/ns/help";
 import "./help.css";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { IconAlertTriangle, IconBulb, IconInfoCircle, IconSearch, IconX } from "@tabler/icons-react";
+import { HelpIcon } from "./icons";
 import { useT } from "@/i18n";
 import { HelpIllustration } from "./illustrations";
 import { UssdScreen } from "./ussd";
@@ -126,14 +126,13 @@ function isWide(figure: HelpFigure | undefined, data: HelpData): boolean {
 
 // ---------------------------------------------------------------- callouts
 
-const CALLOUT_ICON = { tip: IconBulb, warning: IconAlertTriangle, note: IconInfoCircle } as const;
+const CALLOUT_ICON = { tip: "bulb", warning: "alert", note: "info" } as const;
 
 export function HelpCalloutView({ callout, values }: { callout: HelpCallout; values?: HelpValues }) {
   const t = useT();
-  const Icon = CALLOUT_ICON[callout.tone];
   return (
     <aside className={`help-callout is-${callout.tone}`}>
-      <Icon aria-hidden="true" className="help-callout-icon" />
+      <HelpIcon name={CALLOUT_ICON[callout.tone]} className="help-callout-icon" />
       <p>
         <span className="help-callout-label">{t(`help.callout.${callout.tone}`)}: </span>
         <HelpText text={callout.text} values={values} />
@@ -368,7 +367,7 @@ export function HelpSearch({
         {t("help.searchLabel")}
       </label>
       <div className="help-search-box">
-        <IconSearch aria-hidden="true" className="help-search-icon" />
+        <HelpIcon name="search" aria-hidden="true" className="help-search-icon" />
         <input
           ref={inputRef}
           id={inputId}
@@ -403,7 +402,7 @@ export function HelpSearch({
               inputRef.current?.focus();
             }}
           >
-            <IconX aria-hidden="true" />
+            <HelpIcon name="x" aria-hidden="true" />
           </button>
         ) : null}
       </div>

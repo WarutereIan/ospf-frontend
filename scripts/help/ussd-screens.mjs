@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Regenerates src/help/ussd-screens.json from the backend's real USSD screens.
+ * Regenerates src/help/ussd-screens.{en,sw}.json from the backend's real USSD screens.
  *
  *   BACKEND_DIR=/path/to/backend npm run help:ussd
  *
@@ -38,6 +38,8 @@ for (const lang of ["en", "sw"]) {
     result[lang][id] = data.screens[lang][id];
   }
 }
-const out = path.join(root, "src/help/ussd-screens.json");
-fs.writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
-console.log(`${path.relative(root, out)}: ${WANT.length} screens × 2 languages` + (data.pending.length ? ` (from the contract, not yet in the backend: ${data.pending.join(", ")})` : ""));
+for (const lang of ["en", "sw"]) {
+  const out = path.join(root, `src/help/ussd-screens.${lang}.json`);
+  fs.writeFileSync(out, JSON.stringify({ pending: result.pending, screens: result[lang] }, null, 2) + "\n");
+}
+console.log(`src/help/ussd-screens.{en,sw}.json: ${WANT.length} screens × 2 languages` + (data.pending.length ? ` (from the contract, not yet in the backend: ${data.pending.join(", ")})` : ""));

@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { IconArrowLeft, IconChevronRight } from "@tabler/icons-react";
+import { HelpIcon } from "./icons";
 import { useT } from "@/i18n";
 import { useAuth } from "@/contexts/AuthContext";
 import { SkeletonText } from "@/components/ui/skeleton";
@@ -40,13 +40,13 @@ export default function ContextHelpPanel({ guides: ids, onClose }: { guides: str
       {guide ? (
         <>
           <button type="button" className="help-link w-fit" onClick={() => setOpenId(null)}>
-            <IconArrowLeft aria-hidden="true" className="size-5" />
+            <HelpIcon name="arrowLeft" aria-hidden="true" className="size-5" />
             {t("help.backToList")}
           </button>
           <HelpGuideView guide={guide} data={data} values={values} headingLevel={2} />
           <Link className="help-link w-fit" to={`/dashboard/help/${guide.id}`} onClick={onClose}>
             {t("help.openInHelp")}
-            <IconChevronRight aria-hidden="true" className="size-5" />
+            <HelpIcon name="chevronRight" aria-hidden="true" className="size-5" />
           </Link>
         </>
       ) : (
@@ -71,7 +71,7 @@ export default function ContextHelpPanel({ guides: ids, onClose }: { guides: str
                   <li key={g.id}>
                     <button type="button" className="help-link w-full text-left" onClick={() => open(g.id)}>
                       <span className="flex-1">{g.title}</span>
-                      <IconChevronRight aria-hidden="true" className="size-5" />
+                      <HelpIcon name="chevronRight" aria-hidden="true" className="size-5" />
                     </button>
                   </li>
                 ))}
@@ -80,7 +80,7 @@ export default function ContextHelpPanel({ guides: ids, onClose }: { guides: str
           ) : null}
           <Link className="help-link w-fit" to="/dashboard/help" onClick={onClose}>
             {t("help.allGuides")}
-            <IconChevronRight aria-hidden="true" className="size-5" />
+            <HelpIcon name="chevronRight" aria-hidden="true" className="size-5" />
           </Link>
         </>
       )}

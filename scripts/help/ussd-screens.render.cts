@@ -1,5 +1,5 @@
 /**
- * Renders the USSD screens used by the help (src/help/ussd-screens.json) from
+ * Renders the USSD screens used by the help (src/help/ussd-screens.{en,sw}.json) from
  * the BACKEND's own screen builders and texts, with fictional sample data.
  * Run through scripts/help/ussd-screens.mjs (it runs this file with the
  * backend's ts-node, from the backend folder). Prints JSON on stdout.

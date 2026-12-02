@@ -225,7 +225,7 @@ export type ShotId = keyof typeof SHOTS;
 
 /**
  * USSD screens, rendered from the backend's real USSD texts
- * (src/help/ussd-screens.json, made by `npm run help:ussd`).
+ * (src/help/ussd-screens.{en,sw}.json, made by `npm run help:ussd`).
  */
 export const USSD_SCREENS = [
   "pinSetup",

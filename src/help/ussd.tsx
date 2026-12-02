@@ -1,6 +1,6 @@
 /**
  * A USSD screen drawn as a simple phone, from the backend's real USSD text
- * (src/help/ussd-screens.json). Only React may be imported here (the docs
+ * (src/help/ussd-screens.{en,sw}.json). Only React may be imported here (the docs
  * script renders it in Node).
  */
 export function UssdScreen({ text, label, reply, send }: { text: string; label: string; reply: string; send: string }) {

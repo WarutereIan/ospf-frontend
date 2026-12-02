@@ -6,7 +6,7 @@
 import "@/i18n/ns/help";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
-import { IconArrowLeft, IconArrowRight, IconChevronRight } from "@tabler/icons-react";
+import { HelpIcon } from "./icons";
 import { useT } from "@/i18n";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePageTitle } from "@/components/layout/shell-context";
@@ -129,7 +129,7 @@ export function HelpCentrePage({ surface = "app" }: { surface?: HelpSurface }) {
                     <Link to={`${base(surface)}/${g.id}`}>
                       <span className="flex-1">{g.title}</span>
                       <AudienceBadge guide={g} surface={surface} />
-                      <IconChevronRight aria-hidden="true" className="size-5 shrink-0" />
+                      <HelpIcon name="chevronRight" aria-hidden="true" className="size-5 shrink-0" />
                     </Link>
                   </li>
                 ))}
@@ -289,7 +289,7 @@ export function HelpGuidePage({ surface = "app" }: { surface?: HelpSurface }) {
             <nav className="help-pager" aria-label={category?.title}>
               {prev ? (
                 <Link className="help-link" to={`${base(surface)}/${prev.id}`}>
-                  <IconArrowLeft aria-hidden="true" className="size-5" />
+                  <HelpIcon name="arrowLeft" aria-hidden="true" className="size-5" />
                   <span>
                     <span className="help-sr-only">{t("help.previous")}: </span>
                     {prev.title}
@@ -304,7 +304,7 @@ export function HelpGuidePage({ surface = "app" }: { surface?: HelpSurface }) {
                     <span className="help-sr-only">{t("help.next")}: </span>
                     {next.title}
                   </span>
-                  <IconArrowRight aria-hidden="true" className="size-5" />
+                  <HelpIcon name="arrowRight" aria-hidden="true" className="size-5" />
                 </Link>
               ) : null}
             </nav>
