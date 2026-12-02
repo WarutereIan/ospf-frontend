@@ -382,7 +382,7 @@ export function StaffReports() {
       <PageHeader title={t("ops.staff.reports.title")} description={t("ops.staff.reports.description")} />
       <OpsCard className="print:hidden">
         <h2 className="text-xl font-bold">{t("ops.staff.reports.makeTitle")}</h2>
-        <fieldset className="flex flex-col gap-3">
+        <fieldset className="flex min-w-0 flex-col gap-3">
           <legend className="mb-1 text-base font-semibold">{t("ops.staff.reports.which")}</legend>
           <div className="grid gap-4 lg:grid-cols-3">
             {groups.map((g) => (
@@ -404,7 +404,7 @@ export function StaffReports() {
             ))}
           </div>
         </fieldset>
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] md:items-end">
+        <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] md:items-end [&>*]:min-w-0">
           <Field>
             <FieldLabel>{t("ops.common.period")}</FieldLabel>
             <OptionSelect value={range} onValueChange={(v) => setRange(v as Range)} options={RANGES.map((r) => ({ value: r, label: rangeName(r) }))} />
@@ -424,7 +424,7 @@ export function StaffReports() {
           ) : (
             <span className="hidden md:block" />
           )}
-          <Button className="w-full md:w-auto" disabled={busy} onClick={generate}>
+          <Button className="w-full max-w-full whitespace-normal md:w-auto" disabled={busy} onClick={generate}>
             <IconFileText aria-hidden="true" />
             {busy ? t("common.states.loading") : t("ops.staff.reports.make")}
           </Button>

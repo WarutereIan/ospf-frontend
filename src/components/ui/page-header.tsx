@@ -46,7 +46,7 @@ export function PageHeader({ title, description, actions, back, mobileTitle = "b
           {back.label}
         </Link>
       )}
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between">
         <div className={cn("min-w-0", hideHeading && !description && "sr-only")}>
           <h1
             id="page-title"
@@ -57,7 +57,7 @@ export function PageHeader({ title, description, actions, back, mobileTitle = "b
           </h1>
           {description && <p className={cn("text-base text-muted-foreground", !hideHeading && "mt-1")}>{description}</p>}
         </div>
-        {actions && <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap md:shrink-0 md:justify-end">{actions}</div>}
+        {actions && <div className="flex max-w-full flex-col gap-2 sm:flex-row sm:flex-wrap md:justify-end">{actions}</div>}
       </div>
       {children}
     </header>

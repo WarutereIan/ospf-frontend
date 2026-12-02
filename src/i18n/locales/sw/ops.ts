@@ -2271,6 +2271,10 @@ const ops: PartialMessages<typeof en> = {
       chooseStart: "Chagua pia tarehe ya kuanza.",
       endAfterStart: "Tarehe ya mwisho lazima iwe baada ya tarehe ya kuanza.",
     },
+    map: {
+      zoomIn: "Kuza",
+      zoomOut: "Punguza ukubwa",
+    },
     actions: {
       FARMER_GROUP_DELETED: "Kikundi cha wakulima kimefutwa",
       LISTING_CREATED: "Tangazo limewekwa",

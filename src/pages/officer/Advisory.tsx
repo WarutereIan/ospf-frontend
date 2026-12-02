@@ -222,7 +222,7 @@ export function Advisory() {
             {errors.message && <FieldError>{errors.message}</FieldError>}
           </Field>
           {swSupported && (
-            <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-3">
+            <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3">
               <legend className="px-1 text-base font-semibold">{t("ops.staff.messages.swTitle")}</legend>
               <p className="text-sm text-muted-foreground">{t("ops.staff.messages.swHelp")}</p>
               <Field data-invalid={!!errors.titleSw || undefined}>

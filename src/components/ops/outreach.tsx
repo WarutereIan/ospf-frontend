@@ -245,7 +245,7 @@ export function DeliveryCounts({ s }: { s: DeliveryStatsInput }) {
   const smsTotal = n(s.smsDelivered) + n(s.smsFailed) + n(s.smsPending);
   const hasSms = s.smsDelivered != null || s.smsFailed != null || s.smsPending != null;
   return (
-    <span className="flex min-w-48 flex-col gap-0.5 text-sm">
+    <span className="flex min-w-0 flex-col gap-0.5 text-sm">
       {s.recipients != null && <span className="font-semibold">{t("ops.staff.messages.stats.recipients", { count: n(s.recipients) })}</span>}
       {hasSms &&
         (smsTotal === 0 ? (

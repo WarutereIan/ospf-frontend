@@ -202,6 +202,8 @@ export function Messages() {
     { value: "individual", label: t("ops.staff.messages.where.individual") },
   ];
   const whoText = (list: string[]) => list.map(roleLabel).join(", ");
+  // The version people in this language got (Kiswahili when it was written).
+  const inLang = (m: SentMessage) => (t.lang === "sw" && m.titleSw && m.contentSw ? { title: m.titleSw, content: m.contentSw } : { title: m.title, content: m.content ?? "" });
   const whereText = (list: string[]) => (list.length ? whoText(list) : t("ops.staff.messages.where.individual"));
   const placeText =
     where === "all"
@@ -220,7 +222,7 @@ export function Messages() {
           <h2 className="text-xl font-bold">{t("ops.staff.messages.compose")}</h2>
           {area.error ? <ErrorState error={area.error} onRetry={area.reload} /> : null}
           {where !== "individual" && (
-            <fieldset className="flex flex-col gap-2" data-invalid-scope={roles.length === 0 ? "" : undefined}>
+            <fieldset className="flex min-w-0 flex-col gap-2" data-invalid-scope={roles.length === 0 ? "" : undefined}>
               <legend className="mb-1 text-base font-semibold">{t("ops.staff.messages.who")}</legend>
               <div className="grid gap-1 sm:grid-cols-2">
                 {ROLES.map((r) => {
@@ -336,7 +338,7 @@ export function Messages() {
             {errors.message && <FieldError>{errors.message}</FieldError>}
           </Field>
           {rolesSupported && (
-            <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-3">
+            <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3">
               <legend className="px-1 text-base font-semibold">{t("ops.staff.messages.swTitle")}</legend>
               <p className="text-sm text-muted-foreground">{t("ops.staff.messages.swHelp")}</p>
               <Field>
@@ -389,8 +391,8 @@ export function Messages() {
             empty={<EmptyState title={t("ops.staff.messages.noneSent")} />}
             renderCard={(m) => (
               <OpsCard as="article">
-                <h3 className="text-lg font-bold">{m.title}</h3>
-                <p className="line-clamp-3 text-base">{m.content}</p>
+                <h3 className="text-lg font-bold">{inLang(m).title}</h3>
+                <p className="line-clamp-3 text-base">{inLang(m).content}</p>
                 <p className="text-sm text-muted-foreground">
                   <AudienceWords m={m} /> · {f.date(m.sentDate ?? m.createdAt)}
                 </p>
@@ -405,7 +407,7 @@ export function Messages() {
                 className: "whitespace-normal",
                 cell: (m) => (
                   <span className="flex flex-col">
-                    <span className="font-semibold">{m.title}</span>
+                    <span className="font-semibold">{inLang(m).title}</span>
                     <SenderLine m={m} />
                   </span>
                 ),

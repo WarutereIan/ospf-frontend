@@ -127,7 +127,7 @@ function FarmerList() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t("ops.officer.farmers.title")} description={t("ops.officer.farmers.description")} />
-      <div className="flex flex-col gap-3 md:flex-row md:items-end">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
         <Field className="max-w-xl">
           <FieldLabel>{t("ops.officer.farmers.search")}</FieldLabel>
           <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.aggregation.farmers.searchPlaceholder")} />

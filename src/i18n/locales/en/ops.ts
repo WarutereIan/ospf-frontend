@@ -2190,6 +2190,10 @@ const ops = {
       chooseStart: "Choose the start date too.",
       endAfterStart: "The end date must be after the start date.",
     },
+    map: {
+      zoomIn: "Zoom in",
+      zoomOut: "Zoom out",
+    },
     actions: {
       FARMER_GROUP_DELETED: "Farmer group deleted",
       LISTING_CREATED: "Listing posted",

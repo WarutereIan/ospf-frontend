@@ -8,6 +8,8 @@ import { useEffect } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { useT } from "@/i18n";
+import "@/i18n/ns/ops";
 
 export type { CentrePin } from "./coordinates";
 import type { CentrePin } from "./coordinates";
@@ -30,16 +32,31 @@ function FitBounds({ pins }: { pins: CentrePin[] }) {
   return null;
 }
 
+/** Zoom buttons and credit line in the screen's language (Leaflet's defaults are English). */
+function LocalControls() {
+  const map = useMap();
+  const t = useT();
+  useEffect(() => {
+    const zoom = L.control.zoom({ zoomInTitle: t("ops.desk3.map.zoomIn"), zoomOutTitle: t("ops.desk3.map.zoomOut") }).addTo(map);
+    map.attributionControl?.setPrefix(false);
+    return () => {
+      zoom.remove();
+    };
+  }, [map, t]);
+  return null;
+}
+
 export function CentresMap({ pins, label }: { pins: CentrePin[]; label: string }) {
   const first = pins[0];
   return (
     <div role="region" aria-label={label} className="relative isolate h-80 overflow-hidden rounded-xl border border-border md:h-96">
       {/* react-leaflet's prop types do not resolve with this leaflet typing; same pattern as DeliveryTrackingMap. */}
-      <MapContainer {...({ center: first ? [first.lat, first.lng] : [-1.29, 37.35], zoom: 10, scrollWheelZoom: false } as object)} className="z-0 size-full">
+      <MapContainer {...({ center: first ? [first.lat, first.lng] : [-1.29, 37.35], zoom: 10, scrollWheelZoom: false, zoomControl: false } as object)} className="z-0 size-full">
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           {...({ attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' } as object)}
         />
+        <LocalControls />
         <FitBounds pins={pins} />
         {pins.map((p) => (
           <Marker key={p.id} position={[p.lat, p.lng]} {...({ icon: pinIcon, title: p.name, alt: p.name } as object)}>
