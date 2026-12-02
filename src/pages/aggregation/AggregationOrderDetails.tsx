@@ -161,12 +161,12 @@ export function AggregationOrderDetails() {
             <li
               key={s}
               className={cn(
-                "flex min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-base",
+                "flex min-h-12 min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-base",
                 isDone ? "border-success bg-success-tint text-success-ink" : isCurrent ? "border-primary font-semibold" : "border-border text-muted-foreground",
               )}
             >
               {isDone ? <IconCheck aria-hidden="true" className="size-5 shrink-0" /> : <IconCircleDashed aria-hidden="true" className="size-5 shrink-0" />}
-              <span>
+              <span className="min-w-0 wrap-anywhere hyphens-auto">
                 {stepLabel[s]}
                 <span className="sr-only">
                   {" "}

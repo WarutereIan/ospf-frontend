@@ -33,6 +33,14 @@ f.date(d) /* 1 Dec 2026 */  f.time(d) /* 4:35 pm (en) / 16:35 (sw) */  f.relativ
 - Formatters without hooks: `src/lib/format.ts` (`formatMoney`, `formatKg`, `formatDate`,
   `formatDateTime`, `formatRelativeDay`, `nairobiToday`), always Africa/Nairobi.
 
+## Shared labels — `src/lib/labels.ts`, `src/lib/notification-links.ts`
+
+`useVarietyName()` (variety code → the same translated name on every role's screens; "Other variety" /
+"Aina nyingine") and `useUnitLabels()` (`qty(200, "cutting")` → "200 cuttings" / "vipandikizi 200",
+`name(unit)` for "per cutting", `plural(unit)`); unknown units stay as typed (data). `notificationHref(actionUrl,
+role)` maps old notification links (`/orders/:id`, `/transport/:id`, …) to the role's screen; the same paths are
+redirect routes in `App.tsx`. Server notification titles/messages are shown as sent (the server translates).
+
 ## Status words — `src/lib/status.ts`
 
 `<StatusChip kind="farmerOrder" status={order.status} />` (also `buyerOrder`, `order`, `payment`,

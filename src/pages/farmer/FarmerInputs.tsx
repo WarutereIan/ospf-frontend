@@ -42,7 +42,6 @@ function useCategoryLabel() {
 
 function ProductCard({ product, onOrder }: { product: InputProduct; onOrder: () => void }) {
   const t = useT();
-  const f = useFormat();
   const units = useUnitLabels();
   const category = useCategoryLabel();
   const image = product.images?.[0];

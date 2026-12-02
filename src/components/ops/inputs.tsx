@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useFormat, useT } from "@/i18n";
 import { showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
-import { inputApi, num, personName, type InputOrderRow } from "@/services/opsApi";
+import { inputApi, personName, type InputOrderRow } from "@/services/opsApi";
 import { StatusChip } from "@/components/ui/status-chip";
 import { Money } from "@/components/ui/money";
 import { Button } from "@/components/ui/button";
