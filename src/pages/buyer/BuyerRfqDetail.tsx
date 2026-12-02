@@ -33,6 +33,7 @@ import {
   publishRfq,
   quoteIsLive,
   rfqCanAward,
+  rfqClosedEarly,
   rfqIsOpen,
   uploadRfqDocument,
   type Quote,
@@ -147,7 +148,7 @@ export function BuyerRfqDetail() {
                 <IconClock aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
                 {open
                   ? t("buyer.rfq.closesOn", { date: f.date(r.closesAt) })
-                  : Date.parse(r.closesAt) > Date.now()
+                  : rfqClosedEarly(r)
                     ? t("buyer.a3.requests.closedEarly")
                     : t("buyer.rfq.closedOn", { date: f.date(r.closesAt) })}
               </li>

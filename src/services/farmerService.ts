@@ -68,6 +68,21 @@ export type NeedsAction =
       expiresAt?: string | null;
       offeredAt?: string;
     }
+  /** Stock-in produce waiting for the farmer to say yes (AUDIT3 §1). */
+  | {
+      type: "CONFIRM_STOCK_SALE";
+      listingId: string;
+      variety: string;
+      grade?: string | null;
+      kg: number;
+      centre: string | null;
+      centreId?: string | null;
+      suggestedPricePerKg: number | null;
+      priceRange?: { min: number; max: number } | null;
+      priceSampleSize?: number;
+      photos?: string[];
+      receivedAt?: string;
+    }
   | { type: "SET_MPESA_NUMBER" }
   | { type: "LISTING_RETURNED"; listingId: string; variety: string; comment: string | null; reasons?: string[] }
   /**
@@ -84,16 +99,44 @@ export type NeedsAction =
       notificationId?: string | null;
     };
 
+/**
+ * "Today's prices" row (AUDIT3 §2): median of paid sales in the last 30 days (≥3 sellers),
+ * else of approved listings; the farmer's own excluded. Older builds send only avgPricePerKg + listings.
+ */
+export interface TodayPrice {
+  variety: string;
+  label?: string;
+  grade: string;
+  avgPricePerKg: number;
+  pricePerKg?: number | null;
+  minPricePerKg?: number | null;
+  maxPricePerKg?: number | null;
+  sampleSize?: number;
+  sellers?: number;
+  listings: number;
+  source?: "SALES" | "LISTINGS" | null;
+  reason?: null | "NOT_ENOUGH_DATA";
+  windowDays?: number;
+}
+
 export interface FarmerHomeData {
   needsAction: NeedsAction[];
   waitingForBuyer: Array<{ orderId: string; orderNumber: string; buyerName: string; amount: number }>;
   nextPickup: null | { bookingId: string; date: string; time: string | null; place: string; quantityKg: number; status: string };
-  prices: Array<{ variety: string; grade: string; avgPricePerKg: number; listings: number }>;
+  prices: TodayPrice[];
+  /** Both kinds of buyer request (audit-3 backend; older builds count bulk requests only). */
   buyerRequestsOpen: number;
-  /** Open requests for quotes the farmer has not answered (audit-3 backend; older builds leave it out). */
-  rfqsOpen?: number;
+  buyerRequests?: { total: number; requests: number; tenders: number; items?: unknown[] };
   latestAdvisory: null | { id: string; title: string; message: string; createdAt: string };
-  month: { kgSold: number; amountConfirmed: number };
+  month: {
+    kgSold: number;
+    amountConfirmed: number;
+    /** AUDIT3 §5: money the farmer confirmed this month, and payments waiting for the farmer to confirm. */
+    confirmedAmount?: number;
+    confirmedKg?: number;
+    awaitingConfirmationAmount?: number;
+    awaitingConfirmationCount?: number;
+  };
   pendingApprovals?: number;
 }
 
@@ -272,6 +315,12 @@ export interface FarmerListing {
   approvedAt?: string | null;
   createdAt: string;
   updatedAt?: string;
+  /** AUDIT3 §1 listing view additions. */
+  awaitingFarmer?: boolean;
+  suggestedPricePerKg?: number | null;
+  priceRange?: { min: number; max: number } | null;
+  harvestDateKnown?: boolean;
+  centreName?: string | null;
 }
 
 export async function getMyListings(farmerId: string, signal?: AbortSignal): Promise<FarmerListing[]> {
@@ -376,6 +425,22 @@ export function dismissPriceCheck(notificationId: string): Promise<unknown> {
   return apiPut(`/notifications/${encodeURIComponent(notificationId)}/read`, undefined, quiet);
 }
 
+/** Stock-in produce waiting for the farmer (AWAITING_FARMER): "Yes, sell" at this price → lead approval (AUDIT3 §1). */
+export function confirmStockSale(id: string, pricePerKg?: number): Promise<FarmerListing> {
+  return apiPost<FarmerListing>(`/marketplace/listings/${encodeURIComponent(id)}/confirm-sale`, pricePerKg ? { pricePerKg } : {}, quiet);
+}
+
+/** Keep stock-in produce at the centre, not on sale (AWAITING_FARMER → INACTIVE). */
+export function keepAtCentre(id: string): Promise<FarmerListing> {
+  return apiPost<FarmerListing>(`/marketplace/listings/${encodeURIComponent(id)}/keep-at-centre`, {}, quiet);
+}
+
+/** Today's price for one variety + grade (AUDIT3 §2); `reason` is set when there is not enough data. */
+export async function getTodayPrice(variety: string, grade: string | undefined, signal?: AbortSignal): Promise<TodayPrice | null> {
+  const res = await apiGet<{ price?: TodayPrice }>("/marketplace/prices/today", { variety, ...(grade ? { grade } : {}) }, { signal, showErrorToast: false });
+  return res?.price ?? null;
+}
+
 export function updateListingPrice(id: string, pricePerKg: number): Promise<FarmerListing> {
   return apiPut<FarmerListing>(`/marketplace/listings/${encodeURIComponent(id)}`, { pricePerKg }, quiet);
 }
@@ -414,6 +479,39 @@ export interface BuyerRequest {
 export async function getOpenBuyerRequests(signal?: AbortSignal): Promise<BuyerRequest[]> {
   const all = asArray<BuyerRequest>(await apiGet<unknown>("/marketplace/sourcing-requests", { status: "OPEN" }, { signal }));
   return all.filter((r) => ["OPEN", "URGENT"].includes(String(r.status).toUpperCase()));
+}
+
+/** One row of GET /marketplace/buyer-requests/open (AUDIT3 §3): a bulk request or a tender, already matched to the farmer. */
+export interface OpenBuyerRequestItem {
+  kind: "REQUEST" | "TENDER";
+  id: string;
+  number?: string | null;
+  buyerFirstName?: string | null;
+  title?: string | null;
+  variety: string | null;
+  grade: string | null;
+  kg: number;
+  remainingKg: number;
+  neededBy: string | null;
+  closesAt: string | null;
+  county: string | null;
+  deliveryPlace: string | null;
+  targetPricePerKg: number | null;
+  hasDocuments: boolean;
+  documentCount: number;
+  isRecurring: boolean;
+  myResponse: null | { id: string; kind: "OFFER" | "QUOTE"; status: string; pricePerKg: number; kg: number; submittedAt?: string };
+}
+
+/** Both kinds in one call; resolves null when this backend does not have the endpoint yet. */
+export async function getOpenBuyerRequestsAll(signal?: AbortSignal): Promise<OpenBuyerRequestItem[] | null> {
+  try {
+    const res = await apiGet<{ items?: OpenBuyerRequestItem[] }>("/marketplace/buyer-requests/open", { limit: 100 }, { signal, showErrorToast: false });
+    return asArray<OpenBuyerRequestItem>(res?.items ?? res);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 405)) return null;
+    throw error;
+  }
 }
 
 export function makeOffer(

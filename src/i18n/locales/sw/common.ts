@@ -240,7 +240,7 @@ const common: PartialMessages<typeof en> = {
   },
   varieties: {
     KENYA: "Kenya",
-    SPK004: "Kakamega (SPK004)",
+    SPK004: "Kakamega",
     KAKAMEGA: "Kakamega",
     KABODE: "Kabode",
     OTHER: "Aina nyingine",
@@ -320,6 +320,17 @@ const common: PartialMessages<typeof en> = {
     notFound: "Hatukuweza kupata hii. Huenda imeondolewa.",
     awaitingFarmer: "Mkulima bado hajaweka mazao haya sokoni.",
     alreadyDone: "Hii imeshafanyika.",
+    paymentTick: "Weka alama kuonyesha kwamba ulituma pesa.",
+    paymentAmount: "Kiasi lazima kiwe jumla ya agizo.",
+    paymentReference: "Weka namba kutoka kwenye ujumbe wa M-Pesa au benki.",
+    paymentNote: "Kwa pesa taslimu, andika ujumbe mfupi: nani alipokea na wapi.",
+    pickupCodeRequired: "Omba namba ya kuchukua ya tarakimu 6 ya mnunuzi, au jaza jina, simu na kitambulisho cha anayechukua.",
+    pickupCodeWrong: "Namba hii ya kuchukua si sahihi. Mwombe mnunuzi aangalie namba kwenye agizo lake.",
+    listingHasOrder: "Mazao haya yana agizo wazi. Maliza au ghairi agizo kwanza.",
+    notAwaitingFarmer: "Mazao haya hayakusubiri tena. Onyesha upya kuona yalipo sasa.",
+    priceRequired: "Weka bei yako kwa kilo.",
+    rfqNotAwardable: "Huwezi kuchagua wakulima kwa ombi hili sasa.",
+    tooMany: "Majaribio mengi mno. Subiri dakika chache kisha ujaribu tena.",
   },
 };
 

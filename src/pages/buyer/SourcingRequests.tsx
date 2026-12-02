@@ -8,15 +8,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { StatusChip } from "@/components/ui/status-chip";
 import { Sheet } from "@/components/ui/sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { OptionSelect } from "@/components/ui/select";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Money } from "@/components/ui/money";
 import { useFormat, useT } from "@/i18n";
 import { translateIn } from "@/i18n/core";
 import { cn } from "@/lib/utils";
-import { nairobiToday } from "@/lib/format";
 import type { StatusTone } from "@/lib/status";
 import { normalizeStatus } from "@/lib/status";
 import { showInfo, showSuccess } from "@/lib/toast";
@@ -24,14 +21,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   acceptOffer,
   closeSourcingRequest,
-  createSourcingRequest,
   getSourcingRequests,
   personName,
   rejectOffer,
   type SourcingRequest,
   type SupplierOffer,
 } from "@/services/buyerService";
-import { getMyRfqs, isMissingEndpoint, rfqCanAward, rfqIsOpen, setSourcingRecurring, type RecurringAction, type Rfq } from "@/services/rfqService";
+import { getMyRfqs, isMissingEndpoint, rfqCanAward, rfqClosedEarly, rfqIsOpen, setSourcingRecurring, type RecurringAction, type Rfq } from "@/services/rfqService";
 import { BUYER_REQUEST_NEW, rfqPath } from "./shared/rfq";
 import { ChoiceGroup } from "./shared/ChoiceGroup";
 import { errorText, useBuyerLabels } from "./shared/ui";
@@ -244,7 +240,7 @@ export function SourcingRequests() {
                       <IconClock aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
                       {rfqIsOpen(q)
                         ? t("buyer.rfq.closesOn", { date: f.date(q.closesAt) })
-                        : Date.parse(q.closesAt) > Date.now()
+                        : rfqClosedEarly(q)
                           ? t("buyer.a3.requests.closedEarly")
                           : t("buyer.rfq.closedOn", { date: f.date(q.closesAt) })}
                     </li>
@@ -337,8 +333,6 @@ export function SourcingRequests() {
 
 // ---------------------------------------------------------------- Recurring requests
 
-type Repeat = "NONE" | "WEEKLY" | "FORTNIGHTLY" | "MONTHLY";
-const REPEATS: Repeat[] = ["NONE", "WEEKLY", "FORTNIGHTLY", "MONTHLY"];
 
 /** "Repeats weekly · next 9 Dec" / "Paused" / "Stopped". */
 function RepeatLine({ request }: { request: Pick<SourcingRequest, "recurringFrequency" | "recurringStatus" | "nextCycleAt" | "recurringEndDate"> }) {

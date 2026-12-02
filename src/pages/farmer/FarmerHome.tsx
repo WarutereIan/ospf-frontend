@@ -39,6 +39,8 @@ import { useLoad, useVarietyLabel, nairobiDate, returnedReasonText } from "@/com
 import { PaymentClaimCard } from "@/components/farmer/PaymentClaim";
 import { MpesaNumberSheet } from "@/components/farmer/MpesaNumberSheet";
 import { FarmerPushCard } from "@/components/farmer/FarmerPushCard";
+import { TodaysPrices } from "@/components/farmer/TodaysPrices";
+import { StockSaleCard } from "@/components/farmer/ConfirmSale";
 import "@/i18n/ns/farmer";
 
 const orderPath = (id: string) => `${PATHS.farmerOrders}/${encodeURIComponent(id)}`;
@@ -121,6 +123,8 @@ function NeedsActionCard({
           onDone={onChanged}
         />
       );
+    case "CONFIRM_STOCK_SALE":
+      return <StockSaleCard sale={item} onDone={onChanged} />;
     case "ACCEPT_ORDER":
       return (
         <ActionCard
@@ -248,14 +252,13 @@ function NeedsActionCard({
 function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: () => void; isLead: boolean }) {
   const t = useT();
   const f = useFormat();
-  const variety = useVarietyLabel();
   const [mpesaOpen, setMpesaOpen] = useState(false);
   const [priceItem, setPriceItem] = useState<PriceCheck | null>(null);
   const pending = data.pendingApprovals ?? 0;
   const actions = data.needsAction ?? [];
   const nothing = actions.length === 0 && !(isLead && pending > 0);
   // Bulk requests and formal quotes are one list for farmers (decision 2): count both.
-  const lookingCount = (data.buyerRequestsOpen ?? 0) + (data.rfqsOpen ?? 0);
+  const lookingCount = data.buyerRequests?.total ?? data.buyerRequestsOpen ?? 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -336,21 +339,7 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
       </Section>
 
       <Section id="home-prices" title={t("farmer.home.pricesTitle")}>
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          {data.prices.length > 0 ? (
-            <ul className="divide-y divide-border">
-              {data.prices.map((p) => (
-                <li key={`${p.variety}-${p.grade}`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
-                  <span className="min-w-0 text-base font-semibold">{t("farmer.home.priceRow", { variety: variety(p.variety), grade: p.grade })}</span>
-                  <Money amount={p.avgPricePerKg} perKg size="md" className="ml-auto min-w-0 text-right wrap-anywhere" />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="px-4 py-4 text-base text-muted-foreground">{t("farmer.home.pricesNone")}</p>
-          )}
-          {data.prices.length > 0 && <p className="border-t border-border px-4 py-2 text-sm text-muted-foreground">{t("farmer.home.pricesNote")}</p>}
-        </div>
+        <TodaysPrices prices={data.prices} />
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           <li>
             <RowLink to={`${PATHS.farmerSell}#sell-requests`} icon={IconTag}>

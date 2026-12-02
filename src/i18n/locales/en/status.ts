@@ -140,6 +140,7 @@ const status = {
     REFUNDED: "Refunded",
   },
   listing: {
+    AWAITING_FARMER: "Waiting for you",
     PENDING_LEAD_APPROVAL: "Waiting for your lead farmer",
     REVISION_REQUESTED: "Returned — please fix",
     ACTIVE: "For sale",

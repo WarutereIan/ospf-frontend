@@ -133,6 +133,7 @@ const status: PartialMessages<typeof en> = {
     REFUNDED: "Imerudishwa",
   },
   listing: {
+    AWAITING_FARMER: "Inakusubiri wewe",
     PENDING_LEAD_APPROVAL: "Inasubiri mkulima kiongozi",
     REVISION_REQUESTED: "Imerudishwa — tafadhali rekebisha",
     ACTIVE: "Inauzwa",

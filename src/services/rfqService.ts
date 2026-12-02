@@ -75,6 +75,8 @@ export interface Rfq {
   quoteCount?: number;
   awardedKg?: number;
   documents?: RfqDocument[] | null;
+  /** Count only (farmer list endpoint, AUDIT3 §3). */
+  documentCount?: number;
   myQuote?: Quote | null;
   /** Owner/admin: every quote; farmers: only their own. */
   responses?: Quote[] | null;
@@ -134,6 +136,11 @@ function normalizeRfq(r: Rfq & Record<string, unknown>): Rfq {
 export function rfqIsOpen(r: Pick<Rfq, "isOpen" | "status" | "closesAt">): boolean {
   if (typeof r.isOpen === "boolean") return r.isOpen;
   return r.status === "PUBLISHED" && (!r.closesAt || Date.parse(r.closesAt) > Date.now());
+}
+
+/** Quotes closed before the closing date (the buyer closed it early): don't say "closed on <future date>". */
+export function rfqClosedEarly(r: Pick<Rfq, "isOpen" | "status" | "closesAt">): boolean {
+  return !rfqIsOpen(r) && !!r.closesAt && Date.parse(r.closesAt) > Date.now();
 }
 
 /** The buyer may award while the request is published, closed or being evaluated. */

@@ -19,61 +19,16 @@ import { Sheet } from "@/components/ui/sheet";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useFormat, useT } from "@/i18n";
-import { PATHS } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { showError, showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
 import { focusFirstError } from "@/lib/focus-first-error";
-import { getOpenBuyerRequests, makeOffer, personName, type BuyerRequest } from "@/services/farmerService";
-import { getFarmerRfqs, rfqIsOpen, type Rfq } from "@/services/rfqService";
-import { actionError, formatCalendarDate, markFarmerActionDone, parsePositive, useLoad, useVarietyLabel } from "@/components/farmer/farmer-utils";
+import { makeOffer, personName, type BuyerRequest } from "@/services/farmerService";
+import { rfqClosedEarly, rfqIsOpen } from "@/services/rfqService";
+import { actionError, formatCalendarDate, markFarmerActionDone, parsePositive, useVarietyLabel } from "@/components/farmer/farmer-utils";
 import { serverErrorText } from "@/lib/server-errors";
+import { farmerRfqPath, mergeLooking, useBuyersLooking, type LookingItem } from "./buyers-looking";
 import "@/i18n/ns/farmer";
-
-export const farmerRfqPath = (id: string, quote = false) => `${PATHS.farmerRfqs}/${encodeURIComponent(id)}${quote ? "?quote=1" : ""}`;
-
-/** One row of the mixed list. */
-export type LookingItem =
-  | { kind: "bulk"; id: string; sortAt: number; createdAt: number; request: BuyerRequest }
-  | { kind: "tender"; id: string; sortAt: number; createdAt: number; rfq: Rfq };
-
-const time = (iso?: string | null) => {
-  const n = iso ? Date.parse(iso) : NaN;
-  return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
-};
-
-/** Merge both kinds; `answered` = the farmer already sent a price. */
-export function mergeLooking(requests: BuyerRequest[], rfqs: Rfq[], myId?: string) {
-  const open: LookingItem[] = [];
-  const answered: LookingItem[] = [];
-  for (const r of requests) {
-    const mine = (r.offers ?? []).some((o) => o.farmerId === myId);
-    const item: LookingItem = { kind: "bulk", id: r.id, sortAt: time(r.deadline), createdAt: time((r as { createdAt?: string }).createdAt), request: r };
-    if (mine) answered.push(item);
-    else open.push(item);
-  }
-  for (const q of rfqs) {
-    const mine = !!q.myQuote && q.myQuote.status !== "WITHDRAWN";
-    const item: LookingItem = { kind: "tender", id: q.id, sortAt: time(q.closesAt ?? q.neededBy), createdAt: time(q.createdAt), rfq: q };
-    if (mine) answered.push(item);
-    else if (rfqIsOpen(q)) open.push(item);
-  }
-  open.sort((a, b) => a.sortAt - b.sortAt);
-  answered.sort((a, b) => b.createdAt - a.createdAt);
-  return { open, answered };
-}
-
-/** Both lists for the screen (two requests, in parallel). */
-export function useBuyersLooking() {
-  return useLoad(async (signal) => {
-    const [requests, rfqs] = await Promise.all([
-      getOpenBuyerRequests(signal),
-      // RFQs are optional: an older backend or a failure must not hide the bulk requests.
-      getFarmerRfqs(signal).catch(() => [] as Rfq[]),
-    ]);
-    return { requests, rfqs };
-  }, []);
-}
 
 // ------------------------------------------------------------------ Offer sheet (bulk request)
 
@@ -252,7 +207,7 @@ function LookingCard({ item, myId, highlighted, onOffer }: { item: LookingItem; 
   const q = item.rfq;
   const open = rfqIsOpen(q);
   const mine = q.myQuote && q.myQuote.status !== "WITHDRAWN" ? q.myQuote : null;
-  const docs = q.documents?.length ?? 0;
+  const docs = q.documentCount ?? q.documents?.length ?? 0;
   const place = [q.deliveryPlace, q.county].filter(Boolean).join(", ");
   return (
     <article id={`request-${q.id}`} tabIndex={highlighted ? -1 : undefined} className={shell} aria-labelledby={`request-${q.id}-title`}>
@@ -274,7 +229,7 @@ function LookingCard({ item, myId, highlighted, onOffer }: { item: LookingItem; 
             <IconClock aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
             {open
               ? t("farmer.a3.looking.answerBy", { date: f.date(q.closesAt) })
-              : Date.parse(q.closesAt) > Date.now()
+              : rfqClosedEarly(q)
                 ? t("farmer.a3.looking.closedEarly")
                 : t("farmer.a3.looking.closedOn", { date: f.date(q.closesAt) })}
           </li>
@@ -324,7 +279,7 @@ export function BuyersLooking({ myId }: { myId?: string }) {
   const [params, setParams] = useSearchParams();
   const linked = params.get("request");
   const tab: Tab = params.get("requests") === "answered" ? "answered" : "open";
-  const { data, error, reload } = useBuyersLooking();
+  const { data, error, reload } = useBuyersLooking(myId);
   const [offerFor, setOfferFor] = useState<BuyerRequest | null>(null);
   const lists = useMemo(() => (data ? mergeLooking(data.requests, data.rfqs, myId) : null), [data, myId]);
   // A linked request the farmer already answered lives in the second tab.

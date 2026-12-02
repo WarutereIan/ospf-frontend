@@ -14,7 +14,26 @@ type Key = TranslationKey & `common.serverErrors.${string}`;
 
 /** code → message key. Keep in step with AUDIT3_CONTRACT.md "Error codes". */
 const BY_CODE: Record<string, Key> = {
+  // AUDIT3_CONTRACT.md §0
   PICKUP_TOO_EARLY: "common.serverErrors.pickupTooEarly",
+  PAYMENT_TICK_REQUIRED: "common.serverErrors.paymentTick",
+  PAYMENT_AMOUNT_MISMATCH: "common.serverErrors.paymentAmount",
+  PAYMENT_REFERENCE_REQUIRED: "common.serverErrors.paymentReference",
+  PAYMENT_NOTE_REQUIRED: "common.serverErrors.paymentNote",
+  PICKUP_CODE_REQUIRED: "common.serverErrors.pickupCodeRequired",
+  PICKUP_CODE_MISMATCH: "common.serverErrors.pickupCodeWrong",
+  LISTING_HAS_OPEN_ORDER: "common.serverErrors.listingHasOrder",
+  LISTING_NOT_AWAITING_FARMER: "common.serverErrors.notAwaitingFarmer",
+  PRICE_REQUIRED: "common.serverErrors.priceRequired",
+  ORDER_WRONG_STATUS: "common.serverErrors.changed",
+  RFQ_KG_EXCEEDED: "common.serverErrors.awardTooMuch",
+  RFQ_NOT_AWARDABLE: "common.serverErrors.rfqNotAwardable",
+  STOCK_NOT_ENOUGH: "common.serverErrors.notEnoughStock",
+  PICKUP_SCHEDULE_FULL: "common.serverErrors.pickupFull",
+  BATCH_NOT_FOUND: "common.serverErrors.notFound",
+  TEST_MESSAGE_RATE_LIMIT: "common.serverErrors.tooMany",
+  // Older / other names kept for safety
+
   PICKUP_FULL: "common.serverErrors.pickupFull",
   PICKUP_CLOSED: "common.serverErrors.pickupClosed",
   NOT_ENOUGH_STOCK: "common.serverErrors.notEnoughStock",
@@ -47,7 +66,6 @@ const BY_CODE: Record<string, Key> = {
   NOT_YOUR_RECORD: "common.serverErrors.forbidden",
   FORBIDDEN: "common.serverErrors.forbidden",
   NOT_FOUND: "common.serverErrors.notFound",
-  LISTING_AWAITING_FARMER: "common.serverErrors.awaitingFarmer",
   ALREADY_CONFIRMED: "common.serverErrors.alreadyDone",
 };
 

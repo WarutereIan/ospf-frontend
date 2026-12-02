@@ -242,7 +242,7 @@ const common = {
   /** Sweet potato varieties (catalog codes); the same names on every role's screens. */
   varieties: {
     KENYA: "Kenya",
-    SPK004: "Kakamega (SPK004)",
+    SPK004: "Kakamega",
     KAKAMEGA: "Kakamega",
     KABODE: "Kabode",
     OTHER: "Other variety",
@@ -326,6 +326,17 @@ const common = {
     notFound: "We could not find this. It may have been removed.",
     awaitingFarmer: "The farmer has not put this produce on sale yet.",
     alreadyDone: "This was already done.",
+    paymentTick: "Tick the box to say you sent the money.",
+    paymentAmount: "The amount must be the order total.",
+    paymentReference: "Enter the code from the M-Pesa or bank message.",
+    paymentNote: "For cash, write a short note: who received it and where.",
+    pickupCodeRequired: "Ask for the buyer's 6-digit pickup code, or fill in the name, phone and ID of the person collecting.",
+    pickupCodeWrong: "This pickup code is not right. Ask the buyer to check the code in their order.",
+    listingHasOrder: "This produce has an open order. Finish or cancel the order first.",
+    notAwaitingFarmer: "This produce is no longer waiting for you. Refresh to see where it is now.",
+    priceRequired: "Enter your price per kg.",
+    rfqNotAwardable: "You cannot choose farmers for this request now.",
+    tooMany: "Too many tries. Wait a few minutes and try again.",
   },
 };
 

@@ -207,6 +207,7 @@ const TONES: Partial<Record<StatusKind, Record<string, [StatusTone, Icon?]>>> = 
     REFUNDED: ["neutral"],
   },
   listing: {
+    AWAITING_FARMER: ["warning", IconClock],
     PENDING_LEAD_APPROVAL: ["info", IconClock],
     REVISION_REQUESTED: ["warning"],
     ACTIVE: ["success"],
