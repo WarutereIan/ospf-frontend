@@ -278,8 +278,9 @@ function WalkInDialog({ centerId, centerName, onClose, onSaved }: { centerId: st
       showSuccess(msg);
       announce(msg);
       setSaved({ ...tx, farmerName: tx.farmerName ?? (who || null) });
-      // A known farmer's produce without an order waits for the farmer to confirm the price (not on sale yet).
-      setSavedForFarmer(!order && !!(farmer || batch?.farmerName));
+      // A known farmer's new batch without an order waits for the farmer to confirm the price (not on
+      // sale yet). Adding to an existing batch tops up that batch's listing as it is.
+      setSavedForFarmer(!order && !batch && !!farmer);
       onSaved();
     } catch (e) {
       setError(errorText(e, "ops.aggregation.stockIn.saveFailed"));

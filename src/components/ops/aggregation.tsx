@@ -168,7 +168,6 @@ export function StockInCard({ tx, onDone }: { tx: StockTx; onDone: (id: string) 
           {t("ops.aggregation.stockIn.confirmed", { name: farmerName, kg: f.kg(num(received.quantity)) })}
         </p>
         {received.batchId && <BatchCodeBox code={received.batchCode ?? received.batchId} tx={received} />}
-        {!tx.orderId && (tx.farmerId || tx.farmer) && <p className="text-base">{t("ops.aggregation.stockIn.farmerConfirmsPrice")}</p>}
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button variant="outline" className="w-full sm:w-auto" onClick={() => setReceiptOpen(true)}>
             <IconReceipt aria-hidden="true" />

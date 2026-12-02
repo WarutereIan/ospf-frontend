@@ -272,12 +272,12 @@ export function AggregationOrderDetails() {
             {buyerNotes}
           </p>
         )}
-        {o.collectedByName && (
+        {(o.collectedByName || o.collectionMethod === "CODE" || o.collectionMethod === "FALLBACK_ID") && (
           <p className="text-base">
             <span className="block text-sm text-muted-foreground">{t("ops.aggregation.collect.collectedBy")}</span>
             {[o.collectedByName, o.collectedByPhone].filter(Boolean).join(" · ")}
             {o.collectionCodeVerified || o.collectionMethod === "CODE"
-              ? ` · ${t("ops.aggregation.collect.codeChecked")}`
+              ? `${o.collectedByName ? " · " : ""}${t("ops.aggregation.collect.codeChecked")}`
               : o.collectionMethod === "FALLBACK_ID"
                 ? ` · ${t("ops.aggregation.collect.byFallback", { id: o.collectorIdNumber ?? "" })}`
                 : ""}
