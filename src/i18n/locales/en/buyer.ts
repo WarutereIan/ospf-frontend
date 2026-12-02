@@ -714,6 +714,36 @@ const buyer = {
     youRated: "You rated {rating} of 5",
     rateNow: "Rate {farmer}",
   },
+  /** Audit round 3 (farmer/buyer fix round). */
+  a3: {
+    requests: {
+      description: "Tell farmers what you need. They send prices; you choose.",
+      kind: "Kind",
+      answers: "Answers",
+      bulk: "Offers from farmers",
+      formal: "Formal quote",
+      seeQuotes: "Compare quotes",
+      awardedOf: "{kg} of {total} chosen",
+      formalQuestion: "Do you need documents or a formal quote?",
+      formalNo: "No, farmers just send offers",
+      formalNoHint: "Fastest. Farmers send a price and kg; you accept one and an order is made.",
+      formalYes: "Yes, documents or a formal quote",
+      formalYesHint: "Like a tender: attach documents, set a closing date, compare quotes and choose kg from each.",
+      productType: "Type of produce",
+      stepsShort: {
+        what: "What do you need?",
+        where: "Where and when?",
+        price: "Price and details",
+        docs: "Documents and check",
+      },
+      reviewKind: "Kind",
+      submitBulk: "Post request",
+      posting: "Posting…",
+      sendingFormal: "Sending…",
+      closedEarly: "You closed quotes early",
+      stillNeeded: "{kg} still needed",
+    },
+  },
 };
 
 export default buyer;

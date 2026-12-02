@@ -184,6 +184,10 @@ export interface RfqInput {
   title?: string;
   productType?: string;
   publish?: boolean;
+  /** Repeat on a schedule (same fields as sourcing requests). */
+  isRecurring?: boolean;
+  recurringFrequency?: RecurringFrequency;
+  recurringEndDate?: string;
 }
 
 export async function createRfq(input: RfqInput): Promise<Rfq> {

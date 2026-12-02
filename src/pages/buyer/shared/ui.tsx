@@ -7,6 +7,7 @@ import { useT, type TranslationKey } from "@/i18n";
 import { StatusChip } from "@/components/ui/status-chip";
 import { isApiError } from "@/lib/api-client";
 import { isNetworkFailure } from "@/components/ui/error-state";
+import { serverErrorText } from "@/lib/server-errors";
 import { STAGE_TONE, completedSteps, firstName, gradeLetter, type BuyerStage } from "./stage";
 import { useVarietyName } from "@/lib/labels";
 import "@/i18n/ns/buyer";
@@ -97,7 +98,7 @@ export function StepProgress({ stage, delivery }: { stage: BuyerStage; delivery:
 export function errorText(t: ReturnType<typeof useT>, error: unknown, fallback: TranslationKey): string {
   if (isNetworkFailure(error)) return t("common.errors.network");
   if (isApiError(error) && error.status === 429) return t("auth.errors.tooMany");
-  return t(fallback);
+  return serverErrorText(t, error) ?? t(fallback);
 }
 
 /** Star picker: five 48 px radio buttons. */

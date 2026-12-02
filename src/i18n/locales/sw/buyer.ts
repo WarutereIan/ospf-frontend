@@ -706,6 +706,36 @@ const buyer: PartialMessages<typeof en> = {
     youRated: "Ulitoa alama {rating} kati ya 5",
     rateNow: "Mtathmini {farmer}",
   },
+  /** Audit round 3 (farmer/buyer fix round). */
+  a3: {
+    requests: {
+      description: "Waambie wakulima unachohitaji. Wanatuma bei; wewe unachagua.",
+      kind: "Aina",
+      answers: "Majibu",
+      bulk: "Ofa kutoka kwa wakulima",
+      formal: "Bei rasmi",
+      seeQuotes: "Linganisha bei",
+      awardedOf: "{kg} kati ya {total} zimechaguliwa",
+      formalQuestion: "Unahitaji nyaraka au bei rasmi?",
+      formalNo: "Hapana, wakulima watume ofa tu",
+      formalNoHint: "Haraka zaidi. Wakulima wanatuma bei na kilo; unakubali moja na agizo linawekwa.",
+      formalYes: "Ndiyo, nyaraka au bei rasmi",
+      formalYesHint: "Kama zabuni: ambatisha nyaraka, weka tarehe ya kufunga, linganisha bei na uchague kilo kutoka kwa kila mmoja.",
+      productType: "Aina ya mazao",
+      stepsShort: {
+        what: "Unahitaji nini?",
+        where: "Wapi na lini?",
+        price: "Bei na maelezo",
+        docs: "Nyaraka na ukaguzi",
+      },
+      reviewKind: "Aina",
+      submitBulk: "Weka ombi",
+      posting: "Inaweka…",
+      sendingFormal: "Inatuma…",
+      closedEarly: "Ulifunga bei mapema",
+      stillNeeded: "{kg} bado zinahitajika",
+    },
+  },
 };
 
 export default buyer;

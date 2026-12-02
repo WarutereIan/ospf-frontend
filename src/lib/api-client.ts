@@ -47,13 +47,16 @@ export class ApiError extends Error {
   readonly status: number;
   readonly details?: unknown;
   readonly error?: string;
+  /** Stable machine-readable reason from the server (`{ code }`), when it sends one. */
+  readonly code?: string;
 
-  constructor(message: string, status: number, options: { error?: string; details?: unknown } = {}) {
+  constructor(message: string, status: number, options: { error?: string; details?: unknown; code?: string } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.error = options.error;
     this.details = options.details;
+    this.code = options.code;
   }
 
   get statusCode(): number {
@@ -264,6 +267,7 @@ function errorFromBody(status: number, body: any): ApiError {
   return new ApiError(message, status, {
     error: typeof body?.error === "string" ? body.error : undefined,
     details: body?.details ?? body?.errors ?? (Array.isArray(rawMessage) ? rawMessage : undefined),
+    code: typeof body?.code === "string" ? body.code : typeof body?.errorCode === "string" ? body.errorCode : undefined,
   });
 }
 

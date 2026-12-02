@@ -4,7 +4,7 @@
  * open; see the result after (won → order).
  */
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { IconCalendar, IconClock, IconLoader2, IconMapPin, IconTrophy } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
@@ -45,10 +45,21 @@ export function FarmerRfqDetail() {
   const f = useFormat();
   const variety = useVarietyLabel();
   const { data: rfq, error, reload } = useLoad((signal) => getRfq(id, signal), [id]);
+  const [params, setParams] = useSearchParams();
   const [quoting, setQuoting] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
 
-  const back = { to: PATHS.farmerRfqs, label: t("farmer.rfq.title") };
+  // "Send your price" on the list opens this page with ?quote=1: open the quote sheet once loaded.
+  const wantsQuote = params.get("quote") === "1";
+  useEffect(() => {
+    if (!wantsQuote || !rfq) return;
+    const next = new URLSearchParams(params);
+    next.delete("quote");
+    setParams(next, { replace: true });
+    if (rfqIsOpen(rfq) && !(rfq.myQuote && rfq.myQuote.status !== "WITHDRAWN")) setQuoting(true);
+  }, [wantsQuote, rfq, params, setParams]);
+
+  const back = { to: `${PATHS.farmerSell}#sell-requests`, label: t("farmer.a3.looking.title") };
   if (error && !rfq) {
     return (
       <div className="mx-auto w-full max-w-2xl">
@@ -153,7 +164,7 @@ export function FarmerRfqDetail() {
         >
           <div className="mx-auto max-w-2xl">
             <Button size="lg" className="w-full md:w-auto" onClick={() => setQuoting(true)}>
-              {canEdit ? t("farmer.rfq.change") : t("farmer.rfq.send")}
+              {canEdit ? t("farmer.rfq.change") : t("farmer.a3.looking.sendPrice")}
             </Button>
           </div>
         </div>

@@ -98,7 +98,7 @@ export function BuyerRfqDetail() {
   if (rfq.error && !r) {
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <PageHeader title={t("buyer.rfq.detail.title")} back={{ to: BUYER_RFQS, label: t("buyer.rfq.title") }} />
+        <PageHeader title={t("buyer.rfq.detail.title")} back={{ to: BUYER_RFQS, label: t("buyer.requests.title") }} />
         <ErrorState error={rfq.error} message={t("buyer.rfq.detail.loadFailed")} onRetry={rfq.reload} />
       </div>
     );
@@ -106,7 +106,7 @@ export function BuyerRfqDetail() {
   if (!r) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-3" aria-busy="true">
-        <PageHeader title={t("buyer.rfq.detail.title")} back={{ to: BUYER_RFQS, label: t("buyer.rfq.title") }} />
+        <PageHeader title={t("buyer.rfq.detail.title")} back={{ to: BUYER_RFQS, label: t("buyer.requests.title") }} />
         <SkeletonCard />
         <SkeletonCard />
       </div>
@@ -131,7 +131,7 @@ export function BuyerRfqDetail() {
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-28 md:pb-0">
-      <PageHeader title={title} description={r.rfqNumber ?? undefined} back={{ to: BUYER_RFQS, label: t("buyer.rfq.title") }} />
+      <PageHeader title={title} description={r.rfqNumber ?? undefined} back={{ to: BUYER_RFQS, label: t("buyer.requests.title") }} />
 
       <div className="flex flex-col gap-6">
         <section aria-labelledby="rfq-summary" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
@@ -145,7 +145,17 @@ export function BuyerRfqDetail() {
             {r.closesAt && (
               <li className="flex items-center gap-2">
                 <IconClock aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-                {open ? t("buyer.rfq.closesOn", { date: f.date(r.closesAt) }) : t("buyer.rfq.closedOn", { date: f.date(r.closesAt) })}
+                {open
+                  ? t("buyer.rfq.closesOn", { date: f.date(r.closesAt) })
+                  : Date.parse(r.closesAt) > Date.now()
+                    ? t("buyer.a3.requests.closedEarly")
+                    : t("buyer.rfq.closedOn", { date: f.date(r.closesAt) })}
+              </li>
+            )}
+            {(r.awardedKg ?? 0) > 0 && (
+              <li className="font-semibold">
+                {t("buyer.a3.requests.awardedOf", { kg: f.kg(r.awardedKg ?? 0), total: f.kg(r.quantityKg) })}
+                {(r.awardedKg ?? 0) < r.quantityKg && ` · ${t("buyer.a3.requests.stillNeeded", { kg: f.kg(r.quantityKg - (r.awardedKg ?? 0)) })}`}
               </li>
             )}
             {r.neededBy && (

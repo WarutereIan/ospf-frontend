@@ -65,7 +65,7 @@ const farmer: PartialMessages<typeof en> = {
     priceRow: "{variety}, daraja {grade}",
     sellAction: "Uza mazao",
     requestsTitle: {
-      zero: "Hakuna maombi ya wanunuzi sasa",
+      zero: "Hakuna wanunuzi wanaotafuta mazao sasa",
       one: "Mnunuzi 1 anatafuta mazao",
       other: "Wanunuzi {count} wanatafuta mazao",
     },
@@ -556,7 +556,7 @@ const farmer: PartialMessages<typeof en> = {
     quoteReady: "Tayari tarehe",
     quoteNote: "Ujumbe wako",
     form: {
-      title: "Tuma bei",
+      title: "Tuma bei yako",
       changeTitle: "Badilisha bei yangu",
       intro: "Mnunuzi anataka {kg}. Unaweza kutoa zote au sehemu.",
       price: "Bei yako kwa kilo (KSh)",
@@ -769,6 +769,28 @@ const farmer: PartialMessages<typeof en> = {
     measure: "Onyesha",
     measureMoney: "Pesa (KSh)",
     measureKg: "Kilo",
+  },
+  /** Audit round 3 (farmer/buyer fix round). */
+  a3: {
+    looking: {
+      title: "Wanunuzi wanaotafuta mazao",
+      sendPrice: "Tuma bei yako",
+      hasDocs: "Ina nyaraka",
+      repeats: "Linajirudia",
+      youSent: "Ulituma {kg} kwa {price}",
+      answerBy: "Jibu kabla ya {date}",
+      closedOn: "Lilifungwa {date}",
+      seeDetails: "Ona maelezo",
+      readDocs: "Soma nyaraka",
+      tabsLabel: "Onyesha wanunuzi",
+      tabs: {
+        open: "Wazi sasa",
+        answered: "Umetuma bei",
+      },
+      emptyOpen: "Hakuna wanunuzi wanaotafuta mazao kwa sasa",
+      emptyAnswered: "Bado hujatuma bei",
+      closedEarly: "Mnunuzi alilifunga mapema",
+    },
   },
 };
 

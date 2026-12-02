@@ -67,12 +67,10 @@ export const loaders = {
   MorePage: () => import("@/pages/MorePage"),
   NotificationsPage: () => import("@/pages/NotificationsPage"),
   // Parity restore: requests for quotes, price offers, sales/spending (farmer + buyer, under "More")
-  BuyerRfqs: () => import("@/pages/buyer/BuyerRfqs"),
   BuyerRfqNew: () => import("@/pages/buyer/BuyerRfqNew"),
   BuyerRfqDetail: () => import("@/pages/buyer/BuyerRfqDetail"),
   BuyerNegotiations: () => import("@/pages/buyer/BuyerNegotiations"),
   BuyerSpending: () => import("@/pages/buyer/BuyerSpending"),
-  FarmerRfqs: () => import("@/pages/farmer/FarmerRfqs"),
   FarmerRfqDetail: () => import("@/pages/farmer/FarmerRfqDetail"),
   FarmerNegotiations: () => import("@/pages/farmer/FarmerNegotiations"),
   FarmerSales: () => import("@/pages/farmer/FarmerSales"),

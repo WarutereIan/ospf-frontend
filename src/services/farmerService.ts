@@ -90,6 +90,8 @@ export interface FarmerHomeData {
   nextPickup: null | { bookingId: string; date: string; time: string | null; place: string; quantityKg: number; status: string };
   prices: Array<{ variety: string; grade: string; avgPricePerKg: number; listings: number }>;
   buyerRequestsOpen: number;
+  /** Open requests for quotes the farmer has not answered (audit-3 backend; older builds leave it out). */
+  rfqsOpen?: number;
   latestAdvisory: null | { id: string; title: string; message: string; createdAt: string };
   month: { kgSold: number; amountConfirmed: number };
   pendingApprovals?: number;

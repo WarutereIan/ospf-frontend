@@ -254,6 +254,8 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
   const pending = data.pendingApprovals ?? 0;
   const actions = data.needsAction ?? [];
   const nothing = actions.length === 0 && !(isLead && pending > 0);
+  // Bulk requests and formal quotes are one list for farmers (decision 2): count both.
+  const lookingCount = (data.buyerRequestsOpen ?? 0) + (data.rfqsOpen ?? 0);
 
   return (
     <div className="flex flex-col gap-8">
@@ -351,9 +353,9 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
         </div>
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           <li>
-            <RowLink to={PATHS.farmerSell} icon={IconTag}>
-              <span className="font-semibold">{t("farmer.home.requestsTitle", { count: data.buyerRequestsOpen })}</span>
-              {data.buyerRequestsOpen > 0 && <span className="block text-sm text-muted-foreground">{t("farmer.home.requestsAction")}</span>}
+            <RowLink to={`${PATHS.farmerSell}#sell-requests`} icon={IconTag}>
+              <span className="font-semibold">{t("farmer.home.requestsTitle", { count: lookingCount })}</span>
+              {lookingCount > 0 && <span className="block text-sm text-muted-foreground">{t("farmer.a3.looking.sendPrice")}</span>}
             </RowLink>
           </li>
           <li>
