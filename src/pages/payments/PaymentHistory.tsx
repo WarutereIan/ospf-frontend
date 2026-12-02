@@ -14,10 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import {
   IconSearch,
-  IconDownload,
   IconEye,
   IconCreditCard,
-  IconFileText,
 } from "@tabler/icons-react";
 import { EscrowStatus as EscrowStatusComponent, type EscrowStatus } from "@/components/payments/EscrowStatus";
 import { usePayment } from "@/contexts/PaymentContext";
@@ -119,11 +117,6 @@ export function PaymentHistory() {
     }
   };
 
-  const handleExport = (format: "csv" | "pdf") => {
-    // TODO: Implement export functionality
-    console.log(`Exporting to ${format}...`);
-  };
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -133,16 +126,6 @@ export function PaymentHistory() {
           <p className="text-sm sm:text-base text-muted-foreground mt-1">
             View all your payment transactions and receipts
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => handleExport("csv")}>
-            <IconDownload className="mr-2 h-4 w-4" />
-            Export CSV
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => handleExport("pdf")}>
-            <IconFileText className="mr-2 h-4 w-4" />
-            Export PDF
-          </Button>
         </div>
       </div>
 
@@ -297,12 +280,6 @@ export function PaymentHistory() {
                     <span className="font-bold">KES {selectedTransaction.amount.toLocaleString()}</span>
                   </div>
                 </div>
-              </div>
-              <div className="border-t pt-4">
-                <Button variant="outline" className="w-full">
-                  <IconDownload className="mr-2 h-4 w-4" />
-                  Download Receipt
-                </Button>
               </div>
             </div>
           )}

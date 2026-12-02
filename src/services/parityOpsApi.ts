@@ -246,6 +246,8 @@ export interface CustomerWithLocation extends InputCustomer {
 }
 
 export const inputParityApi = {
+  /** DELETE /inputs/:id (the server refuses while the product has open orders). */
+  deleteProduct: (id: string) => apiDelete<unknown>(`/inputs/${id}`, quiet),
   /** GET /inputs/orders?search= (server search); null when the backend ignores/lacks it. */
   searchOrders: (search: string) =>
     optional(() =>
@@ -260,18 +262,16 @@ export const inputParityApi = {
   async updateWithNote(
     id: string,
     body: { status?: string; paymentStatus?: "PAID"; transactionReference?: string; providerNotes?: string },
-  ): Promise<{ noteSaved: boolean }> {
+  ): Promise<{ order: InputOrderRow; noteSaved: boolean }> {
     const { providerNotes, ...rest } = body;
     if (providerNotes) {
       try {
-        await apiPut(`/inputs/orders/${id}/status`, { ...rest, providerNotes }, quiet);
-        return { noteSaved: true };
+        return { order: await apiPut<InputOrderRow>(`/inputs/orders/${id}/status`, { ...rest, providerNotes }, quiet), noteSaved: true };
       } catch (e) {
         if (!isNotSupported(e)) throw e;
       }
     }
-    await apiPut(`/inputs/orders/${id}/status`, rest, quiet);
-    return { noteSaved: !providerNotes };
+    return { order: await apiPut<InputOrderRow>(`/inputs/orders/${id}/status`, rest, quiet), noteSaved: !providerNotes };
   },
   /** Create/update a product with photos; retried without `images` on an older backend. */
   async saveProduct(id: string | null, body: Record<string, unknown>): Promise<{ product: InputProduct; imagesSaved: boolean }> {

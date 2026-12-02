@@ -12,6 +12,9 @@ import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { personName } from "@/services/opsApi";
 import { InlineError, Section, useErrorText, useLoad } from "@/components/ops/kit";
 import { InputOrderCard, InputOrderDialog, OPEN_STATUSES } from "@/components/ops/inputs";
 import "@/i18n/ns/ops";
@@ -24,7 +27,17 @@ export default function InputOrders() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
-  const orders = [...(list.data ?? [])].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const [search, setSearch] = useState("");
+  // Search by order number, farmer name or phone (07…, 7…, +254…) over the loaded orders.
+  const q = search.trim().toLowerCase();
+  const qDigits = q.replace(/\D/g, "").replace(/^(254|0)/, "");
+  const matches = (o: InputOrderRow) =>
+    !q ||
+    String(o.orderNumber ?? "").toLowerCase().includes(q) ||
+    personName(o.farmer, "").toLowerCase().includes(q) ||
+    (qDigits.length >= 3 && String(o.farmer?.phone ?? "").replace(/\D/g, "").includes(qDigits)) ||
+    String(o.input?.name ?? "").toLowerCase().includes(q);
+  const orders = [...(list.data ?? [])].filter(matches).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const fresh = orders.filter((o) => o.status === "PENDING");
   const open = orders.filter((o) => OPEN_STATUSES.includes(o.status));
   const unpaidDone = orders.filter((o) => o.status === "COMPLETED" && o.paymentStatus === "PENDING");
@@ -52,6 +65,10 @@ export default function InputOrders() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("ops.inputs.orders.title")} />
+      <Field>
+        <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>
+        <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.inputs.orders.searchPlaceholder")} />
+      </Field>
       <InlineError>{error}</InlineError>
       {list.error ? (
         <ErrorState error={list.error} onRetry={list.reload} />
@@ -61,7 +78,11 @@ export default function InputOrders() {
         <>
           <Section id="new" title={t("ops.inputs.orders.new")} count={fresh.length}>
             {fresh.length === 0 ? (
-              <EmptyState title={t("ops.inputs.orders.noNew")} description={t("ops.inputs.orders.noNewBody")} />
+              q ? (
+                <EmptyState title={t("ops.inputs.orders.noMatch")} offlineAware={false} />
+              ) : (
+                <EmptyState title={t("ops.inputs.orders.noNew")} description={t("ops.inputs.orders.noNewBody")} />
+              )
             ) : (
               <ul className="flex flex-col gap-3">
                 {fresh.map((o) => (
@@ -100,7 +121,7 @@ export default function InputOrders() {
                 </Button>
               }
             >
-              {showDone && (
+              {(showDone || !!q) && (
                 <ul className="flex flex-col gap-3">
                   {done.slice(0, 30).map((o) => (
                     <li key={o.id}>

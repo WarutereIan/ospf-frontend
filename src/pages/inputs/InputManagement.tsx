@@ -22,6 +22,10 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, OpsDialog, Stepper, useErrorText, useLoad } from "@/components/ops/kit";
 import { INPUT_CATEGORIES, categoryCode, useUnitQty } from "@/components/ops/inputs";
+import { PhotoPicker } from "@/components/ops/PhotoPicker";
+import { inputParityApi } from "@/services/parityOpsApi";
+import { getImageFullUrl } from "@/services/uploadService";
+import { showWarning } from "@/lib/toast";
 import "@/i18n/ns/ops";
 
 function SaleBadge({ p }: { p: InputProduct }) {
@@ -104,7 +108,10 @@ export default function InputManagement() {
         renderCard={(p) => (
           <OpsCard as="article">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
+              {p.images?.[0] && (
+                <img src={getImageFullUrl(p.images[0])} alt="" className="size-16 shrink-0 rounded-lg border border-border object-cover" loading="lazy" />
+              )}
+              <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-bold">{p.name}</h2>
                 <p className="text-base text-muted-foreground">{t(`ops.inputs.categories.${categoryCode(p.category) as (typeof INPUT_CATEGORIES)[number]}`)}</p>
               </div>
@@ -164,6 +171,9 @@ function ProductDialog({ product, onClose, onSaved }: { product: InputProduct | 
   const [minimum, setMinimum] = useState(product?.minimumStock != null ? String(product.minimumStock) : "");
   const [location, setLocation] = useState(product?.location ?? "");
   const [onSale, setOnSale] = useState(String(product?.status ?? "ACTIVE").toUpperCase() !== "INACTIVE");
+  const [images, setImages] = useState<string[]>(product?.images ?? []);
+  const [uploading, setUploading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -191,16 +201,34 @@ function ProductDialog({ product, onClose, onSaved }: { product: InputProduct | 
       ...(minimum.trim() ? { minimumStock: Number(minimum) } : {}),
       location: location.trim(),
       status: onSale ? (Number(stock) > 0 ? "active" : "out_of_stock") : "inactive",
+      ...(images.length || product?.images?.length ? { images } : {}),
     };
     try {
-      if (product) await inputApi.updateProduct(product.id, body);
-      else await inputApi.createProduct(body);
+      const { imagesSaved } = await inputParityApi.saveProduct(product?.id ?? null, body);
       const msg = t("ops.inputs.products.saved", { name: name.trim() });
+      showSuccess(msg);
+      announce(msg);
+      if (!imagesSaved) showWarning(t("ops.inputs.products.photosNotSaved"));
+      onSaved();
+    } catch (err) {
+      setError(errorText(err, "ops.inputs.products.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!product) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await inputParityApi.deleteProduct(product.id);
+      const msg = t("ops.inputs.products.deleted", { name: product.name });
       showSuccess(msg);
       announce(msg);
       onSaved();
     } catch (err) {
-      setError(errorText(err, "ops.inputs.products.saveFailed"));
+      setError(errorText(err, "ops.inputs.products.deleteFailed"));
     } finally {
       setBusy(false);
     }
@@ -225,9 +253,15 @@ function ProductDialog({ product, onClose, onSaved }: { product: InputProduct | 
           <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
             {t("common.actions.cancel")}
           </Button>
-          <Button className="w-full sm:w-auto" disabled={busy} onClick={submit}>
-            {busy ? t("common.states.saving") : t("ops.inputs.products.save")}
-          </Button>
+          {confirmDelete ? (
+            <Button variant="destructive" className="w-full sm:w-auto" disabled={busy} onClick={remove}>
+              {busy ? t("common.states.saving") : t("ops.inputs.products.deleteConfirm")}
+            </Button>
+          ) : (
+            <Button className="w-full sm:w-auto" disabled={busy || uploading} onClick={submit}>
+              {busy ? t("common.states.saving") : t("ops.inputs.products.save")}
+            </Button>
+          )}
         </>
       }
     >
@@ -248,6 +282,7 @@ function ProductDialog({ product, onClose, onSaved }: { product: InputProduct | 
       )}
       {field("location", t("ops.inputs.products.location"), <Input value={location} onChange={(e) => setLocation(e.target.value)} aria-invalid={!!errors.location} />)}
       {field("description", t("ops.inputs.products.description"), <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} aria-invalid={!!errors.description} />)}
+      <PhotoPicker value={images} onChange={setImages} max={6} label={t("ops.inputs.products.photos")} hint={t("ops.inputs.products.photosHint")} onBusyChange={setUploading} />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-base font-semibold">{t("ops.inputs.products.saleLabel")}</legend>
         <div className="flex flex-wrap gap-2">
@@ -259,6 +294,19 @@ function ProductDialog({ product, onClose, onSaved }: { product: InputProduct | 
           </Button>
         </div>
       </fieldset>
+      {product &&
+        (confirmDelete ? (
+          <div className="flex flex-col gap-2 rounded-lg bg-destructive-tint p-3 text-destructive-ink">
+            <p className="text-base font-semibold">{t("ops.inputs.products.deleteBody", { name: product.name })}</p>
+            <Button variant="outline" className="w-full sm:w-auto sm:self-start" onClick={() => setConfirmDelete(false)}>
+              {t("ops.inputs.products.keepProduct")}
+            </Button>
+          </div>
+        ) : (
+          <Button variant="destructive-outline" className="w-full sm:w-auto sm:self-start" onClick={() => setConfirmDelete(true)}>
+            {t("ops.inputs.products.delete")}
+          </Button>
+        ))}
       <InlineError>{error}</InlineError>
     </OpsDialog>
   );

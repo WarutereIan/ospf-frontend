@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- page plus its small place helper */
 /** Customers: farmers who ordered from you, search first, tap to call. */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -11,7 +12,14 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { OpsCard, TelLink, displayPhone, useLoad } from "@/components/ops/kit";
 import "@/i18n/ns/ops";
 
-type Row = InputCustomer & { farmerPhone?: string | null; location?: string | null };
+type Place = { county?: string | null; subCounty?: string | null; ward?: string | null; village?: string | null };
+type Row = InputCustomer & { farmerPhone?: string | null; location?: string | Place | null };
+/** "Kivaani, Kangundo North, Kangundo, Machakos" from the parity location object, or the older text. */
+export function customerPlace(c: { location?: string | Place | null; county?: string | null; subCounty?: string | null; ward?: string | null }): string {
+  const l = c.location;
+  if (l && typeof l === "object") return [l.village, l.ward, l.subCounty, l.county].filter(Boolean).join(", ");
+  return (typeof l === "string" && l) || [c.ward, c.subCounty, c.county].filter(Boolean).join(", ");
+}
 const idOf = (c: Row) => c.farmerId ?? c.id ?? c.userId ?? "";
 const nameOf = (c: Row, fallback: string) => c.farmerName ?? c.name ?? fallback;
 const phoneOf = (c: Row) => c.farmerPhone ?? c.phone ?? c.farmer?.phone ?? null;
@@ -53,8 +61,13 @@ export default function InputCustomers() {
                   {nameOf(c, t("ops.common.unknownFarmer"))}
                 </Link>
               </h2>
-              <p className="text-base text-muted-foreground">{c.location ?? c.county ?? ""}</p>
+              <p className="text-base text-muted-foreground">{customerPlace(c)}</p>
               <p className="text-base">{summary(c)}</p>
+              {c.totalSpent !== undefined && c.totalSpent !== null && (
+                <p className="text-base">
+                  {t("ops.inputs.customers.spent")} <span className="font-semibold">{f.money(num(c.totalSpent))}</span>
+                </p>
+              )}
             </div>
             <TelLink phone={phoneOf(c)} className="w-full sm:w-auto sm:self-start" />
           </OpsCard>
@@ -70,8 +83,9 @@ export default function InputCustomers() {
             ),
           },
           { id: "phone", header: t("ops.common.phone"), cell: (c) => (phoneOf(c) ? <TelLink phone={phoneOf(c)} variant="inline" label={displayPhone(phoneOf(c)!)} /> : "") },
-          { id: "where", header: t("ops.inputs.customers.where"), cell: (c) => c.location ?? c.county ?? "", priority: 2 },
+          { id: "where", header: t("ops.inputs.customers.where"), cell: (c) => customerPlace(c), priority: 2 },
           { id: "orders", header: t("ops.inputs.customers.orders"), cell: (c) => summary(c) },
+          { id: "spent", header: t("ops.inputs.customers.spentHeader"), align: "right", cell: (c) => (c.totalSpent !== undefined && c.totalSpent !== null ? f.money(num(c.totalSpent)) : "") },
         ]}
       />
     </div>
