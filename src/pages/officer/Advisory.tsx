@@ -9,6 +9,7 @@ import { useFormat, useT } from "@/i18n";
 import { showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
 import { num, officerApi, type Advisory as AdvisoryRow, type AdvisoryReach } from "@/services/opsApi";
+import type { AdvisoryStats } from "@/services/parityOpsApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -232,7 +233,7 @@ export function Advisory() {
             columns={[
               { id: "title", header: t("ops.officer.advisory.titleLabel"), cell: (a) => <span className="font-semibold">{a.title}</span> },
               { id: "to", header: t("ops.officer.advisory.to"), cell: (a) => <AudienceText a={a} /> },
-              { id: "n", header: t("ops.officer.advisory.reached"), cell: (a) => (a.deliveryCount != null ? f.number(a.deliveryCount) : "") },
+              { id: "n", header: t("ops.officer.advisory.reached"), className: "whitespace-normal", cell: (a) => <DeliveryStats a={a} /> },
               { id: "date", header: t("ops.common.when"), cell: (a) => f.date(a.sentDate ?? a.createdAt) },
             ]}
           />
@@ -253,7 +254,6 @@ function AudienceText({ a }: { a: AdvisoryRow }) {
 }
 
 function SentCard({ a }: { a: AdvisoryRow }) {
-  const t = useT();
   const f = useFormat();
   return (
     <OpsCard as="article">
@@ -261,8 +261,42 @@ function SentCard({ a }: { a: AdvisoryRow }) {
       <p className="line-clamp-3 text-base">{a.content ?? a.message}</p>
       <p className="text-sm text-muted-foreground">
         <AudienceText a={a} /> · {f.date(a.sentDate ?? a.createdAt)}
-        {a.deliveryCount != null ? ` · ${t("ops.officer.advisory.reachedCount", { count: a.deliveryCount })}` : ""}
       </p>
+      <DeliveryStats a={a} />
     </OpsCard>
+  );
+}
+
+type WithStats = AdvisoryRow & {
+  stats?: AdvisoryStats | null;
+  smsDeliveredCount?: number | null;
+  smsSentCount?: number | null;
+  readCount?: number | null;
+};
+
+/** Reached / SMS delivered / read counts (fix-round `stats`, or the parity per-advisory counts). */
+function DeliveryStats({ a }: { a: AdvisoryRow }) {
+  const t = useT();
+  const f = useFormat();
+  const x = a as WithStats;
+  const s = x.stats;
+  const recipients = s?.recipients ?? x.deliveryCount;
+  const delivered = s?.smsDelivered ?? x.smsDeliveredCount;
+  const read = s?.read ?? x.readCount;
+  if (recipients == null && delivered == null && read == null) return null;
+  return (
+    <span className="flex flex-col text-sm">
+      {recipients != null && <span>{t("ops.officer.advisory.reachedCount", { count: num(recipients) })}</span>}
+      {s ? (
+        <span>{t("ops.staff.messages.stats.sms", { delivered: f.number(num(s.smsDelivered)), failed: f.number(num(s.smsFailed)), waiting: f.number(num(s.smsPending)) })}</span>
+      ) : delivered != null ? (
+        <span>{t("ops.officer.advisory.smsDelivered", { count: f.number(num(delivered)) })}</span>
+      ) : null}
+      {s ? (
+        <span>{t("ops.staff.messages.stats.read", { read: f.number(num(s.read)), inApp: f.number(num(s.inApp)) })}</span>
+      ) : read != null ? (
+        <span>{t("ops.officer.advisory.readCount", { count: f.number(num(read)) })}</span>
+      ) : null}
+    </span>
   );
 }

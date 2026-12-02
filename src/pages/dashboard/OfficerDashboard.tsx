@@ -1,7 +1,8 @@
 /**
  * Officer home — "My area this week": farmers, what they sold and delivered in
  * the last 7 days, centre stock, and advice sent. Only numbers that are in the
- * data; no trends without a previous period.
+ * data. On the parity server: 12-week trend (kg delivered, with a table of the same numbers),
+ * farmers by ward, and CSV downloads scoped to the officer's area.
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -14,6 +15,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
+import { OfficerTrends, OfficerReports } from "@/components/ops/OfficerTrends";
+import type { OfficerTrends as TrendsData } from "@/services/parityOpsApi";
 import "@/i18n/ns/ops";
 
 type Activity = { type: string; id: string; farmerId: string; farmerName: string; subCounty?: string; activity?: string; value?: number; quantity?: number; date: string };
@@ -26,6 +29,7 @@ type DashData = {
   farmerActivity?: Activity[];
   farmerGrowth?: Array<{ period: string; newFarmers: number }>;
   centerPerformance?: { centerUtilization?: CentreRow[] };
+  trends?: TrendsData;
 };
 
 export function OfficerDashboard() {
@@ -61,6 +65,7 @@ export function OfficerDashboard() {
       centres: (d.centerPerformance?.centerUtilization ?? []) as CentreRow[],
       advisoriesWeek,
       week: [...week].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10),
+      trends: d.trends && Array.isArray(d.trends.weeks) ? d.trends : null,
     };
   }, [data.data, now]);
 
@@ -148,6 +153,8 @@ export function OfficerDashboard() {
               )}
             </Section>
           </div>
+          {view.trends && <OfficerTrends trends={view.trends} />}
+          {view.trends && <OfficerReports />}
           <Section id="activity" title={t("ops.officer.home.recent")}>
             {view.week.length === 0 ? (
               <EmptyState title={t("ops.officer.home.quietWeek")} description={t("ops.officer.home.quietWeekBody")} offlineAware={false} />
