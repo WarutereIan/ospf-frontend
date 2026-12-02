@@ -1,169 +1,169 @@
-# User Guide: Extension Officer (County Officer)
+# OFSP Marketplace: Extension officer guide
 
-This guide explains how to use the platform as an **Extension Officer** (County Officer): viewing dashboards, managing farmers and quality standards, location summaries, reports, aggregation centres, and sending advisories.
+*For county and ward extension officers. Updated December 2026.*
 
----
+You use OFSP Marketplace on a computer or tablet to follow the farmers and collection centres in your area, check quality, download records for reports and send advice to farmers by SMS and in the app. You see only the area the administrator assigned to you. Button names are in **bold**, as in the app.
 
-## 1. Logging in
+## Contents
 
-1. Open the platform in your browser and go to **Login**.
-2. Enter your **phone** (or email) and **password**. Use the **eye icon** next to the password field to show or hide your password as you type.
-3. Click **Sign in**. You are taken to **My Dashboard** (county officer); the sidebar shows the officer menu.
-
-> **Note:** Registration is currently disabled ("Coming Soon"). Your account is created by a staff admin from the **Users** page. During account creation, the admin assigns your **county**, **sub-county**, and optionally **ward** to define your coverage area.
-
----
-
-## 2. Main menu and navigation
-
-After login, the sidebar shows:
-
-| Menu item           | Path / Purpose |
-|---------------------|----------------|
-| **My Dashboard**    | Overview of activity and metrics for your area |
-| **Farmers**         | View and manage farmers in your area |
-| **Quality Standards** | Configure and view quality standards (grades, criteria) |
-| **Location Summary** | Sales and activity summary by location |
-| **Reports**         | Generate and view reports |
-| **Centers**         | View aggregation centres in your area |
-| **Advisory**        | Create and send advisories to farmers (SMS and/or web) |
-
-Use the **menu icon** on small screens to open or close the sidebar.
-
-In the header, you have two separate buttons: **Settings** (opens your profile page) and **Sign Out** (with a confirmation dialog before signing out).
+1. [Sign in and first steps](#1-sign-in-and-first-steps)
+2. [Where things are](#2-where-things-are)
+3. [My area this week](#3-my-area-this-week)
+4. [Download reports for your area](#4-download-reports-for-your-area)
+5. [Find and filter farmers](#5-find-and-filter-farmers)
+6. [Quality standards](#6-quality-standards)
+7. [Location summary](#7-location-summary)
+8. [Collection centres](#8-collection-centres)
+9. [Send advice to farmers](#9-send-advice-to-farmers)
+10. [Registering farmers](#10-registering-farmers)
+11. [Quick reference](#11-quick-reference)
+12. [If something goes wrong](#12-if-something-goes-wrong)
 
 ---
 
-## 3. My Dashboard
+## 1. Sign in and first steps
 
-**Essence:** **My Dashboard** is your **at-a-glance view** of the area you're responsible for: farmer counts, listings, orders, and activity. Use it to see how the region is performing and where to focus extension support.
+Your account is created by OFSP Marketplace staff. An administrator sets **the area you can see** (a county, sub-county or ward). Until that is set you see no farmers.
 
-**Flow: Open Dashboard → View metrics and cards → Use as home view.**
-
-1. Go to **My Dashboard** in the sidebar.
-2. You see **summary metrics** for your assigned county/sub-county (and ward, if assigned), for example:
-   - Number of **farmers**
-   - **Listings** (e.g. active, pending)
-   - **Orders** or sales volume
-   - **Activity** (e.g. recent sign-ups, orders)
-3. Metrics may be shown as cards, numbers, or simple charts. Use this as your **home view** to see how the region is performing. From here you can go to **Farmers**, **Location Summary**, or **Advisory** to drill down or take action.
+Sign in at **ofspmarketplace.com** with your **Phone number or email** and **Password**. You land on **My area this week**. The top bar shows the language switch (**EN** / **Kiswahili**), **Profile and language** and **Sign out**.
 
 ---
 
-## 4. Farmers
+## 2. Where things are
 
-**Essence:** **Farmers** gives you a **list of farmers** in your area so you can see who is active, who has pending listings, and who may need support. Open a farmer to view profile, listings, and orders.
+The menu on the left (on a small screen, press the menu button):
 
-**Flow: Open Farmers → Filter/search → Open farmer → View profile, listings, orders.**
-
-1. Go to **Farmers** in the sidebar.
-2. You see a **list of farmers** (in your assigned location). The list may show name, phone, location, role, and last activity.
-3. Use **filters** (e.g. location, ward, sub-county, role) and **search** (name, phone) to find specific farmers.
-4. Click a farmer to open their **profile**. You can view:
-   - **Profile**: name, phone, email, location (county, sub-county, ward, village), farmer group
-   - **Listings**: their produce listings (pending, active, or past)
-   - **Orders**: orders on their listings
-5. Use this to **identify** who to support, who has pending listings, or who has not been active. This screen is for **viewing and planning** extension.
+| Menu | What it is for |
+|---|---|
+| **My area** | This week in your area: listings, orders, deliveries, advice, farmers, centres, 12-week trend, CSV reports |
+| **Farmers** | Farmers in your area, with filters and a CSV download |
+| **Quality standards** | Grades and checks the centres recorded |
+| **Location summary** | Sales by place and stock by place |
+| **Collection centres** | Centres in your area: stock, space, today's in and out, map |
+| **Advisory** | Send advice to farmers; see what was sent and who it reached |
 
 ---
 
-## 5. Quality Standards
+## 3. My area this week
 
-**Essence:** **Quality Standards** is where you **define or adjust grade criteria** (e.g. Grade A/B/C) used across the platform for listings and orders. Aligning these with county or national guidelines keeps quality consistent.
+**My area this week** shows **Your area: …** and:
 
-**Flow: Open Quality Standards → View/edit grade definitions → Save.**
+- **Last 7 days**: **Produce listed**, **Orders**, **Deliveries to centres**, **Advice sent**.
+- **Farmers**: **Registered**, **Active**, **Joined this month**.
+- **Collection centres**: in stock and space left.
+- **Produce delivered to centres, last 12 weeks**: a bar chart with **Show the numbers as a table**.
+- **Farmers by ward**.
+- **Reports for your area** (CSV downloads).
+- **What happened this week**: listings, orders and deliveries by farmers in your area.
 
-1. Go to **Quality Standards** in the sidebar.
-2. You see **existing quality standards** (e.g. Grade A, B, C) with their criteria or descriptions.
-3. **View** or **edit** a standard: open it and update the **criteria** or **description** (e.g. size, colour, defects) to match county or national guidelines. Save.
-4. If the page allows, **add** new grades or standards. Keep names and criteria clear so farmers and buyers use them consistently.
+Buttons at the top: **Send advice** and **Find a farmer**.
 
----
+<img src="images/officer/home.webp" alt="My area this week: Your area Machakos, Send advice, Find a farmer, Last 7 days figures, Farmers, Collection centres" width="560">
 
-## 6. Location Summary
-
-**Essence:** **Location Summary** shows **sales and activity by location** (e.g. ward, sub-county). Use it to compare performance across areas, spot gaps, and plan where to run extension activities or advisories.
-
-**Flow: Open Location Summary → View by ward/sub-county → Compare and plan.**
-
-1. Go to **Location Summary** in the sidebar.
-2. You see **sales and activity by location**—e.g. by **ward** or **sub-county**. The view may show tables or charts: number of farmers, listings, orders, or volume per area.
-3. Use this to **compare** performance across areas: which wards or sub-counties are active, which have few listings or orders. Spot **gaps** and plan where to run extension activities or send **advisories**.
-4. Export or print if the page supports it, for reports or planning meetings.
+<img src="images/officer/trends.webp" alt="Produce delivered to centres, last 12 weeks: bar chart, Show the numbers as a table, and Farmers by ward" width="560">
 
 ---
 
-## 7. Reports
+## 4. Download reports for your area
 
-**Essence:** **Reports** let you **generate and view** structured reports (e.g. farmer activity, sales by location, adoption). Use them for planning, reporting to supervisors, and evidence-based decisions.
+On **My area**, under **Reports for your area**, press **Farmers**, **Deliveries to centres** or **Orders**. A CSV file downloads (it opens in Excel). Only farmers and records inside your area are included.
 
-**Flow: Open Reports → Select report type → Generate or view → Export/print if needed.**
+Other downloads: **Download farmers (CSV)** on **Farmers**, and **Download CSV** on **Quality standards** and **Location summary**.
 
-1. Go to **Reports** in the sidebar.
-2. You see options to **generate or view** reports. Common types:
-   - **Farmer activity** (e.g. registrations, listings per farmer)
-   - **Sales by location** (ward, sub-county)
-   - **Adoption metrics** (e.g. usage of the platform over time)
-3. Select the report type and any **filters** (e.g. date range, location). Generate or view the report.
-4. **Export** (e.g. CSV, PDF) or **print** if the page supports it.
+<img src="images/officer/reports.webp" alt="Reports for your area: Farmers, Deliveries to centres and Orders download buttons" width="560">
 
 ---
 
-## 8. Centers
+## 5. Find and filter farmers
 
-**Essence:** **Centers** shows **aggregation centres** in your area—where farmers deliver and where buyers are served. Use it to know the physical network and to direct farmers or advise on collection points.
+1. Open **Farmers**. The list starts on your own area (**Showing: …**) with name, phone, place and joined date.
+2. Type in **Find a farmer** (name or phone), or press **Filter** and choose **Sub-county**, **Ward** and **Farmer group**. **Clear filters** resets them.
+3. Press **Download farmers (CSV)** for the list.
+4. Press a farmer's name to see their phone, joined date, last use of the app, farm size, **Farmer group**, **Produce for sale** and **Recent orders**. Press **Send advice to this farmer** to write to them only.
 
-**Flow: Open Centers → View list of centres → Use for reference when advising farmers.**
+<img src="images/officer/farmers-filter.webp" alt="Farmers with the filter open: Sub-county, Ward, Farmer group; Download farmers (CSV)" width="560">
 
-1. Go to **Centers** in the sidebar.
-2. You see a **list of aggregation centres** in your area. Each may show **name**, **location** (e.g. ward, sub-county), **status** (e.g. operational), and optionally **capacity** or **manager**.
-3. Use this to **know where farmers can deliver** and **where buyers are served**. When advising farmers, you can direct them to the nearest centre or explain collection points. You typically **cannot create or edit** centres here; that is done by staff in **Aggregation Centers**.
-
----
-
-## 9. Advisory (send advisories to farmers)
-
-**Essence:** **Advisory** is how you **send messages to farmers** at scale—alerts, tips, or extension content. You choose who receives them (all, by sub-county, farmer group, or individual) and they get the message via **SMS** and **web notification**.
-
-**Flow: Create advisory → Set audience (all / sub-county / farmer group / individual) → Enter title and content → Send → Farmers receive via SMS and/or web.**
-
-1. Go to **Advisory** in the sidebar.
-2. You see **past advisories** in a list: title, date sent, **notifications sent** (how many were sent), **SMS delivered** (if DLR is configured), **read** count. Open one to review content and reach.
-3. To send a **new advisory**, click **Create** or **Send advisory**.
-4. In the form, enter:
-   - **Title** (short headline for the message)
-   - **Content** (the main message to farmers—keep it clear and concise for SMS length if needed)
-   - **Target audience**: choose one of:
-     - **All** (all farmers on the platform)
-     - **Sub-county** (then enter or select sub-county name)
-     - **Farmer group** (then enter or select group code or name)
-     - **Individual** (then enter phone or select farmer(s))
-   - Optional: **type**, **category**, or **priority** if the form supports them.
-5. Click **Send**. The platform sends the advisory via **SMS** (to phones) and **web push** (to users who have allowed notifications). Farmers receive it on their phone and/or in the app; **read** counts may update when they open it.
-6. After sending, the new advisory appears in the list with **notifications sent**, **SMS delivered** (if configured), and **read** counts so you can see reach and engagement.
+<img src="images/officer/farmer-detail.webp" alt="Farmer page: phone, joined, farmer group, Produce for sale, Recent orders, Send advice to this farmer" width="560">
 
 ---
 
-## 10. Notifications and profile
+## 6. Quality standards
 
-- **Notifications** (bell icon) may alert you to system updates or important changes in your area. Open them to go to the relevant screen.
-- Click **Settings** in the header to open your **Profile** page, where you can update personal details, change your phone or email (with OTP verification), or update your password.
-- Click **Sign Out** in the header to log out. A **confirmation dialog** will ask you to confirm before signing out.
+**Quality standards** shows the grades and checks the collection centres in your area recorded when they weighed farmers' produce. Choose the **Period**, **Sub-county**, **Type of centre** and **Collection centre**.
 
----
+You see **Deliveries weighed**, **Weight**, **Deliveries with checks**, **Checks that met the standard**, **Deliveries rejected at the centre**, **Grades given** (A, B, C), the **Quality checks** table (size, colour, condition, freshness, each with **Meets the standard**, **Close — keep watching** or **Below the standard**), **Grades week by week** and **By centre**. Press **Download CSV** to keep it.
 
-## 11. Quick reference: key flows
-
-| Goal | Steps |
-|------|--------|
-| See area overview | My Dashboard → View metrics and cards |
-| Support farmers | Farmers → Filter by location → Open farmer → View profile, listings, orders |
-| Set quality rules | Quality Standards → View/edit grade criteria → Save |
-| Compare locations | Location Summary → View by ward/sub-county → Compare and plan |
-| Send message to farmers | Advisory → Create → Set audience and content → Send (SMS + web) |
-| View centres | Centers → View list of aggregation centres in your area |
-| Report | Reports → Select report type → Generate or view → Export/print if needed |
-| Update profile | Settings → Edit personal info, phone/email (with OTP) |
+<img src="images/officer/quality.webp" alt="Quality standards: filters, deliveries weighed, weight, deliveries with checks, checks that met the standard, deliveries rejected" width="560">
 
 ---
 
+## 7. Location summary
+
+**Location summary** is for planning and reports. Choose **What to show**: **Sales by place** or **Stock by place**, a **Period** and **Group by** (**County**, **Sub-county**, **Ward**).
+
+**Sales by place** shows orders delivered or collected, their value and kg, all orders (not cancelled), farmers with orders and the average price per kg. An order counts as sold once it is delivered or collected. **Stock by place** shows what the centres hold and what came in and went out in the period. Press **Download CSV**.
+
+<img src="images/officer/location.webp" alt="Location summary: What to show, Period, Group by, sales totals and the value of orders by sub-county" width="560">
+
+---
+
+## 8. Collection centres
+
+**Collection centres** lists the centres in your area: the number of main and ward centres, space used, in stock, space left, received and sent out today, and for each centre its manager (with **Call**), stock, space, today's in and out and status. A **Map** shows centres that have a location. Filter with **Type of centre**.
+
+<img src="images/officer/centres.webp" alt="Collection centres: totals, Type of centre filter and a table of centres with manager, stock, space and today" width="560">
+
+---
+
+## 9. Send advice to farmers
+
+1. Open **Advisory** (or press **Send advice** on **My area**, or **Send advice to this farmer** on a farmer page).
+2. **Who should get it?**: **Everyone in …** (your area), **One sub-county**, **One ward**, **One farmer group**, or one farmer. The screen shows how many farmers it will reach, by SMS and in the app.
+3. Choose a **Topic** (**General**, **Harvesting**, **Storage**, **Quality**, **Prices**, **Selling**), write a **Title** and the **Message**. Write in the language farmers read (Kiswahili for most). The counter shows the letters and how many SMS it takes (160 letters is one SMS).
+4. Press **Send to … farmers**. When it goes to more than one ward, you are asked to check once more: press **Yes, send it** (or **No, check again**). An SMS cannot be taken back.
+
+**Advice sent** lists what you sent, to whom, and how many it reached (**SMS delivered**, **Read in the app**). Farmers also find it in the app (**More → Advice**) and on USSD (**7. Farming advice**).
+
+<img src="images/officer/advisory.webp" alt="Send advice: Who should get it? Everyone in Machakos, Will reach 2 farmers, Topic Storage, Title, Message" width="560">
+
+<img src="images/officer/advisory-confirm.webp" alt="Send to 2 farmers by SMS? The message preview with No, check again and Yes, send it" width="560">
+
+---
+
+## 10. Registering farmers
+
+Farmers cannot sign up themselves. To register a farmer, send their details (name, phone, county, sub-county, ward, village and group) to OFSP Marketplace staff, who add them under **Users** (one by one or with a CSV upload). The farmer gets their password by SMS and can also use USSD **\*789\*3030#**.
+
+---
+
+## 11. Quick reference
+
+| I want to… | Where | Button |
+|---|---|---|
+| See this week in my area | **My area** | |
+| Download farmers / deliveries / orders | **My area → Reports for your area** | **Farmers** / **Deliveries to centres** / **Orders** |
+| Find a farmer | **Farmers** | **Find a farmer**, **Filter** |
+| Download the farmer list | **Farmers** | **Download farmers (CSV)** |
+| Check grades and quality | **Quality standards** | **Download CSV** |
+| Sales or stock by place | **Location summary** | **What to show**, **Download CSV** |
+| See centres | **Collection centres** | |
+| Send advice | **Advisory** | **Send to … farmers** → **Yes, send it** |
+| Advise one farmer | farmer page | **Send advice to this farmer** |
+
+---
+
+## 12. If something goes wrong
+
+**I see no farmers.** Your area is not set yet. Ask an administrator to set **Area this person can see** on your account.
+
+**"No farmers match. Choose another area — nothing will be sent."** Choose a wider area or another group.
+
+**"Could not download the report. Try again."** Check your connection and try again.
+
+**No network.** The app shows *You are offline…*. Nothing is sent until you are back online.
+
+**A farmer reports a payment dispute.** Disputes are handled by OFSP Marketplace staff: the farmer presses **I have not received it** on the order (or **2** on USSD), and the team calls both sides. Tell the farmer not to confirm a payment they did not receive.
+
+**A farmer is locked out of USSD** (3 wrong PINs). It unlocks after 30 minutes; for a forgotten PIN, OFSP support can reset it.
+
+**Wrong password.** Wait a minute after *Too many tries*, or use **Forgot your password?**.
