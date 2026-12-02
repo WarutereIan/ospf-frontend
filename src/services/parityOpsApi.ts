@@ -336,6 +336,9 @@ export interface TargetsProgress {
   targets: ProgrammeTargets;
   actual: { beneficiaries: number; volumeKg: number; gradeAPercent: number; revenueKes: number };
   percent: Partial<Record<"beneficiaries" | "volumeKg" | "gradeAPercent" | "revenueKes", number | null>>;
+  /** Round 3: grade A share minus its target, in percentage points; whether the target is met. */
+  gradeAPointsVsTarget?: number | null;
+  gradeATargetMet?: boolean;
 }
 
 export const staffParityApi = {

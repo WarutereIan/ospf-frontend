@@ -2261,6 +2261,16 @@ const ops: PartialMessages<typeof en> = {
       villages: "Vijiji",
       centreHasManager: "Kituo hicho tayari kina msimamizi. Mtu huyu bado anaweza kufanya kazi kituoni; ili awe msimamizi wake, badilisha chini ya Vituo vya kukusanya.",
     },
+    targets: {
+      gradeNow: "Sasa {actual}, lengo {target}",
+      pointsAbove: { one: "Alama 1 juu ya lengo", other: "Alama {count} juu ya lengo" },
+      pointsBelow: { one: "Alama 1 chini ya lengo", other: "Alama {count} chini ya lengo" },
+      aboveZero: "Andika namba zaidi ya 0, au acha tupu kama hakuna lengo.",
+      atMost100: "Sehemu haiwezi kuzidi asilimia 100.",
+      chooseEnd: "Chagua pia tarehe ya mwisho.",
+      chooseStart: "Chagua pia tarehe ya kuanza.",
+      endAfterStart: "Tarehe ya mwisho lazima iwe baada ya tarehe ya kuanza.",
+    },
     actions: {
       FARMER_GROUP_DELETED: "Kikundi cha wakulima kimefutwa",
       LISTING_CREATED: "Tangazo limewekwa",

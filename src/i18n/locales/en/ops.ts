@@ -2180,6 +2180,16 @@ const ops = {
       villages: "Villages",
       centreHasManager: "That centre already has a manager. This person can still work at the centre; to make them its manager, change it under Collection centres.",
     },
+    targets: {
+      gradeNow: "Now {actual}, target {target}",
+      pointsAbove: { one: "1 point above", other: "{count} points above" },
+      pointsBelow: { one: "1 point below", other: "{count} points below" },
+      aboveZero: "Write a number above 0, or leave it empty for no target.",
+      atMost100: "A share is at most 100 %.",
+      chooseEnd: "Choose the end date too.",
+      chooseStart: "Choose the start date too.",
+      endAfterStart: "The end date must be after the start date.",
+    },
     actions: {
       FARMER_GROUP_DELETED: "Farmer group deleted",
       LISTING_CREATED: "Listing posted",
