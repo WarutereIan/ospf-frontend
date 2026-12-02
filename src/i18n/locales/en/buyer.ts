@@ -688,7 +688,7 @@ const buyer = {
     same: "Same as last month",
     noLast: "No spending last month to compare",
     monthsTitle: "Last 6 months",
-    monthsCaption: "Paid and finished orders, by month.",
+    monthsCaption: "Orders you have paid for, by month.",
     showTable: "Show as a table",
     month: "Month",
     byVariety: "By variety (last 6 months)",

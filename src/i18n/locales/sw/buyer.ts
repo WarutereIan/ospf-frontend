@@ -681,7 +681,7 @@ const buyer: PartialMessages<typeof en> = {
     same: "Sawa na mwezi uliopita",
     noLast: "Hakuna matumizi mwezi uliopita ya kulinganisha",
     monthsTitle: "Miezi 6 iliyopita",
-    monthsCaption: "Maagizo yaliyolipwa na kukamilika, kwa mwezi.",
+    monthsCaption: "Maagizo uliyolipia, kwa mwezi.",
     showTable: "Onyesha kama jedwali",
     month: "Mwezi",
     byVariety: "Kwa aina (miezi 6 iliyopita)",
