@@ -76,7 +76,16 @@ export interface AggCenter {
   managerId?: string | null;
   managerName?: string | null;
   managerPhone?: string | null;
+  /** Round 3: the centre's manager, from `managerId` or the manager whose profile names this centre. */
+  manager?: { id: string; name?: string | null; phone?: string | null } | null;
   status?: string | null;
+}
+
+/** Fill the flat manager fields from `manager` (a manager linked through their profile has no `managerId`). */
+function withManager(c: AggCenter): AggCenter {
+  const m = c.manager;
+  if (!m) return c;
+  return { ...c, managerId: c.managerId ?? m.id, managerName: c.managerName || m.name || null, managerPhone: c.managerPhone || m.phone || null };
 }
 
 export interface StockTx {
@@ -154,7 +163,7 @@ export interface CenterFarmer {
 }
 
 export const aggApi = {
-  centers: () => apiGet<AggCenter[]>("/aggregation/centers", undefined, quiet).then((r) => asList<AggCenter>(r)),
+  centers: () => apiGet<AggCenter[]>("/aggregation/centers", undefined, quiet).then((r) => asList<AggCenter>(r).map(withManager)),
   /** Staff/admin: create or change a collection centre (backend shapes: MAIN|SATELLITE, OPERATIONAL|MAINTENANCE|CLOSED). */
   createCenter: (body: Record<string, unknown>) => apiPost<AggCenter>("/aggregation/centers", body, quiet),
   updateCenter: (id: string, body: Record<string, unknown>) => apiPut<AggCenter>(`/aggregation/centers/${id}`, body, quiet),
@@ -387,6 +396,7 @@ export interface InputOrderRow {
   requiresTransport?: boolean;
   notes?: string | null;
   createdAt: string;
+  updatedAt?: string | null;
   farmer?: PersonRef | null;
   input?: InputProduct | null;
 }
@@ -446,7 +456,8 @@ export interface MyArea {
   unrestricted: boolean;
   counties: { id: string; name: string }[];
   subCounties: { id: string; name: string; county?: string }[];
-  wards: { id: string; name: string; subCounty?: string }[];
+  /** Round 3: `farmerCount` per ward; wards only known from farmer profiles come with `id: null, unlisted: true`. */
+  wards: { id: string | null; name: string; subCounty?: string; farmerCount?: number; unlisted?: boolean }[];
   farmerGroups: { id: string; name: string; code?: string | null; memberCount?: number | null }[];
 }
 
@@ -478,6 +489,7 @@ export interface FarmerProfileRow {
   county?: string | null;
   subCounty?: string | null;
   ward?: string | null;
+  wardId?: string | null;
   village?: string | null;
   farmSize?: number | string | null;
   farmerGroupId?: string | null;

@@ -4,9 +4,15 @@
  */
 import { lazy, type ComponentType } from "react";
 import { loaders } from "./loaders";
+import { getCurrentLanguage, loadLanguage } from "@/i18n/core";
 
 function lazyNamed<M, K extends keyof M>(factory: () => Promise<M>, name: K) {
-  return lazy(async () => ({ default: (await factory())[name] as unknown as ComponentType }));
+  return lazy(async () => {
+    const mod = await factory();
+    // The page registered its strings: wait for their Kiswahili copy when in use (no English flash).
+    await loadLanguage(getCurrentLanguage());
+    return { default: mod[name] as unknown as ComponentType };
+  });
 }
 
 export const RegisterPage = lazyNamed(loaders.RegisterPage, "RegisterPage");
@@ -29,7 +35,7 @@ export const AggregationReports = lazyNamed(loaders.AggregationReports, "Aggrega
 export const OrderProcessing = lazyNamed(loaders.OrderProcessing, "OrderProcessing");
 export const AggregationOrderDetails = lazyNamed(loaders.AggregationOrderDetails, "AggregationOrderDetails");
 export const FarmersCRM = lazyNamed(loaders.FarmersCRM, "FarmersCRM");
-export const PaymentHistory = lazyNamed(loaders.PaymentHistory, "PaymentHistory");
+export const InputPayments = lazy(loaders.InputPayments);
 export const BuyerOrders = lazyNamed(loaders.BuyerOrders, "BuyerOrders");
 export const BuyerOrderDetails = lazyNamed(loaders.BuyerOrderDetails, "BuyerOrderDetails");
 export const BuyerTrack = lazyNamed(loaders.BuyerTrack, "BuyerTrack");
@@ -57,7 +63,6 @@ export const InputManagement = lazy(loaders.InputManagement);
 export const InputOrders = lazy(loaders.InputOrders);
 export const InputCustomers = lazy(loaders.InputCustomers);
 export const InputCustomerDetails = lazy(loaders.InputCustomerDetails);
-export const ActiveDeliveries = lazy(loaders.ActiveDeliveries);
 export const FarmerHome = lazyNamed(loaders.FarmerHome, "FarmerHome");
 export const FarmerSell = lazyNamed(loaders.FarmerSell, "FarmerSell");
 export const FarmerAdvice = lazyNamed(loaders.FarmerAdvice, "FarmerAdvice");
@@ -71,12 +76,10 @@ export const TransporterJobs = lazyNamed(loaders.TransporterJobs, "TransporterJo
 export const TransporterEarnings = lazyNamed(loaders.TransporterEarnings, "TransporterEarnings");
 export const MorePage = lazyNamed(loaders.MorePage, "MorePage");
 export const NotificationsPage = lazyNamed(loaders.NotificationsPage, "NotificationsPage");
-export const BuyerRfqs = lazyNamed(loaders.BuyerRfqs, "BuyerRfqs");
 export const BuyerRfqNew = lazyNamed(loaders.BuyerRfqNew, "BuyerRfqNew");
 export const BuyerRfqDetail = lazyNamed(loaders.BuyerRfqDetail, "BuyerRfqDetail");
 export const BuyerNegotiations = lazyNamed(loaders.BuyerNegotiations, "BuyerNegotiations");
 export const BuyerSpending = lazyNamed(loaders.BuyerSpending, "BuyerSpending");
-export const FarmerRfqs = lazyNamed(loaders.FarmerRfqs, "FarmerRfqs");
 export const FarmerRfqDetail = lazyNamed(loaders.FarmerRfqDetail, "FarmerRfqDetail");
 export const FarmerNegotiations = lazyNamed(loaders.FarmerNegotiations, "FarmerNegotiations");
 export const FarmerSales = lazyNamed(loaders.FarmerSales, "FarmerSales");

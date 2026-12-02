@@ -39,7 +39,17 @@ import { useLoad, useVarietyLabel, nairobiDate, returnedReasonText } from "@/com
 import { PaymentClaimCard } from "@/components/farmer/PaymentClaim";
 import { MpesaNumberSheet } from "@/components/farmer/MpesaNumberSheet";
 import { FarmerPushCard } from "@/components/farmer/FarmerPushCard";
+import { TodaysPrices } from "@/components/farmer/TodaysPrices";
+import { StockSaleCard } from "@/components/farmer/ConfirmSale";
+import { MoneyStatus } from "@/components/sales/MoneyStatus";
 import "@/i18n/ns/farmer";
+
+/** "09:00" on the pickup day → "9:00 am" / "09:00" in the current language (never the raw server string). */
+function pickupTime(date: string, time: string, f: ReturnType<typeof useFormat>): string {
+  if (!/^\d{1,2}:\d{2}$/.test(time)) return time;
+  const [h, m] = time.split(":");
+  return f.time(new Date(`${date.slice(0, 10)}T${h.padStart(2, "0")}:${m}:00+03:00`));
+}
 
 const orderPath = (id: string) => `${PATHS.farmerOrders}/${encodeURIComponent(id)}`;
 
@@ -59,11 +69,11 @@ function ActionCard({
 }) {
   return (
     <div className={cn("flex flex-col gap-3 rounded-xl bg-card p-4", tone === "warning" ? "border-2 border-warning" : "border border-border")}>
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", tone === "warning" ? "bg-warning-tint" : "bg-brand-orange-tint")}>
           <IconCmp aria-hidden="true" className={cn("size-6", tone === "warning" ? "text-warning" : "text-brand-orange")} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(10rem,100%)] flex-1 break-words">
           <h3 className="text-lg leading-snug font-bold">{title}</h3>
           {body && <div className="mt-1 text-base text-muted-foreground">{body}</div>}
         </div>
@@ -89,7 +99,7 @@ function RowLink({ to, children, icon: IconCmp }: { to: string; children: ReactN
   return (
     <Link to={to} className="flex min-h-14 items-center gap-3 px-4 py-2 text-base hover:bg-accent">
       {IconCmp && <IconCmp aria-hidden="true" className="size-6 shrink-0 text-primary" />}
-      <span className="min-w-0 flex-1">{children}</span>
+      <span className="min-w-0 flex-1 break-words">{children}</span>
       <IconChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
     </Link>
   );
@@ -121,6 +131,8 @@ function NeedsActionCard({
           onDone={onChanged}
         />
       );
+    case "CONFIRM_STOCK_SALE":
+      return <StockSaleCard sale={item} onDone={onChanged} />;
     case "ACCEPT_ORDER":
       return (
         <ActionCard
@@ -248,12 +260,13 @@ function NeedsActionCard({
 function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: () => void; isLead: boolean }) {
   const t = useT();
   const f = useFormat();
-  const variety = useVarietyLabel();
   const [mpesaOpen, setMpesaOpen] = useState(false);
   const [priceItem, setPriceItem] = useState<PriceCheck | null>(null);
   const pending = data.pendingApprovals ?? 0;
   const actions = data.needsAction ?? [];
   const nothing = actions.length === 0 && !(isLead && pending > 0);
+  // Bulk requests and formal quotes are one list for farmers (decision 2): count both.
+  const lookingCount = data.buyerRequests?.total ?? data.buyerRequestsOpen ?? 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -315,7 +328,7 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
               <div className="min-w-0">
                 <p className="text-lg font-bold">
                   {data.nextPickup.time
-                    ? t("farmer.home.pickupWhen", { day: f.relativeDay(nairobiDate(data.nextPickup.date)), time: data.nextPickup.time })
+                    ? t("farmer.home.pickupWhen", { day: f.relativeDay(nairobiDate(data.nextPickup.date)), time: pickupTime(data.nextPickup.date, data.nextPickup.time, f) })
                     : f.relativeDay(nairobiDate(data.nextPickup.date))}
                 </p>
                 <p className="text-base">{t("farmer.home.pickupPlace", { place: data.nextPickup.place })}</p>
@@ -334,26 +347,12 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
       </Section>
 
       <Section id="home-prices" title={t("farmer.home.pricesTitle")}>
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          {data.prices.length > 0 ? (
-            <ul className="divide-y divide-border">
-              {data.prices.map((p) => (
-                <li key={`${p.variety}-${p.grade}`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
-                  <span className="min-w-0 text-base font-semibold">{t("farmer.home.priceRow", { variety: variety(p.variety), grade: p.grade })}</span>
-                  <Money amount={p.avgPricePerKg} perKg size="md" className="ml-auto min-w-0 text-right wrap-anywhere" />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="px-4 py-4 text-base text-muted-foreground">{t("farmer.home.pricesNone")}</p>
-          )}
-          {data.prices.length > 0 && <p className="border-t border-border px-4 py-2 text-sm text-muted-foreground">{t("farmer.home.pricesNote")}</p>}
-        </div>
+        <TodaysPrices prices={data.prices} />
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           <li>
-            <RowLink to={PATHS.farmerSell} icon={IconTag}>
-              <span className="font-semibold">{t("farmer.home.requestsTitle", { count: data.buyerRequestsOpen })}</span>
-              {data.buyerRequestsOpen > 0 && <span className="block text-sm text-muted-foreground">{t("farmer.home.requestsAction")}</span>}
+            <RowLink to={`${PATHS.farmerSell}#sell-requests`} icon={IconTag}>
+              <span className="font-semibold">{t("farmer.home.requestsTitle", { count: lookingCount })}</span>
+              {lookingCount > 0 && <span className="block text-sm text-muted-foreground">{t("farmer.a3.looking.sendPrice")}</span>}
             </RowLink>
           </li>
           <li>
@@ -383,13 +382,18 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
       )}
 
       <Section id="home-month" title={t("farmer.home.monthTitle")}>
+        <MoneyStatus
+          confirmed={data.month.confirmedAmount ?? data.month.amountConfirmed}
+          waiting={data.month.awaitingConfirmationAmount ?? 0}
+          confirmedLabel={t("farmer.a3.money.confirmed")}
+          waitingLabel={t("farmer.a3.money.waiting")}
+          waitingSub={data.month.awaitingConfirmationCount ? t("farmer.a3.money.waitingCount", { count: data.month.awaitingConfirmationCount }) : null}
+        />
         <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <p className="p-4 text-lg">
-            {data.month.kgSold > 0 || data.month.amountConfirmed > 0
-              ? t("farmer.home.monthBody", { kg: f.kg(data.month.kgSold), amount: f.money(data.month.amountConfirmed) })
-              : t("farmer.home.monthNone")}
-          </p>
-          <div className="border-t border-border">
+          {(data.month.confirmedKg ?? data.month.kgSold) > 0 && (
+            <p className="p-4 text-base">{t("farmer.a3.money.kgConfirmed", { kg: f.kg(data.month.confirmedKg ?? data.month.kgSold) })}</p>
+          )}
+          <div className={(data.month.confirmedKg ?? data.month.kgSold) > 0 ? "border-t border-border" : undefined}>
             <RowLink to={PATHS.farmerSales} icon={IconChartBar}>
               <span className="font-semibold">{t("farmer.homeMore.seeSales")}</span>
             </RowLink>

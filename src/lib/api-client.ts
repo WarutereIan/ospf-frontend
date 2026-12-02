@@ -47,13 +47,16 @@ export class ApiError extends Error {
   readonly status: number;
   readonly details?: unknown;
   readonly error?: string;
+  /** Stable machine-readable reason from the server (`{ code }`), when it sends one. */
+  readonly code?: string;
 
-  constructor(message: string, status: number, options: { error?: string; details?: unknown } = {}) {
+  constructor(message: string, status: number, options: { error?: string; details?: unknown; code?: string } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.error = options.error;
     this.details = options.details;
+    this.code = options.code;
   }
 
   get statusCode(): number {
@@ -202,9 +205,9 @@ export function refreshAccessToken(): Promise<boolean> {
   refreshPromise = (async () => {
     let response: Response;
     try {
+      // No body, so no Content-Type: a "simple" cross-origin request needs no CORS preflight.
       response = await fetch(apiUrl("/auth/refresh"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         credentials: "include",
       });
     } catch {
@@ -264,6 +267,7 @@ function errorFromBody(status: number, body: any): ApiError {
   return new ApiError(message, status, {
     error: typeof body?.error === "string" ? body.error : undefined,
     details: body?.details ?? body?.errors ?? (Array.isArray(rawMessage) ? rawMessage : undefined),
+    code: typeof body?.code === "string" ? body.code : typeof body?.errorCode === "string" ? body.errorCode : undefined,
   });
 }
 
@@ -300,8 +304,11 @@ async function apiRequest<T>(
   }
 
   const isFormData = rawBody instanceof FormData;
+  // Content-Type only when there is a JSON body: a GET (or body-less POST) with
+  // cookies only is a "simple" cross-origin request, so the browser skips the
+  // CORS OPTIONS preflight — one round trip less per call on slow networks.
   const headers: HeadersInit = {
-    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(isFormData || rawBody === undefined ? {} : { "Content-Type": "application/json" }),
     ...fetchOptions.headers,
   };
   const body: BodyInit | undefined =

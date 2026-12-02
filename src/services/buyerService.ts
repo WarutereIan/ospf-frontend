@@ -327,8 +327,9 @@ export async function reportOrderProblem(order: Pick<Order, "escrowId" | "escrow
 }
 
 export interface DeclarePaymentInput {
-  method: "MPESA" | "BANK_TRANSFER";
-  transactionReference: string;
+  method: "MPESA" | "BANK_TRANSFER" | "CASH";
+  /** Required for M-Pesa and bank; optional for cash (AUDIT3 extra D). */
+  transactionReference?: string;
   amount: number;
   paymentDate: string;
   paymentDetails?: string;

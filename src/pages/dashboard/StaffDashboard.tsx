@@ -56,7 +56,10 @@ export function StaffDashboard() {
   const roleLabel = (r?: string | null) => (r ? t.dynamic(`common.roles.${r.toLowerCase()}`, undefined, "") : "");
   const who = (l: ActivityLog) => l.userName || [l.user?.profile?.firstName, l.user?.profile?.lastName].filter(Boolean).join(" ") || t("ops.staff.home.someone");
   const actionLabel = useActionLabel();
-  const what = (l: ActivityLog) => (l.action ? actionLabel(l.action, (l as ActivityLog & { actionLabel?: string }).actionLabel, l.metadata) : t("ops.staff.home.anAction"));
+  const what = (l: ActivityLog) => {
+    const x = l as ActivityLog & { actionLabel?: string; actionLabelSw?: string };
+    return l.action ? actionLabel(l.action, x.actionLabel, l.metadata, x.actionLabelSw) : t("ops.staff.home.anAction");
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,11 +88,11 @@ export function StaffDashboard() {
         ) : (
           <OpsCard>
             <Facts className="sm:grid-cols-3 lg:grid-cols-5">
-              <Fact label={t("ops.staff.home.orders")}>{f.number(num(s.totalOrders))}</Fact>
-              <Fact label={t("ops.staff.home.deliveredValue")}>{f.money(num(s.totalRevenue))}</Fact>
-              <Fact label={t("ops.staff.home.farmers")}>{f.number(num(s.totalFarmers))}</Fact>
-              <Fact label={t("ops.staff.home.buyers")}>{f.number(num(s.totalBuyers))}</Fact>
-              <Fact label={t("ops.staff.home.stock")}>{f.kg(num(s.totalStock))}</Fact>
+              <Fact big label={t("ops.staff.home.orders")}>{f.number(num(s.totalOrders))}</Fact>
+              <Fact big label={t("ops.staff.home.deliveredValue")}>{f.money(num(s.totalRevenue))}</Fact>
+              <Fact big label={t("ops.staff.home.farmers")}>{f.number(num(s.totalFarmers))}</Fact>
+              <Fact big label={t("ops.staff.home.buyers")}>{f.number(num(s.totalBuyers))}</Fact>
+              <Fact big label={t("ops.staff.home.stock")}>{f.kg(num(s.totalStock))}</Fact>
             </Facts>
             <p className="text-sm text-muted-foreground">{t("ops.staff.home.monthNote")}</p>
           </OpsCard>

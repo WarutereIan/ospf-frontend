@@ -1,32 +1,22 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { type ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { ProfileProvider } from "@/contexts/ProfileContext";
-import { InputProvider } from "@/contexts/InputContext";
-import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
-import { TransportProvider } from "@/contexts/TransportContext";
-import { AggregationProvider } from "@/contexts/AggregationContext";
-import { PaymentProvider } from "@/contexts/PaymentContext";
-import { NotificationProvider } from "@/contexts/NotificationContext";
-import { AnalyticsProvider } from "@/contexts/AnalyticsContext";
-import { CatalogProvider } from "@/contexts/CatalogContext";
 import { I18nProvider, LanguageSync } from "@/i18n";
-import { Layout } from "@/components/layout/Layout";
+import { SignedInShell } from "@/components/layout/lazy-shell";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { LiveAnnouncer } from "@/components/layout/LiveAnnouncer";
 import { VercelAnalytics } from "@/components/layout/VercelAnalytics";
 import { Toaster } from "@/components/ui/toaster";
-import { PushNotificationPrompt } from "@/components/notifications/PushNotificationPrompt";
 import { LoginPage } from "@/pages/auth/LoginPage";
 import { NotFoundRoute } from "@/pages/NotFoundPage";
 import { LEGACY_LINK_PATTERNS, legacyLinkTarget } from "@/lib/notification-links";
 import { homePathForRole } from "@/lib/navigation";
+// Static: /dashboard only redirects, a lazy chunk would add a round trip before the home screen.
+import { DashboardPage } from "@/pages/dashboard/DashboardPage";
 import {
   RegisterPage,
   ForgotPasswordPage,
   VerifyBatchPage,
   UnauthorizedPage,
-  ActiveDeliveries,
   ActivityLogs,
   Advisory,
   AggregationCenters,
@@ -43,7 +33,6 @@ import {
   Centers,
   ChangePasswordPage,
   CommoditySettings,
-  DashboardPage,
   FarmerAdvice,
   FarmerGroups,
   FarmerHome,
@@ -68,7 +57,7 @@ import {
   NotificationsPage,
   OfficerDashboard,
   OrderProcessing,
-  PaymentHistory,
+  InputPayments,
   PendingApprovalPage,
   PickupScheduleDetails,
   PickupScheduleManagement,
@@ -84,12 +73,10 @@ import {
   TransporterJobs,
   TransporterEarnings,
   Users,
-  BuyerRfqs,
   BuyerRfqNew,
   BuyerRfqDetail,
   BuyerNegotiations,
   BuyerSpending,
-  FarmerRfqs,
   FarmerRfqDetail,
   FarmerNegotiations,
   FarmerSales,
@@ -99,42 +86,13 @@ import {
   PublicHelpGuide,
 } from "@/routes/pages";
 
-/**
- * Per-user data providers. Keyed on the user id so that logging out / in as a
- * different user remounts them with empty state: the next user on a shared
- * device never sees the previous user's data.
- */
-function UserScopedProviders({ children }: { children: ReactNode }) {
-  const { userId } = useAuth();
-  return (
-    <CatalogProvider key={userId ?? "anonymous"}>
-      <ProfileProvider>
-        <InputProvider>
-          <MarketplaceProvider>
-            <TransportProvider>
-              <AggregationProvider>
-                <PaymentProvider>
-                  <NotificationProvider>
-                    <AnalyticsProvider>
-                      {children}
-                    </AnalyticsProvider>
-                  </NotificationProvider>
-                </PaymentProvider>
-              </AggregationProvider>
-            </TransportProvider>
-          </MarketplaceProvider>
-        </InputProvider>
-      </ProfileProvider>
-    </CatalogProvider>
-  );
-}
-
-/** Farmers and buyers have their own payments screens; everyone else keeps the shared one. */
+/** Each role's own payments screen: farmers, buyers, input providers; transporters see Earnings. */
 function PaymentsRoute() {
   const { role } = useAuth();
   if (role === "farmer" || role === "lead_farmer") return <Navigate to="/dashboard/farmer/payments" replace />;
   if (role === "buyer") return <Navigate to="/dashboard/buyer/payments" replace />;
-  return <PaymentHistory />;
+  if (role === "transport_provider") return <Navigate to="/dashboard/earnings" replace />;
+  return <InputPayments />;
 }
 
 /** /dashboard/orders/:id (old farmer link) → /dashboard/farmer/orders/:id */
@@ -147,6 +105,13 @@ function LegacyFarmerOrderRedirect() {
 function BuyerRateRedirect() {
   const { orderId = "" } = useParams();
   return <Navigate to={`/dashboard/buyer/orders/${encodeURIComponent(orderId)}`} replace />;
+}
+
+/** Old farmer "Requests for quotes" list → the one "Buyers looking for produce" list on Sell. */
+function FarmerRfqsRedirect() {
+  const { search } = useLocation();
+  const mine = new URLSearchParams(search).get("show") === "mine";
+  return <Navigate to={{ pathname: "/dashboard/farmer/sell", search: mine ? "?requests=answered" : "", hash: "#sell-requests" }} replace />;
 }
 
 /** Old notification / SMS links (`/orders/:id`, `/transport/:id`, …) → the right screen for the role. */
@@ -174,8 +139,7 @@ export function App() {
       <BrowserRouter>
         <AuthProvider>
           <LanguageSync />
-          <UserScopedProviders>
-            <Routes>
+          <Routes>
               {/* Public routes */}
               <Route element={<PublicShell />}>
                 <Route path="/login" element={<LoginPage />} />
@@ -190,8 +154,8 @@ export function App() {
               {/* Unknown paths: inside the app shell when signed in, a simple public page otherwise */}
               <Route path="*" element={<NotFoundRoute />} />
 
-              {/* Signed-in routes inside the app shell */}
-              <Route element={<Layout />}>
+              {/* Signed-in routes inside the app shell (providers + Layout, loaded lazily) */}
+              <Route element={<SignedInShell />}>
             <Route path="/marketplace" element={<Navigate to="/dashboard" replace />} />
             <Route path="/farmer/marketplace" element={<Navigate to="/dashboard/farmer/sell" replace />} />
             <Route path="/dashboard/buyer/marketplace" element={<BuyerMarketplace />} />
@@ -211,7 +175,8 @@ export function App() {
             <Route path="/dashboard/farmer/pickup-schedules" element={<FarmerPickups />} />
             {/* Requests for quotes, price offers and My sales (under "More") */}
             <Route path="/dashboard/farmer/rfqs/:id" element={<FarmerRfqDetail />} />
-            <Route path="/dashboard/farmer/rfqs" element={<FarmerRfqs />} />
+            {/* One "Buyers looking for produce" list on Sell (audit 3, decision 2); detail pages stay for links. */}
+            <Route path="/dashboard/farmer/rfqs" element={<FarmerRfqsRedirect />} />
             <Route path="/dashboard/farmer/negotiations/:id" element={<FarmerNegotiations />} />
             <Route path="/dashboard/farmer/negotiations" element={<FarmerNegotiations />} />
             <Route path="/dashboard/farmer/sales" element={<FarmerSales />} />
@@ -225,9 +190,10 @@ export function App() {
             <Route path="/dashboard/buyer/collection" element={<Navigate to="/dashboard/buyer/deliveries" replace />} />
             <Route path="/dashboard/buyer/rate/:orderId" element={<BuyerRateRedirect />} />
             <Route path="/dashboard/buyer/ratings" element={<Navigate to="/dashboard/buyer/orders?show=done" replace />} />
-            <Route path="/dashboard/buyer/rfqs/new" element={<BuyerRfqNew />} />
+            {/* One Requests flow for buyers (audit 3, decision 2): old RFQ list/new routes go to Requests. */}
+            <Route path="/dashboard/buyer/rfqs/new" element={<Navigate to="/dashboard/buyer/sourcing-requests/new?formal=1" replace />} />
             <Route path="/dashboard/buyer/rfqs/:id" element={<BuyerRfqDetail />} />
-            <Route path="/dashboard/buyer/rfqs" element={<BuyerRfqs />} />
+            <Route path="/dashboard/buyer/rfqs" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
             <Route path="/dashboard/buyer/negotiations/:id" element={<BuyerNegotiations />} />
             <Route path="/dashboard/buyer/negotiations" element={<BuyerNegotiations />} />
             <Route path="/dashboard/buyer/spending" element={<BuyerSpending />} />
@@ -282,6 +248,7 @@ export function App() {
             <Route path="/dashboard/staff/messages" element={<Messages />} />
             {/* Buyer Additional Routes */}
             <Route path="/dashboard/buyer/recurring-orders" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
+            <Route path="/dashboard/buyer/sourcing-requests/new" element={<BuyerRfqNew />} />
             <Route path="/dashboard/buyer/sourcing-requests" element={<SourcingRequests />} />
             {/* Payment Routes */}
             <Route path="/dashboard/payments" element={<PaymentsRoute />} />
@@ -299,7 +266,7 @@ export function App() {
             <Route path="/dashboard/transport-provider/pickup-schedules" element={<PickupScheduleManagement />} />
             <Route path="/dashboard/transport-requests" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
             <Route path="/dashboard/collection" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
-            <Route path="/dashboard/deliveries" element={<ActiveDeliveries />} />
+            <Route path="/dashboard/deliveries" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
             <Route path="/dashboard/completed-deliveries" element={<Navigate to="/dashboard/earnings" replace />} />
             <Route path="/dashboard/earnings" element={<TransporterEarnings />} />
             {/* Account - available to all logged-in users */}
@@ -313,10 +280,8 @@ export function App() {
               <Route key={pattern} path={pattern} element={<LegacyLinkRedirect />} />
             ))}
               </Route>
-            </Routes>
-          </UserScopedProviders>
+          </Routes>
           <Toaster />
-          <PushNotificationPrompt />
           <LiveAnnouncer />
           <VercelAnalytics />
         </AuthProvider>

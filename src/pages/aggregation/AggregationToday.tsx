@@ -1,26 +1,25 @@
 /**
  * Centre manager home: "what needs me now". Real alerts (low stock, old stock,
- * space) on top, today's in / out and stock with its age, then the work
- * queues — deliveries to weigh, farm-pickup orders to receive and check,
- * orders to release and to prepare. Three requests (Today summary, deliveries, orders).
+ * space) on top, then the work queues — deliveries to weigh, farm-pickup orders
+ * to receive and check, orders to hand over and to prepare — and one summary
+ * line (in / out today, stock) linking to Stock. Three requests (Today summary,
+ * deliveries, orders).
  */
 import { Link } from "react-router-dom";
-import { IconAlertTriangle, IconArrowDownRight, IconArrowUpRight, IconBuildingWarehouse, IconChevronRight } from "@tabler/icons-react";
+import { IconAlertTriangle, IconBuildingWarehouse, IconChevronRight } from "@tabler/icons-react";
 import { useFormat, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { PATHS } from "@/lib/navigation";
 import { aggApi, num, type MarketOrder, type StockTx } from "@/services/opsApi";
-import { aggParityApi, type AgeBandCode, type CenterAlert, type TodaySummary } from "@/services/aggParityApi";
+import { aggParityApi, type CenterAlert, type TodaySummary } from "@/services/aggParityApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { Section, useLoad } from "@/components/ops/kit";
-import { CenterOrderCard, CenterPicker, PREPARE_STATUSES, StockInCard, needsRelease, useMyCenter } from "@/components/ops/aggregation";
+import { CenterOrderCard, CenterPicker, PREPARE_STATUSES, StockInCard, needsRelease, releaseActionKey, useMyCenter } from "@/components/ops/aggregation";
 import { needsQualityCheck, needsReceive } from "@/components/ops/agg-status";
 import "@/i18n/ns/ops";
-
-const BANDS: AgeBandCode[] = ["FRESH", "AGING", "CRITICAL"];
 
 function alertHref(a: CenterAlert): string {
   if (a.kind === "AGING_STOCK") return `${PATHS.aggStock}?band=CRITICAL`;
@@ -79,93 +78,38 @@ function AlertList({ alerts }: { alerts: CenterAlert[] }) {
   );
 }
 
-function Tiles({ today, capacityFallback, stockFallback }: { today: TodaySummary | null | undefined; capacityFallback: number; stockFallback: number }) {
+/**
+ * One line under the work: in / out today and stock (with how full), linking to Stock.
+ * The age of the stock lives on Stock; old batches already show as an alert above.
+ */
+function SummaryLine({ today, capacityFallback, stockFallback }: { today: TodaySummary | null | undefined; capacityFallback: number; stockFallback: number }) {
   const t = useT();
   const f = useFormat();
   const stock = today ? num(today.stock.currentKg) : stockFallback;
   const capacity = today ? num(today.stock.totalCapacity) : capacityFallback;
   const pct = capacity > 0 ? Math.min(100, Math.round((stock / capacity) * 100)) : null;
-  return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3 lg:grid-cols-3">
-      {today && (
-        <>
-          <Link to={PATHS.aggStockIn} className="flex min-h-12 min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-3 hover:bg-accent sm:p-4">
-            <span className="flex items-center gap-2 text-sm text-muted-foreground">
-              <IconArrowDownRight aria-hidden="true" className="size-5 text-success" />
-              {t("ops.aggregation.todayPlus.inToday")}
-            </span>
-            <span className="text-2xl font-bold tabular-nums">{f.kg(num(today.stockIn.kg) + num(today.transfersIn?.kg))}</span>
-            <span className="text-sm text-muted-foreground">
-              {t("ops.aggregation.todayPlus.inDetail", { count: num(today.stockIn.count) + num(today.transfersIn?.count), farmers: num(today.stockIn.farmers) })}
-            </span>
-          </Link>
-          <Link to={PATHS.aggStockOut} className="flex min-h-12 min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-3 hover:bg-accent sm:p-4">
-            <span className="flex items-center gap-2 text-sm text-muted-foreground">
-              <IconArrowUpRight aria-hidden="true" className="size-5 text-info" />
-              {t("ops.aggregation.todayPlus.outToday")}
-            </span>
-            <span className="text-2xl font-bold tabular-nums">{f.kg(num(today.stockOut.kg))}</span>
-            <span className="text-sm text-muted-foreground">{t("ops.aggregation.todayPlus.outDetail", { count: num(today.stockOut.count), orders: num(today.stockOut.orders) })}</span>
-          </Link>
-        </>
-      )}
-      <Link to={PATHS.aggStock} className="col-span-full flex min-h-12 flex-col gap-2 rounded-xl border border-border bg-card p-4 hover:bg-accent lg:col-span-1">
-        <span className="flex items-center gap-2 text-sm text-muted-foreground">
-          <IconBuildingWarehouse aria-hidden="true" className="size-5 text-primary" />
-          {t("ops.aggregation.today.inStock")}
-        </span>
-        <span className="text-2xl font-bold tabular-nums">
-          {f.kg(stock)}
-          {capacity > 0 && <span className="ml-2 text-base font-semibold text-muted-foreground">{t("ops.aggregation.today.ofCapacity", { kg: f.kg(capacity) })}</span>}
-        </span>
-        {pct !== null && (
-          <span className="flex flex-col gap-1">
-            <span className="block h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
-              <span className={cn("block h-full rounded-full", pct > 90 ? "bg-destructive" : pct > 70 ? "bg-warning" : "bg-success")} style={{ width: `${pct}%` }} />
-            </span>
-            <span className="text-sm text-muted-foreground">{t("ops.aggregation.todayPlus.full", { pct })}</span>
-          </span>
-        )}
-        {today && num(today.stock.reservedKg) > 0 && (
-          <span className="text-sm text-muted-foreground">
-            {t("ops.aggregation.todayPlus.reserved", { reserved: f.kg(num(today.stock.reservedKg)), available: f.kg(num(today.stock.availableKg)) })}
-          </span>
-        )}
-      </Link>
-    </div>
+  const part = (label: string, value: string, extra?: string) => (
+    <span className="whitespace-nowrap">
+      <span className="text-muted-foreground">{label}</span> <span className="font-bold tabular-nums">{value}</span>
+      {extra ? <span className="text-muted-foreground"> ({extra})</span> : null}
+    </span>
   );
-}
-
-function Ageing({ ageing }: { ageing: TodaySummary["ageing"] }) {
-  const t = useT();
-  const f = useFormat();
-  const total = BANDS.reduce((s, b) => s + num(ageing[b]?.kg), 0);
-  if (total <= 0) return null;
   return (
-    <section aria-labelledby="age-h" className="flex flex-col gap-2">
-      <h2 id="age-h" className="text-xl font-bold">
-        {t("ops.aggregation.todayPlus.ageTitle")}
-      </h2>
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {BANDS.map((b) => (
-          <li key={b}>
-            <Link
-              to={`${PATHS.aggStock}?band=${b}`}
-              className={cn(
-                "flex min-h-12 items-center justify-between gap-2 rounded-xl px-4 py-3",
-                b === "FRESH" ? "bg-success-tint text-success-ink" : b === "AGING" ? "bg-warning-tint text-warning-ink" : "bg-destructive-tint text-destructive-ink",
-              )}
-            >
-              <span className="min-w-0">
-                <span className="block text-base font-semibold">{t(`ops.aggregation.inventory.bands.${b}`)}</span>
-                <span className="text-sm">{t(`ops.aggregation.inventory.bandRule.${b}`)}</span>
-              </span>
-              <span className="text-xl font-bold tabular-nums">{f.kg(num(ageing[b]?.kg))}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Link
+      to={PATHS.aggStock}
+      className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-base hover:bg-accent"
+    >
+      <span className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 [&>span]:whitespace-normal">
+        <IconBuildingWarehouse aria-hidden="true" className="size-5 shrink-0 text-primary" />
+        {today && part(t("ops.aggregation.todayPlus.inToday"), f.kg(num(today.stockIn.kg) + num(today.transfersIn?.kg)))}
+        {today && part(t("ops.aggregation.todayPlus.outToday"), f.kg(num(today.stockOut.kg)))}
+        {part(t("ops.aggregation.today.inStock"), f.kg(stock), pct !== null ? t("ops.aggregation.todayPlus.full", { pct }) : undefined)}
+      </span>
+      <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary">
+        <span className="sr-only sm:not-sr-only">{t("ops.aggregation.today.openStock")}</span>
+        <IconChevronRight aria-hidden="true" className="size-5" />
+      </span>
+    </Link>
   );
 }
 
@@ -238,8 +182,6 @@ export function AggregationToday() {
       <CenterPicker centers={centers} value={centerId} onChange={select} />
 
       {today && <AlertList alerts={today.alerts ?? []} />}
-      <Tiles today={today} capacityFallback={num(center?.totalCapacity)} stockFallback={num(center?.currentStock)} />
-      {today?.ageing && <Ageing ageing={today.ageing} />}
 
       {queue.error ? (
         <ErrorState error={queue.error} onRetry={queue.reload} />
@@ -263,13 +205,14 @@ export function AggregationToday() {
           {queueSection("receive", t("ops.aggregation.todayPlus.toReceive"), toReceive, () => t("ops.aggregation.receive.action"))}
           {queueSection("check", t("ops.aggregation.todayPlus.toCheck"), toCheck, () => t("ops.aggregation.qc.action"))}
           {queueSection("release", t("ops.aggregation.today.toRelease"), toRelease, (o) =>
-            o.status === "QUALITY_APPROVED" ? t("ops.aggregation.orders.handOverAction") : t("ops.aggregation.orders.releaseAction"),
+            t(releaseActionKey(o)),
           )}
           {queueSection("prepare", t("ops.aggregation.today.toPrepare"), toPrepare, (o) =>
             o.status === "PROCESSING" ? t("ops.aggregation.orders.markReadyAction") : t("ops.aggregation.orders.startAction"),
           )}
         </>
       )}
+      <SummaryLine today={today} capacityFallback={num(center?.totalCapacity)} stockFallback={num(center?.currentStock)} />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { isUngraded } from "@/lib/grade";
 import { useVarietyName } from "@/lib/labels";
 import { formatDate, nairobiToday } from "@/lib/format";
 import { farmerOrderGroup } from "@/lib/status";
+import { serverErrorText } from "@/lib/server-errors";
 import "@/i18n/ns/farmer";
 
 export interface Loaded<T> {
@@ -76,7 +77,7 @@ export const useVarietyLabel = useVarietyName;
 
 /** Message for a failed action: network text when offline, else the action's own message. */
 export function actionError(t: TFunction, error: unknown, fallback: TranslationKey): string {
-  return isNetworkFailure(error) ? t("farmer.common.networkFailed") : t(fallback);
+  return isNetworkFailure(error) ? t("farmer.common.networkFailed") : (serverErrorText(t, error) ?? t(fallback));
 }
 
 /**

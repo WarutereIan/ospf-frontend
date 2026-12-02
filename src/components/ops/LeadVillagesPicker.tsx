@@ -65,7 +65,7 @@ export function LeadVillagesPicker({
         <LocationPickers
           value={where}
           onChange={setOwn}
-          emptyLabel={{ ward: t("common.form.choose") }}
+          wardRequired
         />
       </div>
       {where.ward && wardId && (

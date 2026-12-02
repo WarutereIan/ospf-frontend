@@ -13,6 +13,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/ui/error-state";
 import { useCatalog } from "@/contexts/CatalogContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useFormat, useT } from "@/i18n";
 import { PATHS } from "@/lib/navigation";
 import { nairobiToday } from "@/lib/format";
@@ -23,6 +24,7 @@ import { uploadImage } from "@/services/uploadService";
 import { createListing, getCollectionCentres, getFarmerHome, getMyAccount } from "@/services/farmerService";
 import { Textarea } from "@/components/ui/textarea";
 import { actionError, averagePrice, nairobiDate, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import { priceGap } from "@/components/farmer/prices";
 import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/farmer";
 
@@ -32,6 +34,7 @@ type Step = (typeof STEPS)[number];
 const GRADES = ["CENTRE", "A", "B", "C"] as const;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 6;
+const SELL_PRODUCT_TYPES = ["FRESH_ROOTS", "PROCESS_GRADE", "PLANTING_VINES"] as const;
 
 function ChoiceList<V extends string>({
   name,
@@ -104,6 +107,7 @@ export function SellProduce() {
   const t = useT();
   const f = useFormat();
   const navigate = useNavigate();
+  const { role } = useAuth();
   const variety = useVarietyLabel();
   const { varieties, productTypes } = useCatalog();
   const home = useLoad((signal) => getFarmerHome(signal), []);
@@ -160,9 +164,11 @@ export function SellProduce() {
     if (!varietyCode || !byCentre) return null;
     const rows = (home.data?.prices ?? []).filter((p) => p.variety.toUpperCase() === varietyCode.toUpperCase());
     const n = rows.reduce((sum, p) => sum + (p.listings || 1), 0);
-    return n ? Math.round((rows.reduce((sum, p) => sum + p.avgPricePerKg * (p.listings || 1), 0) / n) * 100) / 100 : null;
+    return n ? Math.round((rows.reduce((sum, p) => sum + p.avgPricePerKg * (p.listings || 1), 0) / n) * 100) / 100 || null : null;
   }, [home.data?.prices, varietyCode, byCentre]);
 
+  const usual = avg ?? avgAny;
+  const gap = priceGap(priceNum, usual);
   const errors: Record<Step, string | null> = {
     variety: varietyCode ? null : t("farmer.common.required"),
     kg: kgNum ? null : t("farmer.common.numberRequired"),
@@ -260,13 +266,21 @@ export function SellProduce() {
     }
   };
 
-  const productOptions = productTypes.filter((p) => p.isActive !== false).map((p) => ({ value: p.code, label: p.label || p.code }));
+  // Produce types in the farmer's language, with the same words buyers see; no "general"/"other" catalog rows.
+  const known = new Set<string>(SELL_PRODUCT_TYPES);
+  const fromCatalog = productTypes.filter((p) => p.isActive !== false && known.has(String(p.code).toUpperCase())).map((p) => String(p.code).toUpperCase());
+  const productOptions = (fromCatalog.length ? fromCatalog : [...SELL_PRODUCT_TYPES]).map((code) => ({
+    value: code,
+    label: t(`farmer.a3.productTypes.${code as (typeof SELL_PRODUCT_TYPES)[number]}`),
+  }));
   const centreName = centres.data?.find((c) => c.id === centreId)?.name ?? "";
   const stepTitle = (s: Step) => (s === "ready" || s === "centre" || s === "photo" || s === "variety" ? t(`farmer.sellMore.steps.${s}`) : t(`farmer.sellForm.steps.${s}`));
 
+  // Translated names, no codes ("Kakamega", never "SPK004"); one row per name (aliases merged).
   const varietyOptions = varieties
     .filter((v) => v.isActive !== false)
-    .map((v) => ({ value: v.code, label: v.label || variety(v.code) }));
+    .map((v) => ({ value: v.code, label: variety(v.code).replace(/\s*\([A-Z0-9-]+\)\s*$/, "") }))
+    .filter((o, i, all) => all.findIndex((x) => x.label.toLowerCase() === o.label.toLowerCase()) === i);
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col">
@@ -341,6 +355,11 @@ export function SellProduce() {
               </FieldDescription>
               {tried.price && grade && !priceNum && <FieldError>{t("farmer.common.numberRequired")}</FieldError>}
             </Field>
+            {gap && usual && (
+              <p role="status" className="rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-ink">
+                {t(gap.dir === "high" ? "farmer.a3.prices.warnHigh" : "farmer.a3.prices.warnLow", { percent: gap.percent, price: f.pricePerKg(usual) })}
+              </p>
+            )}
           </>
         )}
 
@@ -449,14 +468,21 @@ export function SellProduce() {
                 <ReviewRow label={t("farmer.sellForm.reviewVariety")}>{variety(varietyCode)}</ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewKg")}>{f.kg(kgNum)}</ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewGrade")}>{grade === "CENTRE" ? t("common.grade.ungraded") : grade ? t("farmer.common.grade", { grade }) : ""}</ReviewRow>
-                <ReviewRow label={t("farmer.sellForm.reviewPrice")}>{f.pricePerKg(priceNum)}</ReviewRow>
+                <ReviewRow label={t("farmer.sellForm.reviewPrice")}>
+                  {f.pricePerKg(priceNum)}
+                  {gap && (
+                    <span className="block text-sm font-semibold text-warning-ink">
+                      {t(gap.dir === "high" ? "farmer.a3.prices.reviewPriceWarn" : "farmer.a3.prices.reviewPriceWarnLow", { percent: gap.percent })}
+                    </span>
+                  )}
+                </ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewTotal")}>{kgNum && priceNum ? f.money(kgNum * priceNum) : ""}</ReviewRow>
                 <ReviewRow label={t("farmer.sellMore.reviewHarvested")}>{harvested ? f.date(nairobiDate(harvested)) : ""}</ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewReady")}>{ready ? f.date(nairobiDate(ready)) : t("farmer.sellMore.reviewReadyNow")}</ReviewRow>
                 {centreName && <ReviewRow label={t("farmer.sellMore.reviewCentre")}>{centreName}</ReviewRow>}
                 <ReviewRow label={t("farmer.sellForm.reviewPhoto")}>{photos.length ? t("farmer.sellMore.photoCount", { count: photos.length }) : t("farmer.sellForm.reviewNoPhoto")}</ReviewRow>
               </dl>
-              <p className="mt-3 text-base text-muted-foreground">{t("farmer.sellForm.approvalNote")}</p>
+              <p className="mt-3 text-base text-muted-foreground">{role === "lead_farmer" ? t("farmer.a3.lead.reviewNote") : t("farmer.sellForm.approvalNote")}</p>
             </section>
             {account.error && !account.data && <ErrorState error={account.error} message={t("farmer.common.loadFailed")} onRetry={account.reload} />}
           </>

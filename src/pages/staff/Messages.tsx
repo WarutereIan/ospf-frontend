@@ -1,10 +1,11 @@
 /**
  * Staff / admin — "Messages to users": send an SMS + in-app message to a chosen
  * audience (who: roles; where: everywhere / county / sub-county / ward, a
- * farmer group, or one person), with a live reach count (SMS vs app), sending
- * blocked when nobody matches, a "Send to N people by SMS?" confirmation for
- * audiences wider than one ward, an SMS counter and an optional Kiswahili
- * version. Below: messages sent in your scope with delivery and read counts.
+ * farmer group, or one person — nothing is chosen at the start), with a live
+ * reach count (SMS vs app), sending blocked when nobody matches, a "Send to N
+ * people by SMS?" check showing both language versions above 20 people, "Send
+ * a test to my phone", an SMS counter and an optional Kiswahili version.
+ * Below: messages sent in your scope with delivery and read counts.
  * County-scoped staff only see and reach their county (the server enforces it).
  */
 import { useEffect, useMemo, useState } from "react";
@@ -13,7 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { apiGet } from "@/lib/api-client";
 import { showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
-import { isNotSupported, num, officerApi, personName, staffApi, type AdminUser, type AdvisoryReach } from "@/services/opsApi";
+import { isNotSupported, num, officerApi, personName, staffApi, type AdminUser } from "@/services/opsApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, Section, displayPhone, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
-import { ConfirmSendDialog, ReachBox, SmsCounter } from "@/components/ops/outreach";
+import { ConfirmMessageBody, ConfirmSendDialog, DeliveryCounts, ReachBox, SmsCounter, TestSend, isConfirmLargeAudience, isLargeAudience, type ReachPreview } from "@/components/ops/outreach";
 import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
@@ -35,7 +36,7 @@ const LARGE = ["all", "county", "sub_county"];
 const TYPES = ["GENERAL", "HARVESTING", "STORAGE", "QUALITY", "PRICING", "MARKETING"] as const;
 type Where = "all" | "county" | "sub_county" | "ward" | "farmer_group" | "individual";
 
-type Preview = AdvisoryReach & { targetRoles?: string[]; needsConfirmation?: boolean };
+type Preview = ReachPreview;
 interface SentMessage {
   id: string;
   title: string;
@@ -61,9 +62,10 @@ export function Messages() {
   const errorText = useErrorText();
   const isAdmin = useAuth().role === "admin";
   const area = useLoad(() => officerApi.myArea(), []);
-  const [roles, setRoles] = useState<string[]>(DEFAULT_ROLES);
+  // Nothing chosen at the start: a wide audience is never one tap away.
+  const [roles, setRoles] = useState<string[]>([]);
   const [rolesSupported, setRolesSupported] = useState<boolean | null>(null);
-  const [where, setWhere] = useState<Where>("all");
+  const [where, setWhere] = useState<Where | "">("");
   const [county, setCounty] = useState("");
   const [subCounty, setSubCounty] = useState("");
   const [ward, setWard] = useState("");
@@ -105,7 +107,7 @@ export function Messages() {
 
   const targetValue =
     where === "county" ? county : where === "sub_county" ? subCounty : where === "ward" ? ward : where === "farmer_group" ? groupId : where === "individual" ? person?.id ?? "" : "";
-  const ready = (where === "all" || !!targetValue) && (where === "individual" || roles.length > 0);
+  const ready = where !== "" && (where === "all" || !!targetValue) && (where === "individual" || roles.length > 0);
   const sendRoles = where === "individual" && person ? [person.role].filter((r) => (ROLES as readonly string[]).includes(r)) : roles;
   const rolesKey = sendRoles.join(",");
 
@@ -142,7 +144,8 @@ export function Messages() {
   const onlyFarmers = rolesSupported === false;
   const nonFarmerChosen = sendRoles.some((r) => !DEFAULT_ROLES.includes(r));
   const blocked = !ready || reachLoading || (reach != null && reach.total === 0) || (onlyFarmers && nonFarmerChosen);
-  const large = reach?.needsConfirmation ?? LARGE.includes(where);
+  // Above 20 people: check the message first (a server that cannot count: any area wider than a ward).
+  const large = reach === null ? LARGE.includes(where) : isLargeAudience(reach);
 
   const sent = useLoad(() => apiGet<unknown>("/analytics/advisories", { limit: 50 }, quiet).then((r) => (Array.isArray(r) ? (r as SentMessage[]) : [])), []);
 
@@ -166,7 +169,7 @@ export function Messages() {
         targetValue: targetValue || undefined,
         ...(rolesSupported ? { targetRoles: sendRoles } : {}),
         ...(rolesSupported && titleSw.trim() && messageSw.trim() ? { titleSw: titleSw.trim(), contentSw: messageSw.trim() } : {}),
-        ...(large ? { confirmLargeAudience: true } : {}),
+        ...(large || confirmed ? { confirmLargeAudience: true } : {}),
       });
       const delivered = typeof r.delivered === "object" && r.delivered ? r.delivered.total : num(r.recipients ?? r.deliveryCount ?? r.delivered);
       const msg = t("ops.staff.messages.sent", { count: delivered });
@@ -179,6 +182,11 @@ export function Messages() {
       setConfirming(false);
       void sent.reload();
     } catch (err) {
+      // The server counted more than 20 people: show the check instead of an error.
+      if (!confirmed && isConfirmLargeAudience(err)) {
+        setConfirming(true);
+        return;
+      }
       setConfirming(false);
       setError(errorText(err, "ops.officer.advisory.sendFailed"));
     } finally {
@@ -195,6 +203,9 @@ export function Messages() {
     { value: "individual", label: t("ops.staff.messages.where.individual") },
   ];
   const whoText = (list: string[]) => list.map(roleLabel).join(", ");
+  // The version people in this language got (Kiswahili when it was written).
+  const inLang = (m: SentMessage) => (t.lang === "sw" && m.titleSw && m.contentSw ? { title: m.titleSw, content: m.contentSw } : { title: m.title, content: m.content ?? "" });
+  const whereText = (list: string[]) => (list.length ? whoText(list) : t("ops.staff.messages.where.individual"));
   const placeText =
     where === "all"
       ? scopedCounty ?? t("ops.staff.messages.everywhere")
@@ -213,7 +224,7 @@ export function Messages() {
           <h2 className="text-xl font-bold">{t("ops.staff.messages.compose")}</h2>
           {area.error ? <ErrorState error={area.error} onRetry={area.reload} /> : null}
           {where !== "individual" && (
-            <fieldset className="flex flex-col gap-2" data-invalid-scope={roles.length === 0 ? "" : undefined}>
+            <fieldset className="flex min-w-0 flex-col gap-2" data-invalid-scope={roles.length === 0 ? "" : undefined}>
               <legend className="mb-1 text-base font-semibold">{t("ops.staff.messages.who")}</legend>
               <div className="grid gap-1 sm:grid-cols-2">
                 {ROLES.map((r) => {
@@ -232,14 +243,15 @@ export function Messages() {
                   );
                 })}
               </div>
-              {roles.length === 0 && <p className="text-base font-semibold text-destructive-ink">{t("ops.staff.messages.chooseRole")}</p>}
+              {roles.length === 0 && <p className="text-base text-muted-foreground">{t("ops.staff.messages.chooseRole")}</p>}
               {onlyFarmers && <p className="text-sm text-muted-foreground">{t("ops.staff.messages.rolesNotSupported")}</p>}
             </fieldset>
           )}
           <Field>
             <FieldLabel>{t("ops.staff.messages.whereLabel")}</FieldLabel>
             <OptionSelect
-              value={where}
+              value={where || null}
+              placeholder={t("common.form.choose")}
               onValueChange={(v) => {
                 setWhere(v as Where);
                 setSubCounty("");
@@ -328,7 +340,7 @@ export function Messages() {
             {errors.message && <FieldError>{errors.message}</FieldError>}
           </Field>
           {rolesSupported && (
-            <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-3">
+            <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3">
               <legend className="px-1 text-base font-semibold">{t("ops.staff.messages.swTitle")}</legend>
               <p className="text-sm text-muted-foreground">{t("ops.staff.messages.swHelp")}</p>
               <Field>
@@ -345,6 +357,10 @@ export function Messages() {
               </Field>
             </fieldset>
           )}
+          <TestSend
+            en={{ title, content: message }}
+            sw={rolesSupported && titleSw.trim() && messageSw.trim() ? { title: titleSw, content: messageSw } : null}
+          />
           <InlineError>{error}</InlineError>
           <Button size="lg" className="w-full md:w-auto md:self-start" disabled={busy || blocked} onClick={() => void send()}>
             {busy ? t("common.states.sending") : reach && reach.total > 0 ? t("ops.staff.messages.sendTo", { count: reach.total }) : t("ops.staff.messages.send")}
@@ -355,20 +371,12 @@ export function Messages() {
           busy={busy}
           title={t("ops.staff.messages.confirmTitle", { count: reach?.total ?? 0 })}
           body={
-            <>
-              <p className="text-base">{t("ops.staff.messages.confirmBody", { who: whoText(sendRoles), place: placeText })}</p>
-              {reach && <p className="text-base font-semibold">{t("ops.staff.messages.reach", { count: reach.total, sms: reach.sms, app: reach.app })}</p>}
-              <p className="rounded-lg bg-muted p-3 text-base">
-                <strong className="block">{title.trim()}</strong>
-                {message.trim()}
-              </p>
-              {titleSw.trim() && messageSw.trim() && (
-                <p lang="sw" className="rounded-lg bg-muted p-3 text-base">
-                  <strong className="block">{titleSw.trim()}</strong>
-                  {messageSw.trim()}
-                </p>
-              )}
-            </>
+            <ConfirmMessageBody
+              who={t("ops.desk3.outreach.whoPlace", { who: whereText(where === "individual" ? [] : sendRoles), place: placeText })}
+              reachText={reach ? t("ops.staff.messages.reach", { count: reach.total, sms: reach.sms, app: reach.app }) : null}
+              en={{ title: title.trim(), content: message.trim() }}
+              sw={rolesSupported && titleSw.trim() && messageSw.trim() ? { title: titleSw.trim(), content: messageSw.trim() } : null}
+            />
           }
           onCancel={() => setConfirming(false)}
           onConfirm={() => void send(true)}
@@ -385,8 +393,8 @@ export function Messages() {
             empty={<EmptyState title={t("ops.staff.messages.noneSent")} />}
             renderCard={(m) => (
               <OpsCard as="article">
-                <h3 className="text-lg font-bold">{m.title}</h3>
-                <p className="line-clamp-3 text-base">{m.content}</p>
+                <h3 className="text-lg font-bold">{inLang(m).title}</h3>
+                <p className="line-clamp-3 text-base">{inLang(m).content}</p>
                 <p className="text-sm text-muted-foreground">
                   <AudienceWords m={m} /> · {f.date(m.sentDate ?? m.createdAt)}
                 </p>
@@ -401,7 +409,7 @@ export function Messages() {
                 className: "whitespace-normal",
                 cell: (m) => (
                   <span className="flex flex-col">
-                    <span className="font-semibold">{m.title}</span>
+                    <span className="font-semibold">{inLang(m).title}</span>
                     <SenderLine m={m} />
                   </span>
                 ),
@@ -443,18 +451,14 @@ function AudienceWords({ m }: { m: SentMessage }) {
 }
 
 function Stats({ m }: { m: SentMessage }) {
-  const t = useT();
-  const f = useFormat();
   const s = m.stats;
-  const recipients = s?.recipients ?? m.deliveryCount ?? 0;
-  if (!s) {
-    return <span className="text-sm">{t("ops.officer.advisory.reachedCount", { count: num(recipients) })}</span>;
-  }
   return (
-    <span className="flex flex-col text-sm">
-      <span>{t("ops.staff.messages.stats.recipients", { count: num(recipients) })}</span>
-      <span>{t("ops.staff.messages.stats.sms", { delivered: f.number(num(s.smsDelivered)), failed: f.number(num(s.smsFailed)), waiting: f.number(num(s.smsPending)) })}</span>
-      <span>{t("ops.staff.messages.stats.read", { read: f.number(num(s.read)), inApp: f.number(num(s.inApp)) })}</span>
-    </span>
+    <DeliveryCounts
+      s={
+        s
+          ? { recipients: s.recipients ?? m.deliveryCount ?? 0, inApp: s.inApp, read: s.read, smsDelivered: s.smsDelivered, smsFailed: s.smsFailed, smsPending: s.smsPending }
+          : { recipients: m.deliveryCount ?? 0, smsDelivered: m.smsDeliveredCount, read: m.readCount }
+      }
+    />
   );
 }

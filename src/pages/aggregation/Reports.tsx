@@ -226,6 +226,7 @@ export function AggregationReports() {
           {PERIODS.map((p) => (
             <Button
               key={p}
+              className="max-w-full whitespace-normal"
               variant={preset === p ? "secondary" : "outline"}
               aria-pressed={preset === p}
               onClick={() => {
@@ -237,7 +238,7 @@ export function AggregationReports() {
               {t("ops.aggregation.reports.lastDays", { days: p })}
             </Button>
           ))}
-          <Button variant={preset === "custom" ? "secondary" : "outline"} aria-pressed={preset === "custom"} onClick={() => setPreset("custom")}>
+          <Button className="max-w-full whitespace-normal" variant={preset === "custom" ? "secondary" : "outline"} aria-pressed={preset === "custom"} onClick={() => setPreset("custom")}>
             {t("ops.aggregation.report.custom")}
           </Button>
         </div>
@@ -293,10 +294,10 @@ export function AggregationReports() {
 
             {tab === "stock" && !empty && (
               <>
-                <ul className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3 lg:grid-cols-5">
                   {FACTS.map((fa) => (
                     <li key={fa.key} className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-3 sm:p-4">
-                      <span className="text-sm text-muted-foreground">{t(fa.label)}</span>
+                      <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{t(fa.label)}</span>
                       <span className="text-2xl font-bold tabular-nums">{fa.kg ? f.kg(num(r.summary[fa.key])) : num(r.summary[fa.key])}</span>
                       {change(fa.key) && <span className="text-sm text-muted-foreground">{change(fa.key)}</span>}
                     </li>

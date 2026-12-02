@@ -29,6 +29,7 @@ import { CenterPicker, StockInCard, StockTxChip, useMyCenter } from "@/component
 import { ChipGroup, GradePicker, GradingPanel, gradingFields } from "@/components/ops/agg-grading";
 import { PhotoPicker } from "@/components/ops/agg-photos";
 import { ReceiptButton, ReceiptSheet } from "@/components/ops/agg-receipt-lazy";
+import { BatchCodeBox } from "@/components/ops/agg-label";
 import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
@@ -223,6 +224,7 @@ function WalkInDialog({ centerId, centerName, onClose, onSaved }: { centerId: st
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [saved, setSaved] = useState<StockTxFull | null>(null);
+  const [savedForFarmer, setSavedForFarmer] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
 
   const chosenVariety = order?.variety ?? batch?.variety ?? variety;
@@ -278,6 +280,9 @@ function WalkInDialog({ centerId, centerName, onClose, onSaved }: { centerId: st
       showSuccess(msg);
       announce(msg);
       setSaved({ ...tx, farmerName: tx.farmerName ?? (who || null) });
+      // A known farmer's new batch without an order waits for the farmer to confirm the price (not on
+      // sale yet). Adding to an existing batch tops up that batch's listing as it is.
+      setSavedForFarmer(!order && !batch && !!farmer);
       onSaved();
     } catch (e) {
       setError(errorText(e, "ops.aggregation.stockIn.saveFailed"));
@@ -308,10 +313,8 @@ function WalkInDialog({ centerId, centerName, onClose, onSaved }: { centerId: st
           <IconCheck aria-hidden="true" className="size-6" />
           {t("ops.aggregation.walkIn.savedLine", { kg: f.kg(num(saved.quantity)), variety: varietyLabel(saved.variety), grade: gradeLabel(saved.qualityGrade) })}
         </p>
-        <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-primary p-4 text-center">
-          <p className="text-base text-muted-foreground">{t("ops.aggregation.walkIn.writeOnBags")}</p>
-          <p className="text-3xl font-bold tracking-wide break-all">{saved.batchCode ?? saved.batchId}</p>
-        </div>
+        {(saved.batchCode ?? saved.batchId) && <BatchCodeBox code={(saved.batchCode ?? saved.batchId) as string} tx={saved} centerName={centerName} />}
+        {savedForFarmer && <p className="text-base">{t("ops.aggregation.stockIn.farmerConfirmsPrice")}</p>}
         {saved.recommendedGrade && saved.recommendedGrade !== saved.qualityGrade && (
           <p className="text-base text-muted-foreground">{t("ops.aggregation.walkIn.recommendedWas", { grade: saved.recommendedGrade })}</p>
         )}
@@ -341,7 +344,69 @@ function WalkInDialog({ centerId, centerName, onClose, onSaved }: { centerId: st
         </>
       }
     >
-      {/* Optional links: an order (farm pickup) or an existing batch */}
+      {/* Farmer: optional; comes from the order when one is linked */}
+      {order ? (
+        <p className="text-base">
+          <span className="block text-sm text-muted-foreground">{t("ops.common.farmer")}</span>
+          <span className="font-semibold">{personName(order.farmer, t("ops.common.unknownFarmer"))}</span>
+        </p>
+      ) : farmer ? (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+            <div className="min-w-0">
+              <p className="text-sm text-muted-foreground">{t("ops.common.farmer")}</p>
+              <p className="text-lg font-bold">{farmer.name}</p>
+              {farmer.phone && <p className="text-base text-muted-foreground">{displayPhone(farmer.phone)}</p>}
+            </div>
+            <Button variant="outline" onClick={() => setFarmer(null)}>
+              {t("ops.common.change")}
+            </Button>
+          </div>
+        ) : (
+          <Field>
+            <FieldLabel>
+              {t("ops.aggregation.stockIn.findFarmer")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+            </FieldLabel>
+            <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.aggregation.farmers.searchPlaceholder")} />
+            <FieldDescription>{batch ? t("ops.aggregation.walkIn.farmerFromBatch") : t("ops.aggregation.walkIn.farmerOptional")}</FieldDescription>
+            {farmers.error ? <ErrorState error={farmers.error} onRetry={farmers.reload} /> : null}
+            {(search.trim() || farmers.data?.directory) && (
+              <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto" aria-label={t("ops.aggregation.farmers.results")}>
+                {farmersList.slice(0, 30).map((fa) => (
+                  <li key={fa.id}>
+                    <button type="button" className="flex min-h-12 w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-accent" onClick={() => setFarmer(fa)}>
+                      <span className="text-base font-semibold">{fa.name}</span>
+                      <span className="text-sm text-muted-foreground">{[fa.phone && displayPhone(fa.phone), fa.ward || fa.village].filter(Boolean).join(" · ")}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Field>
+        )}
+
+      {order || batch ? (
+        <p className="text-base">
+          <span className="block text-sm text-muted-foreground">{t("ops.common.variety.label")}</span>
+          <span className="font-semibold">{varietyLabel(chosenVariety)}</span>
+        </p>
+      ) : (
+        <Field data-invalid={(tried && !variety) || undefined}>
+          <FieldLabel>{t("ops.common.variety.label")}</FieldLabel>
+          <OptionSelect value={variety} onValueChange={setVariety} options={varietyOptions} placeholder={t("ops.aggregation.walkIn.chooseVariety")} />
+        </Field>
+      )}
+      <Field data-invalid={(tried && !qtyOk) || undefined}>
+        <FieldLabel>{t("ops.aggregation.stockIn.weighedKg")}</FieldLabel>
+        <Input type="number" inputMode="decimal" min={0} step="0.1" value={kg} aria-invalid={(tried && !qtyOk) || undefined} onChange={(e) => setKg(e.target.value)} />
+      </Field>
+      <ChipGroup label={t("ops.aggregation.stockIn.grade")} hint={t("ops.aggregation.walkIn.gradeHint")}>
+        <GradePicker value={grade} onChange={setGrade} allowUngraded invalid={tried && !grade} />
+      </ChipGroup>
+      <section aria-labelledby="walkin-more" className="flex flex-col gap-3 border-t border-border pt-4">
+        <h3 id="walkin-more" className="text-base font-semibold">
+          {t("ops.aggregation.walkIn.moreTitle")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+        </h3>
+      {/* Optional links, after the basics: an order (farm pickup) or an existing batch */}
       {order ? (
         <LinkedCard
           label={t("ops.aggregation.walkIn.forOrder")}
@@ -382,7 +447,6 @@ function WalkInDialog({ centerId, centerName, onClose, onSaved }: { centerId: st
                       onClick={() => {
                         setOrder(o);
                         setFarmer(null);
-                        setKg(String(num(o.quantity) || ""));
                         setLinkMode(null);
                       }}
                     >
@@ -429,60 +493,6 @@ function WalkInDialog({ centerId, centerName, onClose, onSaved }: { centerId: st
         </div>
       )}
 
-      {/* Farmer: optional; comes from the order when one is linked */}
-      {!order &&
-        (farmer ? (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-            <div className="min-w-0">
-              <p className="text-sm text-muted-foreground">{t("ops.common.farmer")}</p>
-              <p className="text-lg font-bold">{farmer.name}</p>
-              {farmer.phone && <p className="text-base text-muted-foreground">{displayPhone(farmer.phone)}</p>}
-            </div>
-            <Button variant="outline" onClick={() => setFarmer(null)}>
-              {t("ops.common.change")}
-            </Button>
-          </div>
-        ) : (
-          <Field>
-            <FieldLabel>
-              {t("ops.aggregation.stockIn.findFarmer")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
-            </FieldLabel>
-            <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.aggregation.farmers.searchPlaceholder")} />
-            <FieldDescription>{batch ? t("ops.aggregation.walkIn.farmerFromBatch") : t("ops.aggregation.walkIn.farmerOptional")}</FieldDescription>
-            {farmers.error ? <ErrorState error={farmers.error} onRetry={farmers.reload} /> : null}
-            {(search.trim() || farmers.data?.directory) && (
-              <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto" aria-label={t("ops.aggregation.farmers.results")}>
-                {farmersList.slice(0, 30).map((fa) => (
-                  <li key={fa.id}>
-                    <button type="button" className="flex min-h-12 w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-accent" onClick={() => setFarmer(fa)}>
-                      <span className="text-base font-semibold">{fa.name}</span>
-                      <span className="text-sm text-muted-foreground">{[fa.phone && displayPhone(fa.phone), fa.ward || fa.village].filter(Boolean).join(" · ")}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Field>
-        ))}
-
-      {order || batch ? (
-        <p className="text-base">
-          <span className="block text-sm text-muted-foreground">{t("ops.common.variety.label")}</span>
-          <span className="font-semibold">{varietyLabel(chosenVariety)}</span>
-        </p>
-      ) : (
-        <Field data-invalid={(tried && !variety) || undefined}>
-          <FieldLabel>{t("ops.common.variety.label")}</FieldLabel>
-          <OptionSelect value={variety} onValueChange={setVariety} options={varietyOptions} placeholder={t("ops.aggregation.walkIn.chooseVariety")} />
-        </Field>
-      )}
-      <Field data-invalid={(tried && !qtyOk) || undefined}>
-        <FieldLabel>{t("ops.aggregation.stockIn.weighedKg")}</FieldLabel>
-        <Input type="number" inputMode="decimal" min={0} step="0.1" value={kg} aria-invalid={(tried && !qtyOk) || undefined} onChange={(e) => setKg(e.target.value)} />
-      </Field>
-      <ChipGroup label={t("ops.aggregation.stockIn.grade")} hint={t("ops.aggregation.walkIn.gradeHint")}>
-        <GradePicker value={grade} onChange={setGrade} allowUngraded invalid={tried && !grade} />
-      </ChipGroup>
       <GradingPanel value={grading} onChange={setGrading} onUseGrade={setGrade} currentGrade={grade} />
       <PhotoPicker value={photos} onChange={setPhotos} />
       <Field>
@@ -491,6 +501,7 @@ function WalkInDialog({ centerId, centerName, onClose, onSaved }: { centerId: st
         </FieldLabel>
         <Textarea value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} rows={2} />
       </Field>
+      </section>
       <InlineError>{error}</InlineError>
       {qtyOk && chosenVariety && (
         <p className="text-base">

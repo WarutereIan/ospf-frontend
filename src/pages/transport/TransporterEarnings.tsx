@@ -10,7 +10,7 @@ import { useFormat, useT } from "@/i18n";
 import { showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
 import { nairobiToday } from "@/lib/format";
-import { num, transportApi } from "@/services/opsApi";
+import { num, personName, transportApi } from "@/services/opsApi";
 import { transportParityApi, type ParityEarnings, type ParityEarningsJob } from "@/services/parityOpsApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
@@ -85,6 +85,17 @@ export function TransporterEarnings() {
   const noPrice = jobs.filter((j) => num(j.agreedCost) <= 0).length;
   const periodLabel = range ? t("ops.transport.earnings.range", { from: f.date(`${range.from}T12:00:00+03:00`), to: f.date(`${range.to}T12:00:00+03:00`) }) : t("ops.transport.earnings.allTime");
 
+  // Rows are named by who or where (people remember "Sarah, Machakos", not "TR-…"); the number is small print.
+  const customer = (j: ParityEarningsJob) => {
+    const x = j as ParityEarningsJob & { requesterName?: string | null; requester?: { name?: string | null; firstName?: string | null; lastName?: string | null } | null };
+    return x.requesterName || personName((x.requester ?? null) as Parameters<typeof personName>[0], "") || "";
+  };
+  const jobTitle = (j: ParityEarningsJob) => {
+    const who = customer(j);
+    const place = j.deliveryLocation || j.pickupLocation || "";
+    return who && place ? `${who} · ${place}` : who || place || (j.orderNumber ?? j.requestNumber ?? "");
+  };
+  const ref = (j: ParityEarningsJob) => j.orderNumber ?? j.requestNumber ?? "";
   const payChip = (j: ParityEarningsJob) =>
     !payKnown ? null : j.paymentStatus === "PAID" ? (
       <StatusChip tone="success" size="sm" label={t("ops.transport.earnings.paid")} />
@@ -113,7 +124,7 @@ export function TransporterEarnings() {
       <div className="flex flex-col gap-3">
         <div role="group" aria-label={t("ops.transport.earnings.period")} className="flex flex-wrap gap-2">
           {(["month", "lastMonth", "all", "custom"] as Period[]).map((p) => (
-            <Button key={p} className="max-w-full" variant={period === p ? "secondary" : "outline"} aria-pressed={period === p} onClick={() => setPeriod(p)}>
+            <Button key={p} className="max-w-full whitespace-normal" variant={period === p ? "secondary" : "outline"} aria-pressed={period === p} onClick={() => setPeriod(p)}>
               {t(`ops.transport.earnings.periods.${p}`)}
             </Button>
           ))}
@@ -133,7 +144,7 @@ export function TransporterEarnings() {
         {payKnown && (
           <div role="group" aria-label={t("ops.transport.earnings.payment")} className="flex flex-wrap gap-2">
             {(["all", "paid", "pending"] as Pay[]).map((p) => (
-              <Button key={p} className="max-w-full" variant={pay === p ? "secondary" : "outline"} aria-pressed={pay === p} onClick={() => setPay(p)}>
+              <Button key={p} className="max-w-full whitespace-normal" variant={pay === p ? "secondary" : "outline"} aria-pressed={pay === p} onClick={() => setPay(p)}>
                 {t(`ops.transport.earnings.pays.${p}`)}
               </Button>
             ))}
@@ -179,9 +190,11 @@ export function TransporterEarnings() {
           <OpsCard as="article">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-lg font-bold tabular-nums">{j.orderNumber ?? j.requestNumber}</p>
-                <p className="text-base text-muted-foreground">{[j.pickupLocation, j.deliveryLocation].filter(Boolean).join(" → ")}</p>
-                {finishedOn(j) && <p className="text-sm text-muted-foreground">{f.date(finishedOn(j)!)}</p>}
+                <h2 className="text-lg font-bold">{jobTitle(j)}</h2>
+                <p className="text-base text-muted-foreground">
+                  {customer(j) ? [j.pickupLocation, j.deliveryLocation].filter(Boolean).join(" → ") : j.pickupLocation ? `${t("ops.transport.jobs.from")} ${j.pickupLocation}` : ""}
+                </p>
+                <p className="text-sm text-muted-foreground">{[finishedOn(j) ? f.date(finishedOn(j)!) : "", ref(j)].filter(Boolean).join(" · ")}</p>
               </div>
               <div className="flex flex-col items-end gap-1">
                 {num(j.agreedCost) > 0 ? <Money amount={j.agreedCost} className="whitespace-nowrap" /> : <span className="text-base text-muted-foreground">{t("ops.transport.earnings.noPrice")}</span>}
@@ -195,7 +208,17 @@ export function TransporterEarnings() {
           </OpsCard>
         )}
         columns={[
-          { id: "ref", header: t("ops.transport.earnings.job"), cell: (j) => j.orderNumber ?? j.requestNumber ?? "" },
+          {
+            id: "ref",
+            header: t("ops.transport.earnings.job"),
+            className: "whitespace-normal",
+            cell: (j) => (
+              <span>
+                <span className="block font-semibold">{jobTitle(j)}</span>
+                <span className="text-sm text-muted-foreground">{ref(j)}</span>
+              </span>
+            ),
+          },
           { id: "route", header: t("ops.transport.earnings.route"), className: "whitespace-normal", cell: (j) => [j.pickupLocation, j.deliveryLocation].filter(Boolean).join(" → ") },
           { id: "date", header: t("ops.transport.earnings.finished"), cell: (j) => (finishedOn(j) ? f.date(finishedOn(j)!) : "") },
           {

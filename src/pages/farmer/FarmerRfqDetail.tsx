@@ -4,7 +4,7 @@
  * open; see the result after (won → order).
  */
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { IconCalendar, IconClock, IconLoader2, IconMapPin, IconTrophy } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ import {
 import { DocumentList, DocumentPicker } from "@/components/tender/Documents";
 import { uploadPicked, type PickedFile } from "@/components/tender/upload";
 import { actionError, markFarmerActionDone, parsePositive, useLoad, useVarietyLabel } from "@/components/farmer/farmer-utils";
+import { focusFirstError } from "@/lib/focus-first-error";
 import "@/i18n/ns/farmer";
 
 const MAX_QUOTE_DOCS = 3;
@@ -45,10 +46,19 @@ export function FarmerRfqDetail() {
   const f = useFormat();
   const variety = useVarietyLabel();
   const { data: rfq, error, reload } = useLoad((signal) => getRfq(id, signal), [id]);
+  const [params, setParams] = useSearchParams();
+  // "Send your price" on the list opens this page with ?quote=1: the quote sheet opens once loaded.
+  const [autoQuote, setAutoQuote] = useState(() => params.get("quote") === "1");
   const [quoting, setQuoting] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  useEffect(() => {
+    if (params.get("quote") !== "1") return;
+    const next = new URLSearchParams(params);
+    next.delete("quote");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
 
-  const back = { to: PATHS.farmerRfqs, label: t("farmer.rfq.title") };
+  const back = { to: `${PATHS.farmerSell}#sell-requests`, label: t("farmer.a3.looking.title") };
   if (error && !rfq) {
     return (
       <div className="mx-auto w-full max-w-2xl">
@@ -153,13 +163,30 @@ export function FarmerRfqDetail() {
         >
           <div className="mx-auto max-w-2xl">
             <Button size="lg" className="w-full md:w-auto" onClick={() => setQuoting(true)}>
-              {canEdit ? t("farmer.rfq.change") : t("farmer.rfq.send")}
+              {canEdit ? t("farmer.rfq.change") : t("farmer.a3.looking.sendPrice")}
             </Button>
           </div>
         </div>
       )}
 
-      {quoting && <QuoteSheet rfq={rfq} quote={canEdit ? mine : null} onClose={() => setQuoting(false)} onSaved={reload} />}
+      {(quoting || (autoQuote && canQuote)) && (
+        <QuoteSheet
+          rfq={rfq}
+          quote={canEdit ? mine : null}
+          onClose={() => {
+            setQuoting(false);
+            setAutoQuote(false);
+          }}
+          onSaved={() => {
+            // Keep the sheet that opened from ?quote=1 (e.g. to retry a file) once the quote exists.
+            if (autoQuote) {
+              setQuoting(true);
+              setAutoQuote(false);
+            }
+            reload();
+          }}
+        />
+      )}
       {withdrawing && mine && <WithdrawSheet quote={mine} onClose={() => setWithdrawing(false)} onDone={reload} />}
     </div>
   );
@@ -254,10 +281,13 @@ function QuoteSheet({ rfq, quote, onClose, onSaved }: { rfq: Rfq; quote: Quote |
     return true;
   };
 
-  const save = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setTried(true);
-    if (priceError || kgError || dateError) return;
+    if (priceError || kgError || dateError) {
+      focusFirstError(e.currentTarget);
+      return;
+    }
     setBusy(true);
     try {
       let target = savedQuote;

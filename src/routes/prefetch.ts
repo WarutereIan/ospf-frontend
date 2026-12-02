@@ -12,7 +12,7 @@ const CORE_PAGES: Partial<Record<UserRole, PageName[]>> = {
   lead_farmer: ["FarmerHome", "FarmerOrders", "FarmerOrderDetails", "FarmerSell", "PendingApprovalPage"],
   buyer: ["BuyerMarketplace", "BuyerOrders", "BuyerOrderDetails", "BuyerTrack", "SourcingRequests"],
   aggregation_manager: ["AggregationToday", "StockInForm", "OrderProcessing", "InventoryManagement"],
-  transport_provider: ["TransporterJobs", "ActiveDeliveries", "TransporterEarnings"],
+  transport_provider: ["TransporterJobs", "PickupScheduleManagement", "TransporterEarnings"],
   input_provider: ["InputOrders", "InputManagement", "InputCustomers"],
 };
 
@@ -49,4 +49,27 @@ export function prefetchRolePages(role: UserRole | null | undefined) {
       .finally(() => whenIdle(next));
   };
   whenIdle(next);
+}
+
+/** The page each role lands on (navigation.ts `home`), by path. */
+const HOME_PAGES: Record<string, PageName> = {
+  "/dashboard/farmer/home": "FarmerHome",
+  "/dashboard/buyer/marketplace": "BuyerMarketplace",
+  "/dashboard/aggregation/today": "AggregationToday",
+  "/dashboard/transport-provider/jobs": "TransporterJobs",
+  "/dashboard/input-orders": "InputOrders",
+  "/dashboard/county-officer": "OfficerDashboard",
+  "/dashboard/staff": "StaffDashboard",
+};
+
+/**
+ * Called by main.tsx before React starts when this device has a signed-in
+ * user: start downloading the home screen's chunk now, in parallel with the
+ * entry bundle and the session check, instead of after them (on 2G every
+ * waterfall step costs about two seconds).
+ */
+export function prefetchHomePage(pathname: string, homePath: string) {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  const page = HOME_PAGES[path === "/dashboard" ? homePath : path];
+  if (page) void loaders[page]().catch(() => undefined);
 }

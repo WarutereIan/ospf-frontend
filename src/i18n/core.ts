@@ -30,14 +30,65 @@ export type TranslationVars = Record<string, string | number | null | undefined>
 
 const catalogs: Record<Language, Record<string, unknown>> = { en: { ...en }, sw: { ...sw } };
 
+type SwLoader = () => Promise<{ default: unknown }>;
+/** Kiswahili namespaces not downloaded yet (most people use English: they never download them). */
+const pendingSw = new Map<string, SwLoader>();
+let swLoad: Promise<void> | null = null;
+const catalogListeners = new Set<() => void>();
+
 /**
  * Register a role namespace (farmer, buyer, ops). Called once at module load by
  * `src/i18n/ns/<name>.ts`, which page modules import for its side effect, so the strings ship in
- * that role's chunks instead of the main bundle.
+ * that role's chunks instead of the main bundle. `swMessages` may be a loader
+ * (`() => import("../locales/sw/<name>")`): the Kiswahili strings are then
+ * downloaded only when Kiswahili is in use (see `loadLanguage`).
  */
-export function registerNamespace(name: string, enMessages: unknown, swMessages: unknown) {
+export function registerNamespace(name: string, enMessages: unknown, swMessages: unknown | SwLoader) {
   catalogs.en[name] = enMessages;
-  catalogs.sw[name] = swMessages;
+  if (typeof swMessages === "function") {
+    if (catalogs.sw[name] === undefined) pendingSw.set(name, swMessages as SwLoader);
+    if (currentLanguage === "sw") void loadLanguage("sw");
+  } else {
+    catalogs.sw[name] = swMessages;
+  }
+}
+
+/**
+ * Make sure every registered namespace has its strings in `lang` (English is
+ * always there). Resolves when they are; failures (offline) resolve too, the
+ * screen then shows English until the next try. Page loaders await this, so a
+ * Kiswahili screen never flashes English.
+ */
+export function loadLanguage(lang: Language): Promise<void> {
+  if (lang !== "sw" || pendingSw.size === 0) return swLoad ?? Promise.resolve();
+  const batch = [...pendingSw.entries()];
+  batch.forEach(([name]) => pendingSw.delete(name));
+  const previous = swLoad ?? Promise.resolve();
+  const current: Promise<void> = Promise.all([
+    previous,
+    ...batch.map(([name, load]) =>
+      load()
+        .then((mod) => {
+          catalogs.sw[name] = mod.default;
+        })
+        .catch(() => {
+          pendingSw.set(name, load);
+        }),
+    ),
+  ]).then(() => {
+    catalogListeners.forEach((fn) => fn());
+  });
+  swLoad = current;
+  void current.finally(() => {
+    if (swLoad === current) swLoad = null;
+  });
+  return current;
+}
+
+/** Internal (I18nProvider): re-render when downloaded strings arrive. */
+export function onCatalogLoaded(fn: () => void): () => void {
+  catalogListeners.add(fn);
+  return () => catalogListeners.delete(fn);
 }
 
 function isPlural(value: unknown): value is PluralMessage {
@@ -128,6 +179,7 @@ export function getCurrentLanguage(): Language {
 export function setCurrentLanguage(lang: Language) {
   if (lang === currentLanguage) return;
   currentLanguage = lang;
+  void loadLanguage(lang);
   listeners.forEach((fn) => fn(lang));
 }
 

@@ -104,25 +104,25 @@ export function OfficerDashboard() {
           <OpsCard>
             <h2 className="text-xl font-bold">{t("ops.officer.home.thisWeek")}</h2>
             <Facts className="sm:grid-cols-4">
-              <Fact label={t("ops.officer.home.newListings")}>
-                {view.listings.length} <span className="font-normal text-muted-foreground">· {f.kg(view.listedKg)}</span>
+              <Fact big label={t("ops.officer.home.newListings")}>
+                {view.listings.length} <span className="text-base font-normal text-muted-foreground">· {f.kg(view.listedKg)}</span>
               </Fact>
-              <Fact label={t("ops.officer.home.orders")}>
-                {view.orders.length} <span className="font-normal text-muted-foreground">· {f.money(view.orderValue)}</span>
+              <Fact big label={t("ops.officer.home.orders")}>
+                {view.orders.length} <span className="text-base font-normal text-muted-foreground">· {f.money(view.orderValue)}</span>
               </Fact>
-              <Fact label={t("ops.officer.home.deliveries")}>
-                {view.deliveries.length} <span className="font-normal text-muted-foreground">· {f.kg(view.deliveredKg)}</span>
+              <Fact big label={t("ops.officer.home.deliveries")}>
+                {view.deliveries.length} <span className="text-base font-normal text-muted-foreground">· {f.kg(view.deliveredKg)}</span>
               </Fact>
-              <Fact label={t("ops.officer.home.adviceSent")}>{view.advisoriesWeek.length}</Fact>
+              <Fact big label={t("ops.officer.home.adviceSent")}>{view.advisoriesWeek.length}</Fact>
             </Facts>
           </OpsCard>
           <div className="grid gap-6 lg:grid-cols-2">
             <Section id="farmers" title={t("ops.officer.home.farmers")}>
               <OpsCard>
                 <Facts>
-                  <Fact label={t("ops.officer.home.registered")}>{f.number(view.farmers)}</Fact>
-                  <Fact label={t("ops.officer.home.activeFarmers")}>{f.number(view.active)}</Fact>
-                  <Fact label={t("ops.officer.home.newThisMonth")}>{f.number(view.newThisMonth)}</Fact>
+                  <Fact big label={t("ops.officer.home.registered")}>{f.number(view.farmers)}</Fact>
+                  <Fact big label={t("ops.officer.home.activeFarmers")}>{f.number(view.active)}</Fact>
+                  <Fact big label={t("ops.officer.home.newThisMonth")}>{f.number(view.newThisMonth)}</Fact>
                 </Facts>
               </OpsCard>
             </Section>

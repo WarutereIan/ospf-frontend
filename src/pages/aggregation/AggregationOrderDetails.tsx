@@ -1,6 +1,7 @@
 /**
  * One order at the centre. The next step is the sticky action at the bottom on phones:
- *  - centre stock:  Start preparing → Ready for collection → Release (one or more dispatches) → Collected
+ *  - centre stock:  Start preparing → Ready for collection → Release (one or more dispatches) → delivered
+ *  - buyer collects: … Ready (buyer told to come) → Hand over to buyer (release + pickup code in one step)
  *  - farm pickup:   Receive at centre (weigh) → Quality check (approve / reject) → Release to the driver
  * Secondary: set stock aside for the order, receipts of every movement, buyer / farmer calls.
  */
@@ -121,7 +122,6 @@ export function AggregationOrderDetails() {
   };
 
   let action: { label: string; onClick: () => void; variant?: "default" | "success" } | null = null;
-  let secondary: { label: string; onClick: () => void } | null = null;
   let waitingNote: string | null = null;
   const k = centreStatusKey(o);
   if (needsReceive(o)) {
@@ -132,29 +132,19 @@ export function AggregationOrderDetails() {
     action = { label: t("ops.aggregation.orders.startAction"), onClick: () => run(() => aggApi.startProcessing(o.id), "ops.aggregation.orders.started", "ops.aggregation.orders.actionFailed") };
   } else if (o.status === "PROCESSING") {
     const markReady = () => run(() => aggApi.readyForCollection(o.id), "ops.aggregation.orders.markedReady", "ops.aggregation.orders.actionFailed");
-    if (selfPickup) {
-      action = {
-        label: t("ops.aggregation.orders.readyAndReleaseAction"),
-        onClick: async () => {
-          if (await markReady()) setDialog("release");
-        },
-      };
-      secondary = { label: t("ops.aggregation.orders.markReadyOnlyAction"), onClick: markReady };
-    } else {
-      action = { label: t("ops.aggregation.orders.markReadyDriverAction"), onClick: markReady };
-    }
+    action = { label: selfPickup ? t("ops.aggregation.orders.markReadyBuyerAction") : t("ops.aggregation.orders.markReadyDriverAction"), onClick: markReady };
   } else if (RELEASE_STATUSES.includes(o.status) && !o.stockOutRecorded) {
     action = {
       label: partReleased
         ? t("ops.aggregation.release.restAction", { kg: f.kg(Math.max(0, ordered - releasedKg)) })
-        : selfPickup && !farm
-          ? t("ops.aggregation.orders.releaseAction")
+        : selfPickup
+          ? t("ops.aggregation.orders.handOverBuyerAction")
           : t("ops.aggregation.orders.handOverAction"),
       onClick: () => setDialog("release"),
       variant: "success",
     };
   } else if (o.status === "RELEASED" && selfPickup) {
-    action = { label: t("ops.aggregation.orders.collectedAction"), onClick: () => setDialog("collect") };
+    action = { label: t("ops.aggregation.orders.handOverBuyerAction"), onClick: () => setDialog("collect"), variant: "success" };
   } else if (o.status === "RELEASED") {
     waitingNote = t("ops.aggregation.orders.waitingTransporter");
   } else if (k === "QUALITY_REJECTED") {
@@ -177,10 +167,20 @@ export function AggregationOrderDetails() {
         { key: "collected", label: selfPickup ? t("ops.aggregation.orders.steps.collected") : t("ops.aggregation.orders.farmSteps.delivered") },
       ];
 
-  const afterMovement = async (tx: StockTxFull, kind: "release" | "receive") => {
+  const afterMovement = async (tx: StockTxFull, kind: "release" | "receive", outcome?: { collected?: boolean; collectError?: string }) => {
     setDialog(null);
     let msg: string;
-    if (kind === "receive") {
+    if (outcome?.collectError) {
+      msg = t("ops.aggregation.orders.releasedNotCollected", { order: o.orderNumber, reason: outcome.collectError });
+      showWarning(msg);
+      announce(msg);
+      setReceiptTx(tx);
+      await reloadAll();
+      return;
+    }
+    if (outcome?.collected) {
+      msg = t("ops.aggregation.orders.handedOver", { order: o.orderNumber });
+    } else if (kind === "receive") {
       msg = t("ops.aggregation.receive.done", { kg: f.kg(num(tx.quantity)), order: o.orderNumber });
     } else if (tx.orderProgress && !tx.orderProgress.fullyReleased) {
       msg = t("ops.aggregation.release.partDone", { kg: f.kg(num(tx.quantity)), remaining: f.kg(tx.orderProgress.remainingQuantity), order: o.orderNumber });
@@ -274,11 +274,15 @@ export function AggregationOrderDetails() {
             {buyerNotes}
           </p>
         )}
-        {o.collectedByName && (
+        {(o.collectedByName || o.collectionMethod === "CODE" || o.collectionMethod === "FALLBACK_ID") && (
           <p className="text-base">
             <span className="block text-sm text-muted-foreground">{t("ops.aggregation.collect.collectedBy")}</span>
             {[o.collectedByName, o.collectedByPhone].filter(Boolean).join(" · ")}
-            {o.collectionCodeVerified ? ` · ${t("ops.aggregation.collect.codeChecked")}` : ""}
+            {o.collectionCodeVerified || o.collectionMethod === "CODE"
+              ? `${o.collectedByName ? " · " : ""}${t("ops.aggregation.collect.codeChecked")}`
+              : o.collectionMethod === "FALLBACK_ID"
+                ? ` · ${t("ops.aggregation.collect.byFallback", { id: o.collectorIdNumber ?? "" })}`
+                : ""}
           </p>
         )}
       </OpsCard>
@@ -326,11 +330,6 @@ export function AggregationOrderDetails() {
             <Button size="lg" variant={action.variant ?? "default"} className="w-full md:w-auto" disabled={busy} onClick={action.onClick}>
               {busy ? t("common.states.saving") : action.label}
             </Button>
-            {secondary && (
-              <Button size="lg" variant="outline" className="w-full md:w-auto" disabled={busy} onClick={secondary.onClick}>
-                {secondary.label}
-              </Button>
-            )}
           </div>
         </StickyAction>
       )}
@@ -342,8 +341,9 @@ export function AggregationOrderDetails() {
           releasedKg={releasedKg}
           reservations={reservations.data?.reservations ?? []}
           receivedBatchIds={(moves.data ?? []).filter((m) => String(m.type).toUpperCase() !== "STOCK_OUT" && m.batchId).map((m) => m.batchId as string)}
+          handOver={selfPickup}
           onClose={() => setDialog(null)}
-          onReleased={(tx) => afterMovement(tx, "release")}
+          onReleased={(tx, outcome) => afterMovement(tx, "release", outcome)}
         />
       )}
       {dialog === "receive" && <ReceiveOrderDialog order={o} centerId={centerId} onClose={() => setDialog(null)} onDone={(tx) => afterMovement(tx, "receive")} />}
@@ -364,11 +364,10 @@ export function AggregationOrderDetails() {
         <CollectDialog
           order={o}
           onClose={() => setDialog(null)}
-          onDone={async (saved) => {
+          onDone={async () => {
             setDialog(null);
-            const msg = t("ops.aggregation.orders.collected", { order: o.orderNumber });
-            if (saved) showSuccess(msg);
-            else showWarning(`${msg} ${t("ops.aggregation.collect.detailsNotSaved")}`);
+            const msg = t("ops.aggregation.orders.handedOver", { order: o.orderNumber });
+            showSuccess(msg);
             announce(msg);
             await reloadAll();
           }}

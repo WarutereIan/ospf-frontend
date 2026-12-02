@@ -120,8 +120,8 @@ export function Section({
 }) {
   return (
     <section aria-labelledby={id ? `${id}-h` : undefined} className={cn("flex min-w-0 flex-col gap-3", className)}>
-      <div className="flex min-h-12 items-center justify-between gap-3">
-        <h2 id={id ? `${id}-h` : undefined} className="text-xl font-bold">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id={id ? `${id}-h` : undefined} className="min-w-0 text-xl font-bold">
           {title}
           {typeof count === "number" && <span className="ml-2 tabular-nums text-muted-foreground">({count})</span>}
         </h2>
@@ -138,11 +138,12 @@ export function OpsCard({ children, className, as: As = "div" }: { children: Rea
 }
 
 /** Label/value row inside a card. */
-export function Fact({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+/** A labelled value; `big` for summary figures (home "This month" / "This week"), so numbers stand out from labels. */
+export function Fact({ label, children, className, big }: { label: string; children: ReactNode; className?: string; big?: boolean }) {
   return (
     <div className={cn("flex min-w-0 flex-col", className)}>
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words text-base font-semibold">{children}</dd>
+      <dd className={cn("min-w-0 break-words font-semibold", big ? "text-2xl font-bold tabular-nums" : "text-base")}>{children}</dd>
     </div>
   );
 }

@@ -59,8 +59,10 @@ export function FarmersCRM() {
   const summary = list.data?.summary;
   const needsTyping = list.data && !list.data.directory && q.length < 2;
 
-  const delivered = (fa: FarmerRow) =>
-    num(fa.deliveries) > 0 ? t("ops.aggregation.farmers.delivered", { count: num(fa.deliveries), kg: f.kg(fa.totalDeliveredKg) }) : t("ops.aggregation.farmers.notYet");
+  const delivered = (fa: FarmerRow) => {
+    const main = num(fa.deliveries) > 0 ? t("ops.aggregation.farmers.delivered", { count: num(fa.deliveries), kg: f.kg(fa.totalDeliveredKg) }) : t("ops.aggregation.farmers.notYet");
+    return num(fa.pendingDeliveries) > 0 ? `${main} · ${t("ops.aggregation.farmer.pendingLine", { count: num(fa.pendingDeliveries), kg: f.kg(num(fa.pendingKg)) })}` : main;
+  };
 
   const exportCsv = () =>
     downloadCsv(
@@ -172,6 +174,15 @@ function FarmerSheet({ farmer, centerId, onClose }: { farmer: FarmerRow; centerI
   const detail = useLoad(() => aggParityApi.farmer(farmer.id, centerId), [farmer.id, centerId]);
   const d = detail.data;
   const phone = d?.farmer.phone ?? farmer.phone;
+  // Weighed only: a newer server says so with pendingKg; an older one counts deliveries not yet weighed,
+  // so the totals are worked out here from the list of deliveries.
+  const serverSplits = d?.stats.pendingKg !== undefined;
+  const confirmedList = (d?.deliveries ?? []).filter((x) => String(x.status ?? "CONFIRMED").toUpperCase() === "CONFIRMED");
+  const pendingList = (d?.deliveries ?? []).filter((x) => String(x.status ?? "").toUpperCase() === "PENDING_CONFIRMATION");
+  const weighedCount = serverSplits ? num(d?.stats.deliveries) : confirmedList.length;
+  const weighedKg = serverSplits ? num(d?.stats.totalDeliveredKg) : confirmedList.reduce((s, x) => s + num(x.quantity), 0);
+  const pendingCount = serverSplits ? num(d?.stats.pendingDeliveries) : pendingList.length;
+  const pendingKg = serverSplits ? num(d?.stats.pendingKg) : pendingList.reduce((s, x) => s + num(x.quantity), 0);
   return (
     <OpsDialog
       open
@@ -193,17 +204,18 @@ function FarmerSheet({ farmer, centerId, onClose }: { farmer: FarmerRow; centerI
         <>
           <OpsCard>
             <Facts className="sm:grid-cols-3">
-              <Fact label={t("ops.aggregation.farmers.deliveries")}>{num(d.stats.deliveries)}</Fact>
-              <Fact label={t("ops.aggregation.farmer.deliveredKg")}>{f.kg(num(d.stats.totalDeliveredKg))}</Fact>
+              <Fact label={t("ops.aggregation.farmer.weighedDeliveries")}>{weighedCount}</Fact>
+              <Fact label={t("ops.aggregation.farmer.weighedKg")}>{f.kg(weighedKg)}</Fact>
+              {pendingCount > 0 && <Fact label={t("ops.aggregation.farmer.pendingTitle")}>{t("ops.aggregation.farmer.pendingValue", { count: pendingCount, kg: f.kg(pendingKg) })}</Fact>}
               <Fact label={t("ops.aggregation.farmer.gradeA")}>{num(d.stats.gradeACount)}</Fact>
               <Fact label={t("ops.aggregation.farmers.lastHeader")}>{d.stats.lastDeliveryAt ? f.date(d.stats.lastDeliveryAt) : t("ops.common.never")}</Fact>
-              <Fact label={t("ops.aggregation.farmer.stockNow")}>{f.kg(num(d.stats.currentStockKg))}</Fact>
+              {d.currentStock.length === 0 && <Fact label={t("ops.aggregation.farmer.stockNow")}>{f.kg(num(d.stats.currentStockKg))}</Fact>}
             </Facts>
           </OpsCard>
           {d.currentStock.length > 0 && (
             <section aria-labelledby="fs-stock" className="flex flex-col gap-2">
               <h3 id="fs-stock" className="text-lg font-bold">
-                {t("ops.aggregation.farmer.stockNow")}
+                {t("ops.aggregation.farmer.stockNowKg", { kg: f.kg(num(d.stats.currentStockKg)) })}
               </h3>
               <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
                 {d.currentStock.map((b) => (

@@ -20,12 +20,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { InlineError, OpsCard, OpsDialog, displayPhone, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
 import { BulkUploadDialog } from "@/components/ops/BulkUpload";
 import { LocationPickers } from "@/components/ops/LocationPickers";
 import { LeadVillagesPicker } from "@/components/ops/LeadVillagesPicker";
-import { staffParityApi } from "@/services/parityOpsApi";
+import { placesApi, staffParityApi } from "@/services/parityOpsApi";
 import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
@@ -112,7 +112,8 @@ export function Users() {
     return a;
   };
 
-  const rowActions = (u: AdminUser, compact: boolean) => {
+  /** One "Actions" menu (phone cards and desktop rows alike); Suspend / Delete sit apart, below a line. */
+  const rowActions = (u: AdminUser, card: boolean) => {
     const acts = actionsFor(u);
     if (acts.length === 0) {
       return u.id === user?.id ? (
@@ -121,32 +122,41 @@ export function Users() {
         <StatusChip tone="neutral" size="sm" icon={IconLock} label={t("ops.common.adminOnly")} />
       );
     }
-    if (!compact) {
-      return (
-        <div className="flex flex-wrap gap-2">
-          {acts.map((a) => (
-            <Button key={a.type} className="max-w-full" variant={a.destructive ? "destructive-outline" : "outline"} onClick={() => setAction({ type: a.type, user: u })}>
-              {a.label}
-            </Button>
-          ))}
-        </div>
-      );
-    }
+    const safe = acts.filter((a) => !a.destructive);
+    const risky = acts.filter((a) => a.destructive);
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label={t("ops.staff.users.actionsFor", { name: personName(u, u.phone) })} />}>
+        <DropdownMenuTrigger
+          render={<Button variant="outline" size={card ? "default" : "sm"} className={card ? "w-full sm:w-auto" : undefined} aria-label={t("ops.staff.users.actionsFor", { name: personName(u, u.phone) })} />}
+        >
           {t("ops.common.actions")}
           <IconChevronDown aria-hidden="true" className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {acts.map((a) => (
-            <DropdownMenuItem key={a.type} variant={a.destructive ? "destructive" : "default"} onClick={() => setAction({ type: a.type, user: u })}>
+          {safe.map((a) => (
+            <DropdownMenuItem key={a.type} className="min-h-12 md:min-h-10" onClick={() => setAction({ type: a.type, user: u })}>
+              {a.label}
+            </DropdownMenuItem>
+          ))}
+          {risky.length > 0 && safe.length > 0 && <DropdownMenuSeparator />}
+          {risky.map((a) => (
+            <DropdownMenuItem key={a.type} variant="destructive" className="min-h-12 md:min-h-10" onClick={() => setAction({ type: a.type, user: u })}>
               {a.label}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
     );
+  };
+  // Lead farmers: the villages they cover, shown in the row (names from the place list).
+  const hasLeads = (list.data ?? []).some((u) => u.role === "LEAD_FARMER");
+  const villages = useLoad(() => (hasLeads ? placesApi.villages() : Promise.resolve([])), [hasLeads]);
+  const villageNames = (u: AdminUser) => {
+    const ids = (u.profile as { assignedVillageIds?: string[] } | null | undefined)?.assignedVillageIds ?? [];
+    if (u.role !== "LEAD_FARMER") return null;
+    if (ids.length === 0) return t("ops.staff.users.leadNoVillages");
+    const byId = new Map((villages.data ?? []).map((v) => [v.id, v.name]));
+    return ids.map((id) => byId.get(id) ?? t("ops.staff.users.unknownVillage")).join(", ");
   };
 
   const roleOptions = [{ value: "all", label: t("ops.staff.users.allRoles") }, ...ALL_ROLES.map((r) => ({ value: r, label: roleLabel(r) }))];
@@ -208,8 +218,13 @@ export function Users() {
                 <span className="text-muted-foreground">{t("ops.staff.users.areaShort")}:</span> <AreaScope user={u} />
               </p>
             )}
+            {villageNames(u) && (
+              <p className="text-base">
+                <span className="text-muted-foreground">{t("ops.desk3.users.villages")}:</span> {villageNames(u)}
+              </p>
+            )}
             <p className="text-sm text-muted-foreground">{t("ops.staff.users.lastLogin", { when: u.lastLogin ? f.date(u.lastLogin) : t("ops.common.never") })}</p>
-            {rowActions(u, false)}
+            {rowActions(u, true)}
           </OpsCard>
         )}
         columns={[
@@ -236,12 +251,17 @@ export function Users() {
                     {t("ops.staff.users.areaShort")}: <AreaScope user={u} />
                   </span>
                 )}
+                {villageNames(u) && (
+                  <span className="text-sm text-muted-foreground">
+                    {t("ops.desk3.users.villages")}: {villageNames(u)}
+                  </span>
+                )}
               </span>
             ),
           },
           { id: "status", header: t("ops.common.status"), cell: (u) => <StatusBadge status={u.status} /> },
           { id: "login", header: t("ops.staff.users.lastLoginHeader"), cell: (u) => (u.lastLogin ? f.date(u.lastLogin) : t("ops.common.never")), priority: 3 },
-          { id: "act", header: <span className="sr-only">{t("ops.common.actions")}</span>, cell: (u) => rowActions(u, true), align: "right" },
+          { id: "act", header: <span className="sr-only">{t("ops.common.actions")}</span>, cell: (u) => rowActions(u, false), align: "right" },
         ]}
       />
       {createOpen && (
@@ -370,19 +390,29 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           ...(isFarmer && village.trim() ? { village: village.trim() } : {}),
           ...(isAdmin && isLead && villageIds.length ? { assignedVillageIds: villageIds } : {}),
         };
+        let villageFailed = false;
         if (created?.id && Object.keys(extra).length) {
           try {
             await staffApi.updateProfile(created.id, extra);
           } catch {
-            showWarning(t("ops.staff.users.villageNotSaved"));
+            villageFailed = true;
           }
         }
-        showSuccess(setOwnPassword && isAdmin ? t("ops.staff.users.createdOwnPassword") : t("ops.staff.users.created"));
-        if ((created as AdminUser & { warnings?: string[] })?.warnings?.includes("NO_AREA_SCOPE"))
-          showWarning(role === "STAFF" ? t("ops.staff.users.noAreaWarningStaff") : t("ops.staff.users.noAreaWarning"));
+        // One toast: the result, with anything to follow up in the same message.
+        const warnings = (created as AdminUser & { warnings?: string[] })?.warnings ?? [];
+        const notes = [
+          villageFailed ? t("ops.staff.users.villageNotSaved") : "",
+          warnings.includes("NO_AREA_SCOPE") ? (role === "STAFF" ? t("ops.staff.users.noAreaWarningStaff") : t("ops.staff.users.noAreaWarning")) : "",
+          warnings.includes("CENTRE_HAS_MANAGER") ? t("ops.desk3.users.centreHasManager") : "",
+        ].filter(Boolean);
+        const done = setOwnPassword && isAdmin ? t("ops.staff.users.createdOwnPassword") : t("ops.staff.users.created");
+        if (notes.length) showWarning(done, notes.join(" "));
+        else showSuccess(done);
+        onSaved();
+        return;
       } else {
         if (email.trim() !== (user.email ?? "")) await staffApi.updateUser(user.id, { email: email.trim() || undefined });
-        await staffApi.updateProfile(user.id, {
+        const saved = await staffApi.updateProfile(user.id, {
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           ...location,
@@ -392,7 +422,9 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           ...(isManager ? { aggregationCenterId: centreId === "none" ? null : centreId } : {}),
           ...scope,
         });
-        showSuccess(t("ops.staff.users.saved"));
+        const warnings = (saved as { warnings?: string[] } | null)?.warnings ?? [];
+        if (warnings.includes("CENTRE_HAS_MANAGER")) showWarning(t("ops.staff.users.saved"), t("ops.desk3.users.centreHasManager"));
+        else showSuccess(t("ops.staff.users.saved"));
       }
       announce(t("ops.staff.users.saved"));
       onSaved();

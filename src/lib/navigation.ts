@@ -12,7 +12,6 @@ import {
   IconClipboardCheck,
   IconClipboardList,
   IconArrowsExchange,
-  IconFileInvoice,
   IconFileText,
   IconHelpCircle,
   IconHome,
@@ -160,11 +159,10 @@ const farmerHome = item("home", "common.nav.home", PATHS.farmerHome, IconHome);
 const farmerOrders = item("orders", "common.nav.orders", PATHS.farmerOrders, IconClipboardList, {
   match: ["/dashboard/orders"],
 });
-const farmerSell = item("sell", "common.nav.sell", PATHS.farmerSell, IconPlant2);
+const farmerSell = item("sell", "common.nav.sell", PATHS.farmerSell, IconPlant2, { match: [PATHS.farmerRfqs] });
 const farmerPickups = item("pickups", "common.nav.pickups", PATHS.farmerPickups, IconTruck);
 const farmerMore: NavItem[] = [
   item("payments", "common.nav.payments", PATHS.farmerPayments, IconCash),
-  item("rfqs", "common.nav.requestsForQuotes", PATHS.farmerRfqs, IconFileInvoice),
   item("offers", "common.nav.priceOffers", PATHS.farmerOffers, IconArrowsExchange),
   item("sales", "common.nav.mySales", PATHS.farmerSales, IconChartBar),
   item("inputs", "common.nav.buyInputs", PATHS.farmerInputs, IconSeeding),
@@ -195,11 +193,10 @@ const buyerBottom: NavItem[] = [
   item("buy", "common.nav.buy", PATHS.buyerBuy, IconBuildingStore, { match: ["/marketplace"] }),
   item("orders", "common.nav.orders", PATHS.buyerOrders, IconClipboardList),
   item("track", "common.nav.track", PATHS.buyerTrack, IconTruckDelivery),
-  item("requests", "common.nav.requests", PATHS.buyerRequests, IconFileText),
+  item("requests", "common.nav.requests", PATHS.buyerRequests, IconFileText, { match: ["/dashboard/buyer/rfqs"] }),
 ];
 const buyerMore: NavItem[] = [
   item("payments", "common.nav.payments", PATHS.buyerPayments, IconCash),
-  item("rfqs", "common.nav.requestsForQuotes", PATHS.buyerRfqs, IconFileInvoice),
   item("offers", "common.nav.priceOffers", PATHS.buyerOffers, IconArrowsExchange),
   item("spending", "common.nav.spending", PATHS.buyerSpending, IconChartBar),
   profileItem,
@@ -238,13 +235,10 @@ const aggregationNav: RoleNavigation = {
 // ---- Transporter ----
 const transportBottom: NavItem[] = [
   item("jobs", "common.nav.jobs", PATHS.transportJobs, IconRoute),
-  item("active", "common.nav.active", PATHS.transportActive, IconTruck),
+  item("schedules", "common.nav.pickupTrips", PATHS.transportSchedules, IconTruckDelivery),
   item("earnings", "common.nav.earnings", PATHS.transportEarnings, IconCash),
 ];
-const transportMore: NavItem[] = [
-  item("schedules", "common.nav.pickupSchedules", PATHS.transportSchedules, IconTruckDelivery),
-  profileItem,
-];
+const transportMore: NavItem[] = [profileItem];
 const transportNav: RoleNavigation = {
   bottom: transportBottom,
   more: transportMore,

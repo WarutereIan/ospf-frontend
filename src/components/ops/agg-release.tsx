@@ -4,6 +4,8 @@
  * first, then the right grade, oldest first), the quantity (at most what the
  * order still needs and what the batch has), optional dispatch details and
  * photos. An order can be released in several parts from different batches.
+ * `handOver` (the buyer collects at the centre): one step — the release plus the buyer's pickup
+ * code (or the named fallback) — so the order ends collected.
  */
 import { useId, useMemo, useState } from "react";
 import { IconAlertTriangle, IconChevronDown, IconChevronUp, IconTruck } from "@tabler/icons-react";
@@ -17,7 +19,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/error-state";
-import { InlineError, OpsDialog, useErrorText, useGradeLabel, useVarietyLabel } from "@/components/ops/kit";
+import { InlineError, OpsDialog, focusFirstInvalid, useErrorText, useGradeLabel, useVarietyLabel } from "@/components/ops/kit";
+import { CollectorFields, EMPTY_COLLECTOR, collectOrder, useCollectErrorText, useCollectorCheck, type CollectorValue } from "@/components/ops/agg-order-actions";
 import { PhotoPicker } from "@/components/ops/agg-photos";
 import { gradeLetter, useVarietyBatches, type PickBatch } from "@/components/ops/agg-batches";
 import "@/i18n/ns/ops";
@@ -116,6 +119,7 @@ export function ReleaseDialog({
   releasedKg,
   reservations,
   receivedBatchIds = [],
+  handOver = false,
   onClose,
   onReleased,
 }: {
@@ -125,8 +129,11 @@ export function ReleaseDialog({
   reservations: Reservation[];
   /** Batches received at the centre for this order (farm pickup): offered first. */
   receivedBatchIds?: string[];
+  /** Buyer collects now: ask for the pickup code and mark the order collected after the release. */
+  handOver?: boolean;
   onClose: () => void;
-  onReleased: (tx: StockTxFull) => Promise<void> | void;
+  /** `collected`: the hand-over finished (released and collected); `collectError`: released, but the code step failed. */
+  onReleased: (tx: StockTxFull, outcome?: { collected?: boolean; collectError?: string }) => Promise<void> | void;
 }) {
   const t = useT();
   const f = useFormat();
@@ -171,12 +178,26 @@ export function ReleaseDialog({
   const [photos, setPhotos] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [who, setWho] = useState<CollectorValue>(EMPTY_COLLECTOR);
+  const [whoErrors, setWhoErrors] = useState<ReturnType<ReturnType<typeof useCollectorCheck>>>({});
+  const checkWho = useCollectorCheck();
+  const collectError = useCollectErrorText();
   const mismatch = !!(chosen && orderGrade && gradeLetter(chosen.grade) && gradeLetter(chosen.grade) !== orderGrade);
   const byTransport = order.fulfillmentType === "request_transport";
 
   const submit = async () => {
     if (!chosen) return setError(t("ops.aggregation.release.chooseBatch"));
     if (!qtyOk) return setError(t("ops.aggregation.release.qtyError", { kg: f.kg(max) }));
+    // The whole order leaves now (or the rest is dropped): only then can the buyer take it.
+    const lastPart = !short || finalDispatch;
+    if (handOver && lastPart) {
+      const e = checkWho(who);
+      setWhoErrors(e);
+      if (Object.keys(e).length) {
+        setError(null);
+        return focusFirstInvalid();
+      }
+    }
     setBusy(true);
     setError(null);
     try {
@@ -193,6 +214,16 @@ export function ReleaseDialog({
         photos,
         finalDispatch: short && finalDispatch ? true : undefined,
       });
+      const fully = tx.orderProgress ? tx.orderProgress.fullyReleased : lastPart;
+      if (handOver && fully) {
+        try {
+          await collectOrder(order.id, who);
+          await onReleased(tx, { collected: true });
+        } catch (e) {
+          await onReleased(tx, { collectError: collectError(e) });
+        }
+        return;
+      }
       await onReleased(tx);
     } catch (e) {
       setError(errorText(e, "ops.aggregation.orders.releaseFailed"));
@@ -205,14 +236,18 @@ export function ReleaseDialog({
     <OpsDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={t("ops.aggregation.orders.releaseTitle", { order: order.orderNumber })}
+      title={handOver ? t("ops.aggregation.collect.title", { order: order.orderNumber }) : t("ops.aggregation.orders.releaseTitle", { order: order.orderNumber })}
       footer={
         <>
           <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
             {t("common.actions.cancel")}
           </Button>
           <Button variant="success" className="w-full sm:w-auto" disabled={busy || inv.loading || !chosen} onClick={submit}>
-            {busy ? t("common.states.saving") : t("ops.aggregation.orders.releaseConfirm", { kg: qtyOk ? f.kg(qty) : "" })}
+            {busy
+              ? t("common.states.saving")
+              : handOver && (!short || finalDispatch)
+                ? t("ops.aggregation.orders.handOverConfirm", { kg: qtyOk ? f.kg(qty) : "" })
+                : t("ops.aggregation.orders.releaseConfirm", { kg: qtyOk ? f.kg(qty) : "" })}
           </Button>
         </>
       }
@@ -277,7 +312,12 @@ export function ReleaseDialog({
           </span>
         </label>
       )}
-      <DispatchFields value={dispatch} onChange={setDispatch} defaultOpen={byTransport} />
+      {handOver && (!short || finalDispatch) ? (
+        <CollectorFields value={who} onChange={setWho} errors={whoErrors} />
+      ) : handOver ? (
+        <p className="rounded-lg bg-info-tint px-3 py-2 text-base text-info-ink">{t("ops.aggregation.release.handOverLater")}</p>
+      ) : null}
+      {!handOver && <DispatchFields value={dispatch} onChange={setDispatch} defaultOpen={byTransport} />}
       <PhotoPicker value={photos} onChange={setPhotos} label={t("ops.aggregation.photos.dispatchLabel")} />
       <InlineError>{error}</InlineError>
     </OpsDialog>

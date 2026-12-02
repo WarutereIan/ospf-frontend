@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from "path"
 import fs from "fs"
+import crypto from "crypto"
 import tailwindcss from "@tailwindcss/vite"
 import enCommon from "./src/i18n/locales/en/common"
 import swCommon from "./src/i18n/locales/sw/common"
@@ -71,6 +72,12 @@ function requireApiBaseUrl(mode: string, env: Record<string, string>): Plugin {
       if (!connectSrc.split(/\s+/).includes(origin)) {
         throw new Error(`[ofsp] vercel.json CSP connect-src does not allow the API origin ${origin}. Add it.`)
       }
+      // Inline scripts in index.html run only if vercel.json's script-src lists their hash.
+      const html = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8')
+      for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+        const hash = `'sha256-${crypto.createHash('sha256').update(code).digest('base64')}'`
+        if (!csp.includes(hash)) throw new Error(`[ofsp] vercel.json CSP script-src must list ${hash} for the inline script in index.html.`)
+      }
     },
   }
 }
@@ -82,6 +89,10 @@ function manualChunks(id: string): string | undefined {
   if (id.includes('commonjsHelpers') || id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill')) {
     return 'vendor-react'
   }
+  // Kiswahili role strings load only when Kiswahili is in use (src/i18n/core.ts loadLanguage):
+  // a chunk of their own, so nothing English users need is ever merged into them.
+  const swNs = /\/src\/i18n\/locales\/sw\/(ops|farmer|buyer)\.ts$/.exec(id)
+  if (swNs) return `i18n-sw-${swNs[1]}`
   if (!id.includes('node_modules')) return undefined
   const pkg = id.split('node_modules/').pop() ?? ''
   if (/^(antd|@ant-design|rc-[^/]+|@rc-component)\//.test(pkg)) return 'vendor-antd'
@@ -111,7 +122,8 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       rollupOptions: {
-        output: { manualChunks },
+        // Merge tiny shared chunks (single icons, small helpers): on 2G each file is a round trip.
+        output: { manualChunks, experimentalMinChunkSize: 4_000 },
       },
     },
     server: {

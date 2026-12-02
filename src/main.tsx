@@ -3,9 +3,22 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { installChunkErrorRecovery } from './lib/chunk-reload'
+import { getLocalUser } from './lib/api-client'
+import { homePathForRole } from './lib/navigation'
+import type { UserRole } from './contexts/AuthContext'
+import { loadSignedInShell } from './components/layout/lazy-shell'
+import { prefetchHomePage } from './routes/prefetch'
 
 // A deploy replaced the chunks this tab expects: reload once to get the new ones.
 installChunkErrorRecovery()
+
+// Someone is signed in on this device and opens an app page: fetch the
+// signed-in shell and the home screen now, in parallel with the session check.
+const cachedRole = getLocalUser()?.role
+if (typeof cachedRole === 'string' && location.pathname.startsWith('/dashboard')) {
+  void loadSignedInShell().catch(() => undefined)
+  prefetchHomePage(location.pathname, homePathForRole(cachedRole as UserRole))
+}
 
 // Offline support: the service worker caches the app shell and hashed assets
 // (public/service-worker.js). Production only, so dev never serves stale files.

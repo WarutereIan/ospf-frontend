@@ -184,6 +184,15 @@ export function BuyerOrderDetails() {
   switch (stage) {
     case "waitingAccept":
       message = t("buyer.detail.waitingAccept", { farmer });
+      // Not a sticky bar with only "Cancel order": calling the farmer is the useful next step.
+      if (order.farmer?.phone) {
+        primary = (
+          <Button size="lg" variant="outline" className="w-full md:w-auto" nativeButton={false} render={<a href={telHref(order.farmer.phone)} />}>
+            <IconPhone aria-hidden="true" />
+            {t("buyer.detail.callFarmer", { farmer })}
+          </Button>
+        );
+      }
       secondary = (
         <Button variant="destructive-outline" className="w-full md:w-auto" onClick={() => setSheet("cancel")}>
           {t("buyer.detail.cancel")}
@@ -211,6 +220,7 @@ export function BuyerOrderDetails() {
         <>
           <span className="block">{t("buyer.detail.paymentConfirmed", { farmer, amount })}</span>
           <span className="block">{t("buyer.detail.preparing")}</span>
+          {!delivery && pickupCodeBox}
         </>
       );
       break;
@@ -392,7 +402,8 @@ export function BuyerOrderDetails() {
         )}
       </section>
 
-      {(primary || secondary) && (
+      {secondary && !primary && <div className="mb-4 flex flex-col gap-2 md:hidden">{secondary}</div>}
+      {primary && (
         <div className="sticky bottom-[var(--shell-bottom-offset,0px)] z-30 -mx-4 flex flex-col gap-2 border-t border-border bg-card p-4 md:hidden">
           {primary}
           {secondary}

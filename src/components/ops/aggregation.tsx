@@ -15,11 +15,12 @@ import { ChipGroup, GradePicker, GradingPanel } from "@/components/ops/agg-gradi
 import { gradeLetter } from "@/components/ops/agg-batches";
 import { PhotoStrip } from "@/components/ops/agg-photos";
 import { ReceiptSheet } from "@/components/ops/agg-receipt-lazy";
+import { BatchCodeBox } from "@/components/ops/agg-label";
 import { CentreOrderChip } from "@/components/ops/agg-status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { StatusChip } from "@/components/ui/status-chip";
 import { Quantity } from "@/components/ui/money";
@@ -32,6 +33,7 @@ import {
   OpsCard,
   OpsDialog,
   TelLink,
+  focusFirstInvalid,
   useErrorText,
   useGradeLabel,
   useLoad,
@@ -117,7 +119,9 @@ export function StockInCard({ tx, onDone }: { tx: StockTx; onDone: (id: string) 
   const full = tx as StockTxFull;
   const declared = num(tx.quantity);
   const declaredGrade = gradeLetter(tx.qualityGrade);
-  const [weight, setWeight] = useState(String(declared || ""));
+  // Empty on purpose: the manager types what the scale shows; the farmer's figure is only a hint.
+  const [weight, setWeight] = useState("");
+  const [tried, setTried] = useState(false);
   const [grade, setGrade] = useState<Grade | "UNGRADED" | null>(declaredGrade);
   const [grading, setGrading] = useState<GradingInput>({});
   const [note, setNote] = useState("");
@@ -132,9 +136,10 @@ export function StockInCard({ tx, onDone }: { tx: StockTx; onDone: (id: string) 
   const weightOk = Number.isFinite(weightNum) && weightNum > 0;
 
   const confirm = async () => {
+    setTried(true);
     if (!weightOk) {
       setError(t("ops.aggregation.stockIn.weightRequired"));
-      return;
+      return focusFirstInvalid();
     }
     if (!grade || grade === "UNGRADED") {
       setError(t("ops.aggregation.walkIn.gradeRequired"));
@@ -162,7 +167,7 @@ export function StockInCard({ tx, onDone }: { tx: StockTx; onDone: (id: string) 
           <IconCheck aria-hidden="true" className="size-6" />
           {t("ops.aggregation.stockIn.confirmed", { name: farmerName, kg: f.kg(num(received.quantity)) })}
         </p>
-        {received.batchId && <p className="text-base">{t("ops.aggregation.walkIn.batchToWrite", { code: received.batchCode ?? received.batchId })}</p>}
+        {received.batchId && <BatchCodeBox code={received.batchCode ?? received.batchId} tx={received} />}
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button variant="outline" className="w-full sm:w-auto" onClick={() => setReceiptOpen(true)}>
             <IconReceipt aria-hidden="true" />
@@ -200,9 +205,10 @@ export function StockInCard({ tx, onDone }: { tx: StockTx; onDone: (id: string) 
         </p>
       )}
       <PhotoStrip photos={full.photos} label={t("ops.aggregation.walkIn.pickupPhotos")} />
-      <Field>
+      <Field data-invalid={(tried && !weightOk) || undefined}>
         <FieldLabel>{t("ops.aggregation.stockIn.weighedKg")}</FieldLabel>
-        <Input inputMode="decimal" type="number" min={0} step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} />
+        <Input inputMode="decimal" type="number" min={0} step="0.1" value={weight} aria-invalid={(tried && !weightOk) || undefined} onChange={(e) => setWeight(e.target.value)} />
+        {declared > 0 && <FieldDescription>{t("ops.aggregation.stockIn.farmerSays", { kg: f.kg(declared) })}</FieldDescription>}
       </Field>
       <ChipGroup label={t("ops.aggregation.stockIn.grade")}>
         <GradePicker value={grade} onChange={setGrade} />
@@ -224,7 +230,7 @@ export function StockInCard({ tx, onDone }: { tx: StockTx; onDone: (id: string) 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button variant="success" className="w-full sm:flex-1" disabled={!!busy} onClick={confirm}>
           <IconCheck aria-hidden="true" />
-          {busy === "confirm" ? t("common.states.saving") : t("ops.aggregation.stockIn.confirm", { kg: weightOk ? f.kg(weightNum) : "" })}
+          {busy === "confirm" ? t("common.states.saving") : t("ops.aggregation.stockIn.confirmWeight")}
         </Button>
         <Button variant="destructive-outline" className="w-full sm:w-auto" disabled={!!busy} onClick={() => setRejectOpen(true)}>
           <IconX aria-hidden="true" />
@@ -330,6 +336,12 @@ export const RELEASE_STATUSES = ["READY_FOR_COLLECTION", "QUALITY_APPROVED"];
 
 export function needsRelease(o: MarketOrder): boolean {
   return RELEASE_STATUSES.includes(o.status) && !o.stockOutRecorded;
+}
+
+/** The release step in words: the buyer collects → "Hand over to buyer"; a transporter takes it → driver / release. */
+export function releaseActionKey(o: MarketOrder) {
+  if (o.fulfillmentType !== "request_transport") return "ops.aggregation.orders.handOverBuyerAction" as const;
+  return o.status === "QUALITY_APPROVED" ? ("ops.aggregation.orders.handOverAction" as const) : ("ops.aggregation.orders.releaseAction" as const);
 }
 
 /**
