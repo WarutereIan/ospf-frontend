@@ -295,12 +295,12 @@ export function InventoryManagement() {
         }
         renderCard={card}
         columns={[
-          { id: "what", header: t("ops.common.produce"), cell: (b) => `${variety(b.variety)} · ${grade(b.qualityGrade)}` },
+          { id: "what", header: t("ops.common.produce"), cell: (b) => `${variety(b.variety)} · ${gradeKey(b.qualityGrade) === "UNGRADED" ? t("common.grade.ungradedShort") : grade(b.qualityGrade)}` },
           { id: "qty", header: t("ops.common.quantity"), cell: (b) => <Quantity kg={b.quantity} size="sm" />, align: "right" },
           { id: "free", header: t("ops.aggregation.batch.available"), cell: (b) => f.kg(b.availableQuantity), align: "right", priority: 2 },
           { id: "age", header: t("ops.aggregation.stock.ageHeader"), cell: (b) => <AgeBandChip band={b.ageBand} days={b.ageDays} /> },
-          { id: "farmer", header: t("ops.common.farmer"), cell: (b) => personName(b.farmer, b.farmerName ?? ""), priority: 2 },
-          { id: "batch", header: t("ops.aggregation.batchCode"), cell: (b) => b.batchId, priority: 2 },
+          { id: "farmer", header: t("ops.common.farmer"), cell: (b) => personName(b.farmer, b.farmerName ?? ""), priority: 3 },
+          { id: "batch", header: t("ops.aggregation.batchCode"), cell: (b) => b.batchId, priority: 2, className: "max-w-44 whitespace-normal break-all" },
           {
             id: "act",
             header: <span className="sr-only">{t("ops.common.actions")}</span>,
