@@ -121,7 +121,7 @@ export const SHOTS = {
   "f-order-new": "A new order: (1) the total, (2) Accept order, (3) Decline order",
   "f-order-decline": "Decline this order?: (1) the reasons, (2) Yes, decline order",
   "f-order-accepted": "An accepted order: (1) Waiting for the buyer to pay, (2) the four steps",
-  "f-order-paid": "The buyer says they paid: (1) the M-Pesa code, (2) Yes, I received KSh …, (3) I have not received it",
+  "f-order-paid": "The buyer says they paid: (1) Buyer says they paid — check your M-Pesa, (2) Yes, I received KSh …, (3) I have not received it",
   "f-pay-confirm": "Did you receive it?: (1) the amount and code, (2) Yes, I received KSh …",
   "f-pay-not-received": "Money not received?: (1) What happened?, (2) Report: I have not received it",
   "f-payments": "Payments: (1) a payment and its state",

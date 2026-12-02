@@ -151,8 +151,8 @@ export const farmer: HelpGuide[] = [
     steps: [
       {
         title: "Wait for the SMS",
-        body: ["You get an SMS like *Sarah Mwangi says they paid KSh 577.50 … (M-Pesa code SKX7Y2QW1P)*. Home and the order show the same, with the M-Pesa code (1)."],
-        figure: { kind: "shot", id: "f-order-paid", alt: "The buyer says they paid: the M-Pesa code (1), Yes, I received KSh … (2) and I have not received it (3)." },
+        body: ["You get an SMS like *Sarah Mwangi says they paid KSh 577.50 … (M-Pesa code SKX7Y2QW1P)*. Home and the order show the same: *Buyer says they paid — check your M-Pesa* (1)."],
+        figure: { kind: "shot", id: "f-order-paid", alt: "The order says Buyer says they paid — check your M-Pesa (1), with Yes, I received KSh … (2) and I have not received it (3)." },
       },
       {
         title: "Open your M-Pesa messages",
