@@ -79,7 +79,7 @@ export function OrderProcessing() {
         error={list.error || undefined}
         onRetry={list.reload}
         empty={<EmptyState title={t("ops.aggregation.orders.empty")} />}
-        renderCard={(o) => <CenterOrderCard order={o} />}
+        renderCard={(o) => <CenterOrderCard order={o} level={2} />}
         columns={[
           {
             id: "ref",

@@ -62,7 +62,7 @@ export function FarmersCRM() {
         renderCard={(fa) => (
           <OpsCard as="article">
             <div className="min-w-0">
-              <h3 className="text-lg font-bold">{fa.name}</h3>
+              <h2 className="text-lg font-bold">{fa.name}</h2>
               <p className="text-base text-muted-foreground">{[fa.ward || fa.village, groupName(fa.farmerGroup)].filter(Boolean).join(" · ")}</p>
               <p className="text-base">{delivered(fa)}</p>
               {fa.lastDeliveryAt && <p className="text-sm text-muted-foreground">{t("ops.aggregation.farmers.last", { date: f.date(fa.lastDeliveryAt) })}</p>}

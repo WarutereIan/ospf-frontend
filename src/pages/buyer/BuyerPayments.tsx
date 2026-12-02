@@ -88,7 +88,7 @@ export function BuyerPayments() {
             id: "code",
             header: t("buyer.payments.columns.code"),
             cell: (p) => (
-              <span className="font-semibold tracking-wide tabular-nums">
+              <span className="font-semibold tracking-wide tabular-nums wrap-anywhere">
                 {p.transactionReference || t("buyer.payments.noCode")}
                 {method(p) && <span className="block text-sm font-normal tracking-normal text-muted-foreground">{method(p)}</span>}
               </span>

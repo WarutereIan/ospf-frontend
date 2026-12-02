@@ -199,6 +199,47 @@ const common = {
     kg: "kg",
     currency: "KSh",
     perKg: "per kg",
+    /** Input units with their number: {n} is the formatted number. */
+    count: {
+      cutting: { one: "1 cutting", other: "{n} cuttings" },
+      bag: { one: "1 bag", other: "{n} bags" },
+      kg: { one: "1 kg", other: "{n} kg" },
+      piece: { one: "1 piece", other: "{n} pieces" },
+      litre: { one: "1 litre", other: "{n} litres" },
+      packet: { one: "1 packet", other: "{n} packets" },
+      book: { one: "1 book", other: "{n} books" },
+      bundle: { one: "1 bundle", other: "{n} bundles" },
+    },
+    /** One unit, as in "KSh 5 per cutting". */
+    name: {
+      cutting: "cutting",
+      bag: "bag",
+      kg: "kg",
+      piece: "piece",
+      litre: "litre",
+      packet: "packet",
+      book: "book",
+      bundle: "bundle",
+    },
+    /** Several units without a number, as in "How many cuttings?". */
+    plural: {
+      cutting: "cuttings",
+      bag: "bags",
+      kg: "kg",
+      piece: "pieces",
+      litre: "litres",
+      packet: "packets",
+      book: "books",
+      bundle: "bundles",
+    },
+  },
+  /** Sweet potato varieties (catalog codes); the same names on every role's screens. */
+  varieties: {
+    KENYA: "Kenya",
+    SPK004: "SPK004 (Vitaa)",
+    KAKAMEGA: "Kakamega",
+    KABODE: "Kabode",
+    OTHER: "Other variety",
   },
   form: {
     required: "Required",

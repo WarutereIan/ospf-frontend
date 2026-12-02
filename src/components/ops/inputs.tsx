@@ -11,21 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Fact, Facts, InlineError, OpsCard, OpsDialog, TelLink, useErrorText } from "@/components/ops/kit";
+import { useUnitLabels } from "@/lib/labels";
 import "@/i18n/ns/ops";
 
-const KNOWN_UNITS = ["cutting", "bag", "kg", "piece", "litre", "packet", "book", "bundle"] as const;
-type KnownUnit = (typeof KNOWN_UNITS)[number];
-
-/** "200 cuttings", "1 bag", "5 kg" — known units translated and pluralised. */
+/** "200 cuttings", "1 bag", "5 kg" — known units translated and pluralised (shared with the farmer screens). */
 export function useUnitQty() {
-  const t = useT();
-  const f = useFormat();
-  return (qty: number | string | null | undefined, unit: string | null | undefined) => {
-    const n = num(qty);
-    const u = String(unit ?? "").trim().toLowerCase().replace(/s$/, "") as KnownUnit;
-    if ((KNOWN_UNITS as readonly string[]).includes(u)) return t(`ops.inputs.units.${u}`, { count: n, n: f.number(n) });
-    return unit ? `${f.number(n)} ${unit}` : f.number(n);
-  };
+  return useUnitLabels().qty;
 }
 
 /** Category code or label → translated label. */

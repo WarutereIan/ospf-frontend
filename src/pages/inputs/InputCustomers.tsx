@@ -48,11 +48,11 @@ export default function InputCustomers() {
         renderCard={(c) => (
           <OpsCard as="article">
             <div className="min-w-0">
-              <h3 className="text-lg font-bold">
+              <h2 className="text-lg font-bold">
                 <Link to={`/dashboard/customers/${idOf(c)}`} className="inline-flex min-h-12 items-center underline-offset-4 hover:underline md:min-h-10">
                   {nameOf(c, t("ops.common.unknownFarmer"))}
                 </Link>
-              </h3>
+              </h2>
               <p className="text-base text-muted-foreground">{c.location ?? c.county ?? ""}</p>
               <p className="text-base">{summary(c)}</p>
             </div>

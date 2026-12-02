@@ -271,7 +271,7 @@ export function BuyerOrderDetails() {
 
       <section aria-labelledby="order-now" className="mb-4 flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
         <div className="flex flex-col gap-2">
-          <p className="text-base font-semibold text-muted-foreground">{ref}</p>
+          <p className="text-base font-semibold text-muted-foreground wrap-anywhere">{ref}</p>
           <p className="text-xl leading-tight font-bold">
             {f.kg(order.quantity)} · {t("buyer.sweetPotatoes", { variety: labels.variety(order.variety) })}
           </p>

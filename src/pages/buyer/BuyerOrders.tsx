@@ -112,7 +112,6 @@ export function BuyerOrders() {
         renderCard={({ order, stage }) => (
           <Link
             to={orderPath(order.id)}
-            aria-label={t("buyer.orders.open", { ref: order.orderNumber })}
             className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 hover:bg-accent"
           >
             <div className="flex items-start justify-between gap-3">

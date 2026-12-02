@@ -5,13 +5,6 @@
  * or fee words: the platform never holds money (PRODUCT.md).
  */
 const buyer = {
-  varieties: {
-    KENYA: "Kenya",
-    SPK004: "SPK004",
-    KAKAMEGA: "Kakamega",
-    KABODE: "Kabode",
-    OTHER: "Other variety",
-  },
   productTypes: {
     FRESH_ROOTS: "Fresh roots",
     PROCESS_GRADE: "Roots for processing",

@@ -297,7 +297,7 @@ export function StockTransactionHistory() {
             </div>
           ) : filteredTransactions.length > 0 ? (
             <div className="rounded-md border">
-              <Table>
+              <Table label="Stock transaction records">
                 <TableHeader>
                   <TableRow>
                     <TableHead>ID</TableHead>

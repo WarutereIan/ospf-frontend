@@ -88,9 +88,9 @@ export function InventoryManagement() {
           <OpsCard as="article">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <h3 className="text-lg font-bold">
+                <h2 className="text-lg font-bold">
                   {variety(b.variety)} · {grade(b.qualityGrade)}
-                </h3>
+                </h2>
                 <p className="text-base text-muted-foreground">{personName(b.farmer, b.farmerName ?? "")}</p>
               </div>
               <Quantity kg={b.quantity} size="lg" />

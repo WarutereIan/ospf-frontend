@@ -393,10 +393,10 @@ const farmer: PartialMessages<typeof en> = {
     },
     seller: "Muuzaji: {name}",
     at: "Mahali: {place}",
-    inStock: "{count} {unit} zipo",
+    inStock: "{qty} zipo",
     outOfStock: "Zimeisha",
     order: "Agiza",
-    quantityLine: "{count} {unit}",
+    quantityLine: "{qty}",
     transportLine: "Pamoja na usafiri {amount}",
     payNote: "Mlipe muuzaji ukichukua, au mnavyokubaliana.",
     form: {

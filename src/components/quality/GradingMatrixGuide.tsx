@@ -19,7 +19,7 @@ export function GradingMatrixGuide() {
   return (
     <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-lg sm:text-xl font-bold mb-2">Grading Matrix</h2>
+        <h2 className="text-lg sm:text-xl font-bold mb-2">Grading guide</h2>
         <p className="text-stone-600 text-sm">
           The grading matrix uses four key criteria to determine quality grades (A, B, C) for OFSP produce.
           All criteria must be assessed to assign the appropriate grade.
@@ -31,7 +31,7 @@ export function GradingMatrixGuide() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <IconWeight className="h-5 w-5 text-primary" />
-            1. Weight Ranges
+            1. Weight ranges
           </CardTitle>
           <CardDescription>
             Categorization of the root tubers by size and weight
@@ -39,13 +39,13 @@ export function GradingMatrixGuide() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <Table>
+            <Table label="Weight ranges">
               <TableHeader>
                 <TableRow>
                   <TableHead className="min-w-[120px]">Category</TableHead>
                   <TableHead className="min-w-[180px]">Description</TableHead>
-                  <TableHead className="min-w-[150px]">Weight Range</TableHead>
-                  <TableHead className="min-w-[140px]">Grade Support</TableHead>
+                  <TableHead className="min-w-[150px]">Weight range</TableHead>
+                  <TableHead className="min-w-[140px]">Grade support</TableHead>
                 </TableRow>
               </TableHeader>
             <TableBody>
@@ -86,7 +86,7 @@ export function GradingMatrixGuide() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <IconPalette className="h-5 w-5 text-primary" />
-            2. Color Intensity
+            2. Colour intensity
           </CardTitle>
           <CardDescription>
             Orange flesh depth as quality indicator (Scale: 1-10)
@@ -94,13 +94,13 @@ export function GradingMatrixGuide() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <Table>
+            <Table label="Colour intensity">
               <TableHeader>
                 <TableRow>
                   <TableHead className="min-w-[80px]">Score</TableHead>
                   <TableHead className="min-w-[120px]">Label</TableHead>
                   <TableHead className="min-w-[180px]">Description</TableHead>
-                  <TableHead className="min-w-[140px]">Grade Support</TableHead>
+                  <TableHead className="min-w-[140px]">Grade support</TableHead>
                 </TableRow>
               </TableHeader>
             <TableBody>
@@ -135,7 +135,7 @@ export function GradingMatrixGuide() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <IconShieldCheck className="h-5 w-5 text-primary" />
-            3. Physical Condition
+            3. Physical condition
           </CardTitle>
           <CardDescription>
             Absence of rot, cuts, pest damage
@@ -143,12 +143,12 @@ export function GradingMatrixGuide() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <Table>
+            <Table label="Physical condition">
               <TableHeader>
                 <TableRow>
                   <TableHead className="min-w-[120px]">Condition</TableHead>
                   <TableHead className="min-w-[300px]">Description</TableHead>
-                  <TableHead className="min-w-[140px]">Grade Support</TableHead>
+                  <TableHead className="min-w-[140px]">Grade support</TableHead>
                 </TableRow>
               </TableHeader>
             <TableBody>
@@ -190,13 +190,13 @@ export function GradingMatrixGuide() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <Table>
+            <Table label="Freshness">
               <TableHeader>
                 <TableRow>
                   <TableHead className="min-w-[120px]">Level</TableHead>
                   <TableHead className="min-w-[200px]">Description</TableHead>
-                  <TableHead className="min-w-[180px]">Days Since Harvest</TableHead>
-                  <TableHead className="min-w-[140px]">Grade Support</TableHead>
+                  <TableHead className="min-w-[180px]">Days since harvest</TableHead>
+                  <TableHead className="min-w-[140px]">Grade support</TableHead>
                 </TableRow>
               </TableHeader>
             <TableBody>
@@ -237,7 +237,7 @@ export function GradingMatrixGuide() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <IconInfoCircle className="h-5 w-5 text-info" />
-            Grade Determination Logic
+            How the grade is decided
           </CardTitle>
           <CardDescription>
             How the matrix criteria combine to determine final grade

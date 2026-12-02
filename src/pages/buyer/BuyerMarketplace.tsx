@@ -105,8 +105,9 @@ export function BuyerMarketplace() {
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t("buyer.buy.title")} />
 
-      <div className="mb-3 flex gap-2">
-        <div className="relative min-w-0 flex-1">
+      {/* Search takes the full row on phones so its placeholder is never cut off; Filters wraps below. */}
+      <div className="mb-3 flex flex-wrap gap-2">
+        <div className="relative min-w-[min(17rem,100%)] flex-[999_1_0%]">
           <label htmlFor="buy-search" className="sr-only">
             {t("buyer.buy.searchLabel")}
           </label>
@@ -120,7 +121,7 @@ export function BuyerMarketplace() {
             className="pl-10"
           />
         </div>
-        <Button variant="outline" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" className="shrink-0">
+        <Button variant="outline" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" className="flex-auto sm:flex-none">
           <IconAdjustmentsHorizontal aria-hidden="true" />
           {t("buyer.buy.filtersCount", { count })}
         </Button>
@@ -166,9 +167,9 @@ export function BuyerMarketplace() {
           />
         )
       ) : (
-        <ul aria-label={t("buyer.buy.listLabel")} className={cn("grid gap-3 md:grid-cols-2 xl:grid-cols-3", loading && "opacity-60")}>
+        <ul aria-label={t("buyer.buy.listLabel")} className={cn("grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3", loading && "opacity-60")}>
           {visible.map((l) => (
-            <li key={l.id} className="flex">
+            <li key={l.id} className="flex min-w-0">
               <ListingCard
                 listing={l}
                 centre={l.aggregationCenterId ? centres.get(l.aggregationCenterId) : undefined}
@@ -212,7 +213,7 @@ function ListingCard({
 
   return (
     <article className="flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex gap-3 p-3 pb-0">
+      <div className="flex flex-wrap gap-3 p-3 pb-0">
         {photo ? (
           <img
             src={getImageFullUrl(photo)}
@@ -225,7 +226,7 @@ function ListingCard({
             <img src="/sweet-potato_1.svg" alt="" width={40} height={40} className="size-10 opacity-90" />
           </div>
         )}
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-[min(8rem,100%)] flex-1 flex-col gap-1">
           <h2 className="text-lg leading-tight font-bold break-words">
             {t("buyer.sweetPotatoes", { variety })}
           </h2>

@@ -394,10 +394,10 @@ const farmer = {
     },
     seller: "Seller: {name}",
     at: "At {place}",
-    inStock: "{count} {unit} available",
+    inStock: "{qty} available",
     outOfStock: "Out of stock",
     order: "Order",
-    quantityLine: "{count} {unit}",
+    quantityLine: "{qty}",
     transportLine: "Includes transport {amount}",
     payNote: "Pay the seller when you collect, or as you agree with them.",
     form: {

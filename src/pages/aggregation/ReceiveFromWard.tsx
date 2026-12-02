@@ -378,7 +378,7 @@ export function ReceiveFromWard() {
                 {/* Grading Matrix Section */}
                 <div className="border-t pt-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <Label className="text-base font-semibold">Grading Matrix Criteria (Secondary Verification)</Label>
+                    <Label className="text-base font-semibold">Grading criteria (second check)</Label>
                     <Button
                       type="button"
                       variant="outline"
@@ -386,7 +386,7 @@ export function ReceiveFromWard() {
                       onClick={() => setShowMatrixGuide(true)}
                     >
                       <IconInfoCircle className="mr-2 h-4 w-4" />
-                      View Matrix Guide
+                      View grading guide
                     </Button>
                   </div>
 
@@ -775,7 +775,7 @@ export function ReceiveFromWard() {
       <Dialog open={showMatrixGuide} onOpenChange={setShowMatrixGuide}>
         <DialogContent className="w-[95vw] max-w-7xl max-h-[90vh] overflow-y-auto p-6">
           <DialogHeader>
-            <DialogTitle>Grading Matrix Guide</DialogTitle>
+            <DialogTitle>Grading guide</DialogTitle>
             <DialogDescription>
               Reference guide for the four criteria used in quality grading
             </DialogDescription>

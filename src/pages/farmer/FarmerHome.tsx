@@ -197,10 +197,10 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
             {data.waitingForBuyer.map((w) => (
               <li key={w.orderId}>
                 <RowLink to={orderPath(w.orderId)}>
-                  <span className="flex items-center justify-between gap-3">
+                  <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <span className="min-w-0">
                       <span className="block font-semibold">{w.buyerName || t("farmer.common.buyer")}</span>
-                      <span className="block text-sm text-muted-foreground">{w.orderNumber}</span>
+                      <span className="block text-sm text-muted-foreground wrap-anywhere">{w.orderNumber}</span>
                     </span>
                     <Money amount={w.amount} size="sm" className="shrink-0" />
                   </span>
@@ -242,9 +242,9 @@ function HomeContent({ data, reload, isLead }: { data: FarmerHomeData; reload: (
           {data.prices.length > 0 ? (
             <ul className="divide-y divide-border">
               {data.prices.map((p) => (
-                <li key={`${p.variety}-${p.grade}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
+                <li key={`${p.variety}-${p.grade}`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
                   <span className="min-w-0 text-base font-semibold">{t("farmer.home.priceRow", { variety: variety(p.variety), grade: p.grade })}</span>
-                  <Money amount={p.avgPricePerKg} perKg size="md" className="shrink-0 text-right" />
+                  <Money amount={p.avgPricePerKg} perKg size="md" className="ml-auto min-w-0 text-right wrap-anywhere" />
                 </li>
               ))}
             </ul>
