@@ -20,7 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { OptionSelect } from "@/components/ui/select";
+import { LocationPickers } from "@/components/ops/LocationPickers";
+import { useNoLocations } from "@/components/ops/location-options";
 import { Fact, Facts, InlineError, OpsCard, OpsDialog, Section, TelLink, displayPhone, useErrorText, useLoad } from "@/components/ops/kit";
 import "@/i18n/ns/ops";
 
@@ -112,16 +113,6 @@ function GroupList() {
   );
 }
 
-/** County → sub-county → ward pickers from the Locations list. */
-function useLocationOptions(county: string, subCounty: string) {
-  const counties = useLoad(() => staffApi.counties(), []);
-  const countyId = counties.data?.find((c) => c.name === county)?.id;
-  const subs = useLoad(() => staffApi.subCounties(countyId), [countyId], !!countyId);
-  const subId = subs.data?.find((s) => s.name === subCounty)?.id;
-  const wards = useLoad(() => staffApi.wards(subId), [subId], !!subId);
-  return { counties: counties.data ?? [], subCounties: countyId ? subs.data ?? [] : [], wards: subId ? wards.data ?? [] : [], loading: counties.loading };
-}
-
 function GroupFormDialog({ group, onClose, onSaved }: { group?: FarmerGroup; onClose: () => void; onSaved: () => void }) {
   const t = useT();
   const errorText = useErrorText();
@@ -134,8 +125,7 @@ function GroupFormDialog({ group, onClose, onSaved }: { group?: FarmerGroup; onC
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const loc = useLocationOptions(county, subCounty);
-  const noLocations = !loc.loading && loc.counties.length === 0;
+  const noLocations = useNoLocations();
 
   const submit = async () => {
     const e: Record<string, string> = {};
@@ -190,45 +180,17 @@ function GroupFormDialog({ group, onClose, onSaved }: { group?: FarmerGroup; onC
           </Link>
         </p>
       )}
-      <Field data-invalid={!!errors.county || undefined}>
-        <FieldLabel>{t("ops.staff.users.county")}</FieldLabel>
-        <OptionSelect
-          value={county || null}
-          placeholder={t("common.form.choose")}
-          onValueChange={(v) => {
-            setCounty(v);
-            setSubCounty("");
-            setWard("");
-          }}
-          options={loc.counties.map((c) => ({ value: c.name, label: c.name }))}
-        />
-        {errors.county && <FieldError>{errors.county}</FieldError>}
-      </Field>
-      <Field data-invalid={!!errors.subCounty || undefined}>
-        <FieldLabel>{t("ops.staff.users.subCounty")}</FieldLabel>
-        <OptionSelect
-          value={subCounty || null}
-          placeholder={t("common.form.choose")}
-          disabled={!county}
-          onValueChange={(v) => {
-            setSubCounty(v);
-            setWard("");
-          }}
-          options={loc.subCounties.map((s) => ({ value: s.name, label: s.name }))}
-        />
-        {errors.subCounty && <FieldError>{errors.subCounty}</FieldError>}
-      </Field>
-      <Field>
-        <FieldLabel>
-          {t("ops.common.ward")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
-        </FieldLabel>
-        <OptionSelect
-          value={ward || "none"}
-          disabled={!subCounty}
-          onValueChange={(v) => setWard(v === "none" ? "" : v)}
-          options={[{ value: "none", label: t("ops.staff.groups.anyWard") }, ...loc.wards.map((w) => ({ value: w.name, label: w.name }))]}
-        />
-      </Field>
+      <LocationPickers
+        required
+        value={{ county, subCounty, ward }}
+        onChange={(v) => {
+          setCounty(v.county);
+          setSubCounty(v.subCounty);
+          setWard(v.ward);
+        }}
+        emptyLabel={{ ward: t("ops.staff.groups.anyWard") }}
+        errors={{ county: errors.county, subCounty: errors.subCounty }}
+      />
       <Field>
         <FieldLabel>
           {t("ops.inputs.products.description")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>

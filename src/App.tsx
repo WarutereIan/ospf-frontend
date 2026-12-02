@@ -9,7 +9,6 @@ import { AggregationProvider } from "@/contexts/AggregationContext";
 import { PaymentProvider } from "@/contexts/PaymentContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { AnalyticsProvider } from "@/contexts/AnalyticsContext";
-import { StaffProvider } from "@/contexts/StaffContext";
 import { CatalogProvider } from "@/contexts/CatalogContext";
 import { I18nProvider, LanguageSync } from "@/i18n";
 import { Layout } from "@/components/layout/Layout";
@@ -101,7 +100,7 @@ function UserScopedProviders({ children }: { children: ReactNode }) {
                 <PaymentProvider>
                   <NotificationProvider>
                     <AnalyticsProvider>
-                      <StaffProvider>{children}</StaffProvider>
+                      {children}
                     </AnalyticsProvider>
                   </NotificationProvider>
                 </PaymentProvider>

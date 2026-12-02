@@ -2,7 +2,7 @@
  * Pickup schedules: the transporter's trips farmers can book, and a
  * one-column "Create and publish" form (centre preselected, time presets).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { IconChevronRight, IconPlus } from "@tabler/icons-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -26,6 +26,11 @@ import { useScheduleWhen } from "@/components/ops/transport";
 import "@/i18n/ns/ops";
 
 const TIME_PRESETS = ["07:00", "09:00", "11:00", "14:00", "16:00"];
+
+/** Current Nairobi time as "HH:MM" (Kenya has no daylight saving: UTC+3). */
+function nairobiNowHm(now = Date.now()): string {
+  return new Date(now + 3 * 3_600_000).toISOString().slice(11, 16);
+}
 
 
 export function PickupScheduleManagement() {
@@ -127,12 +132,26 @@ function CreateScheduleDialog({ onClose, onCreated }: { onClose: () => void; onC
   const [error, setError] = useState<string | null>(null);
   const centerList = centers.data ?? [];
   const chosen = centerId ?? centerList[0]?.id ?? null;
+  // Today only offers times that are still ahead (Nairobi time).
+  const [nowHm, setNowHm] = useState(nairobiNowHm);
+  useEffect(() => {
+    const h = setInterval(() => setNowHm(nairobiNowHm()), 60_000);
+    return () => clearInterval(h);
+  }, []);
+  const isToday = date === nairobiToday();
+  const presets = isToday ? TIME_PRESETS.filter((p) => p > nowHm) : TIME_PRESETS;
+  useEffect(() => {
+    if (isToday && time <= nowHm) setTime(presets[0] ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isToday, nowHm]);
 
   const submit = async () => {
     const cap = Number(capacity);
     if (!chosen) return setError(t("ops.transport.schedules.centreRequired"));
     if (route.trim().length < 3) return setError(t("ops.transport.schedules.routeRequired"));
     if (!date || date < nairobiToday()) return setError(t("ops.transport.schedules.dateRequired"));
+    if (!/^\d{2}:\d{2}$/.test(time)) return setError(t("ops.transport.schedules.timeRequired"));
+    if (date === nairobiToday() && time <= nairobiNowHm()) return setError(t("ops.transport.schedules.timePast"));
     if (!Number.isFinite(cap) || cap <= 0) return setError(t("ops.transport.schedules.capacityRequired"));
     setBusy(true);
     setError(null);
@@ -191,14 +210,15 @@ function CreateScheduleDialog({ onClose, onCreated }: { onClose: () => void; onC
       </Field>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-base font-semibold">{t("ops.transport.schedules.time")}</legend>
+        {presets.length === 0 && <p className="text-base text-muted-foreground">{t("ops.transport.schedules.noTimesToday")}</p>}
         <div className="flex flex-wrap gap-2">
-          {TIME_PRESETS.map((p) => (
+          {presets.map((p) => (
             <Button key={p} type="button" variant={time === p ? "secondary" : "outline"} aria-pressed={time === p} onClick={() => setTime(p)}>
               {f.time(`2026-01-01T${p}:00+03:00`)}
             </Button>
           ))}
         </div>
-        <Input type="time" aria-label={t("ops.transport.schedules.otherTime")} value={time} onChange={(e) => setTime(e.target.value)} />
+        <Input type="time" aria-label={t("ops.transport.schedules.otherTime")} min={isToday ? nowHm : undefined} value={time} onChange={(e) => setTime(e.target.value)} />
       </fieldset>
       <Field>
         <FieldLabel>{t("ops.transport.schedules.capacityKg")}</FieldLabel>

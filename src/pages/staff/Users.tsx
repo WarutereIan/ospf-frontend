@@ -23,6 +23,7 @@ import { OptionSelect } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { InlineError, OpsCard, OpsDialog, displayPhone, useErrorText, useLoad } from "@/components/ops/kit";
 import { BulkUploadDialog } from "@/components/ops/BulkUpload";
+import { LocationPickers } from "@/components/ops/LocationPickers";
 import "@/i18n/ns/ops";
 
 const ALL_ROLES = [
@@ -380,18 +381,14 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} />
           {err("email")}
         </Field>
-        <Field>
-          <FieldLabel>{t("ops.staff.users.county")}</FieldLabel>
-          <Input value={county} onChange={(e) => setCounty(e.target.value)} />
-        </Field>
-        <Field>
-          <FieldLabel>{t("ops.staff.users.subCounty")}</FieldLabel>
-          <Input value={subCounty} onChange={(e) => setSubCounty(e.target.value)} />
-        </Field>
-        <Field>
-          <FieldLabel>{t("ops.common.ward")}</FieldLabel>
-          <Input value={ward} onChange={(e) => setWard(e.target.value)} />
-        </Field>
+        <LocationPickers
+          value={{ county, subCounty, ward }}
+          onChange={(v) => {
+            setCounty(v.county);
+            setSubCounty(v.subCounty);
+            setWard(v.ward);
+          }}
+        />
         {isFarmer && (
           <Field>
             <FieldLabel>{t("ops.staff.users.group")}</FieldLabel>
@@ -418,14 +415,16 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
         (isAdmin ? (
           <fieldset className="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-2">
             <legend className="px-1 text-base font-semibold">{t("ops.staff.users.scope")}</legend>
-            <Field>
-              <FieldLabel>{t("ops.staff.users.assignedCounty")}</FieldLabel>
-              <Input value={assignedCounty} onChange={(e) => setAssignedCounty(e.target.value)} />
-            </Field>
-            <Field>
-              <FieldLabel>{t("ops.staff.users.assignedSubCounty")}</FieldLabel>
-              <Input value={assignedSubCounty} onChange={(e) => setAssignedSubCounty(e.target.value)} />
-            </Field>
+            <LocationPickers
+              showWard={false}
+              value={{ county: assignedCounty, subCounty: assignedSubCounty, ward: "" }}
+              onChange={(v) => {
+                setAssignedCounty(v.county);
+                setAssignedSubCounty(v.subCounty);
+              }}
+              labels={{ county: t("ops.staff.users.assignedCounty"), subCounty: t("ops.staff.users.assignedSubCounty") }}
+              emptyLabel={{ county: t("ops.staff.users.anyCounty"), subCounty: t("ops.staff.users.wholeCounty") }}
+            />
             <label className="flex min-h-12 items-center gap-3 text-base sm:col-span-2">
               <input type="checkbox" className="size-5" checked={allAccess} onChange={(e) => setAllAccess(e.target.checked)} />
               {t("ops.staff.users.allAccess")}
