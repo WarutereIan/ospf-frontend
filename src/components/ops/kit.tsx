@@ -379,9 +379,10 @@ export function focusFirstInvalid() {
   const run = () => {
     const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]');
     const scope: ParentNode = dialogs.length ? dialogs[dialogs.length - 1] : document;
-    const el = scope.querySelector<HTMLElement>(
-      '[data-slot="field"][data-invalid] :is(input, textarea, select, button), [aria-invalid="true"], [data-invalid-scope] :is(input, button)',
-    );
+    // Earliest field in the form with an error (document order), then any group marked invalid.
+    const el =
+      scope.querySelector<HTMLElement>('[data-slot="field"][data-invalid] :is(input, textarea, select, button), [aria-invalid="true"]') ??
+      scope.querySelector<HTMLElement>("[data-invalid-scope] :is(input, button)");
     if (!el) return;
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     el.focus({ preventScroll: true });

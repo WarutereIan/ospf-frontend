@@ -567,7 +567,10 @@ const ops: PartialMessages<typeof en> = {
       counting: "Tunahesabu wakulima…",
       noPreview: "Seva hii haiwezi kuhesabu wakulima kabla ya kutuma.",
       reachNone: "Hakuna mkulima anayelingana. Chagua eneo lingine — hakuna kitakachotumwa.",
-      reach: "Utawafikia wakulima {total} ({sms} kwa SMS, {app} kwenye programu)",
+      reach: {
+        one: "Utamfikia mkulima 1 ({sms} kwa SMS, {app} kwenye programu)",
+        other: "Utawafikia wakulima na wakulima viongozi {count} ({sms} kwa SMS, {app} kwenye programu)",
+      },
       type: "Mada",
       types: {
         GENERAL: "Jumla",

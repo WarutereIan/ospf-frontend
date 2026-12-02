@@ -50,8 +50,12 @@ export function DesktopSidebar({ items, homePath, tag }: { items: NavItem[]; hom
       <Link to={homePath} className="flex min-h-16 items-center gap-2 border-b border-sidebar-border px-4 text-lg font-bold text-foreground">
         <BrandMark />
         {t("common.brand.name")}
-        {tag && <span className="ml-auto rounded-full bg-foreground px-2.5 py-0.5 text-sm font-semibold text-background">{tag}</span>}
       </Link>
+      {tag && (
+        <p className="px-4 pt-3">
+          <span className="inline-flex rounded-full bg-foreground px-3 py-0.5 text-sm font-semibold text-background">{tag}</span>
+        </p>
+      )}
       <SidebarNav items={items} className="min-h-0 flex-1 overflow-y-auto" />
     </aside>
   );
