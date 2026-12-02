@@ -40,7 +40,33 @@ import {
 import { actionError, isTodayInNairobi, useGradeText, useLoad, useVarietyLabel } from "@/components/farmer/farmer-utils";
 import { isUngraded } from "@/lib/grade";
 import { nairobiToday } from "@/lib/format";
+import { useVarietyLabel as useOpsVarietyLabel } from "@/components/ops/kit";
 import "@/i18n/ns/farmer";
+import "@/i18n/ns/ops";
+
+/** Staff and admins check every farmer's listings on a desk screen (wider layout, their own words). */
+function useIsDesk() {
+  const { role } = useAuth();
+  return role === "staff" || role === "admin";
+}
+
+/** Variety names: staff see the full desk names ("SPK004 (Vitaa)"), farmers the catalog names. */
+function useListingVariety() {
+  const farmer = useVarietyLabel();
+  const desk = useOpsVarietyLabel();
+  return useIsDesk() ? desk : farmer;
+}
+
+/** The farmer's group, when the server sends it (fix round); undefined = not sent at all. */
+function groupNameOf(listing: PendingListing): string | null | undefined {
+  const l = listing as PendingListing & {
+    farmerGroup?: { name?: string } | null;
+    farmer?: { farmerGroup?: { name?: string } | null; profile?: { farmerGroup?: { name?: string } | null } | null } | null;
+  };
+  const g = l.farmerGroup !== undefined ? l.farmerGroup : l.farmer?.farmerGroup !== undefined ? l.farmer?.farmerGroup : l.farmer?.profile?.farmerGroup;
+  if (g === undefined) return undefined;
+  return g?.name ?? null;
+}
 
 type Tab = "pending" | "done";
 
@@ -106,8 +132,10 @@ function ApprovalCard({
 }) {
   const t = useT();
   const f = useFormat();
-  const variety = useVarietyLabel();
+  const variety = useListingVariety();
+  const desk = useIsDesk();
   const gradeText = useGradeText();
+  const group = groupNameOf(listing);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const name = personName(listing.farmer) || t("common.roles.farmer");
@@ -130,6 +158,9 @@ function ApprovalCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-lg font-bold">{name}</p>
+          {desk && group !== undefined && (
+            <p className="text-base text-muted-foreground">{group ? t("ops.staff.approvals.group", { group }) : t("ops.staff.approvals.noGroup")}</p>
+          )}
           <p className="text-sm text-muted-foreground">{t("farmer.approvals.sent", { date: f.relativeDateTime(listing.createdAt) })}</p>
         </div>
         {phone && (
@@ -352,7 +383,8 @@ interface DoneItem {
 export function PendingApprovalPage() {
   const t = useT();
   const f = useFormat();
-  const variety = useVarietyLabel();
+  const variety = useListingVariety();
+  const desk = useIsDesk();
   const { user, role } = useAuth();
   const [tab, setTab] = useState<Tab>("pending");
   const pending = useLoad((signal) => getPendingApprovals(signal), []);
@@ -444,9 +476,12 @@ export function PendingApprovalPage() {
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col">
-      <PageHeader title={t("farmer.approvals.title")} description={t("farmer.approvals.description")} />
-      <div role="tablist" aria-label={t("farmer.approvals.tabsLabel")} className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+    <div className={cn("flex w-full flex-col", !desk && "mx-auto max-w-2xl")}>
+      <PageHeader
+        title={desk ? t("ops.staff.approvals.title") : t("farmer.approvals.title")}
+        description={desk ? t("ops.staff.approvals.description") : t("farmer.approvals.description")}
+      />
+      <div role="tablist" aria-label={t("farmer.approvals.tabsLabel")} className={cn("mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1", desk && "md:max-w-lg")}>
         {tabs.map((tb) => (
           <button
             key={tb.key}
@@ -472,9 +507,9 @@ export function PendingApprovalPage() {
         ) : !pending.data ? (
           <SkeletonList count={2} />
         ) : list.length === 0 ? (
-          <EmptyState icon={IconClipboardCheck} title={t("farmer.approvals.emptyTitle")} description={t("farmer.approvals.emptyBody")} />
+          <EmptyState icon={IconClipboardCheck} title={t("farmer.approvals.emptyTitle")} description={desk ? t("ops.staff.approvals.emptyBody") : t("farmer.approvals.emptyBody")} />
         ) : (
-          <ul aria-label={t("farmer.approvals.listLabel")} className="flex flex-col gap-4">
+          <ul aria-label={t("farmer.approvals.listLabel")} className={cn("flex flex-col gap-4", desk && "md:grid md:grid-cols-2 md:items-start 2xl:grid-cols-3")}>
             {list.map((l) => (
               <li key={l.id}>
                 <ApprovalCard listing={l} onApprove={() => approve(l)} onReturn={() => setReturning(l)} />
@@ -495,7 +530,7 @@ export function PendingApprovalPage() {
             <EmptyState title={t("farmer.approvals.doneEmpty")} offlineAware={false} />
           )
         ) : (
-          <ul aria-label={t("farmer.approvals.doneLabel")} className="flex flex-col gap-3">
+          <ul aria-label={t("farmer.approvals.doneLabel")} className={cn("flex flex-col gap-3", desk && "md:grid md:grid-cols-2 2xl:grid-cols-3")}>
             {done.map((d) => (
               <li key={d.id} className="flex flex-col gap-1 rounded-xl border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
