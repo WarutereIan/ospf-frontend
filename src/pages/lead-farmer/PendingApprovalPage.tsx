@@ -41,6 +41,8 @@ import { actionError, isTodayInNairobi, useGradeText, useLoad, useVarietyLabel }
 import { isUngraded } from "@/lib/grade";
 import { nairobiToday } from "@/lib/format";
 import { useVarietyLabel as useOpsVarietyLabel } from "@/components/ops/kit";
+import { priceGap } from "@/components/farmer/prices";
+import { PhotoViewer } from "@/components/media/PhotoViewer";
 import "@/i18n/ns/farmer";
 import "@/i18n/ns/ops";
 
@@ -116,7 +118,8 @@ function PriceVsMarket({ price, market }: { price: number; market: number | null
   return (
     <p className="text-base">
       {t("farmer.approvals.market", { price: f.pricePerKg(market) })}
-      <span className={cn("ml-1 font-semibold", diff >= 0.5 && market && price > market * 1.15 ? "text-warning-ink" : "text-foreground")}>· {words}</span>
+      {" · "}
+      <span className={cn("font-semibold", priceGap(price, market) ? "text-warning-ink" : "text-foreground")}>{words}</span>
     </p>
   );
 }
@@ -128,7 +131,7 @@ function ApprovalCard({
 }: {
   listing: PendingListing;
   onApprove: () => Promise<void>;
-  onReturn: () => void;
+  onReturn: (preset?: ReturnReasonCode[]) => void;
 }) {
   const t = useT();
   const f = useFormat();
@@ -141,7 +144,14 @@ function ApprovalCard({
   const name = personName(listing.farmer) || t("common.roles.farmer");
   const phone = listing.farmer?.phone ?? null;
   const photos = (listing.photos ?? []).filter(Boolean);
-  const place = [listing.village, listing.ward, listing.location].filter(Boolean)[0];
+  const [viewing, setViewing] = useState<number | null>(null);
+  // One place line: skip it when the centre line already says the same place.
+  const centreName = listing.aggregationCenter?.name ?? "";
+  const rawPlace = [listing.village, listing.ward, listing.location].filter(Boolean)[0];
+  const place = rawPlace && !centreName.toLowerCase().includes(String(rawPlace).toLowerCase()) ? rawPlace : null;
+  // Price far from the market (>25%): warn and make the confirm say what buyers usually pay.
+  const market = listing.marketAvgPricePerKg ?? null;
+  const gap = priceGap(listing.pricePerKg, market);
 
   const approve = async () => {
     setBusy(true);
@@ -154,7 +164,10 @@ function ApprovalCard({
   };
 
   return (
-    <article aria-label={`${name}: ${variety(listing.variety)}`} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+    <article
+      aria-label={`${name}: ${variety(listing.variety)}`}
+      className={cn("flex flex-col gap-3 rounded-xl bg-card p-4", gap ? "border-2 border-warning" : "border border-border")}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-lg font-bold">{name}</p>
@@ -182,20 +195,30 @@ function ApprovalCard({
           <span className="text-lg font-semibold tabular-nums">{f.kg(listing.quantity)}</span>
         </p>
         <PriceVsMarket price={listing.pricePerKg} market={listing.marketAvgPricePerKg} />
+        {gap && market && (
+          <p className="mt-2 rounded-lg bg-warning-tint px-3 py-2 text-base font-semibold text-warning-ink">
+            {t(gap.dir === "high" ? "farmer.a3.approvals.farAbove" : "farmer.a3.approvals.farBelow", { percent: gap.percent })}
+          </p>
+        )}
       </div>
 
       {photos.length > 0 ? (
         <ul aria-label={t("farmer.approvals.photos")} className="flex gap-2 overflow-x-auto pb-1">
           {photos.map((p, i) => (
             <li key={`${p}-${i}`} className="shrink-0">
-              <a href={getImageFullUrl(p)} target="_blank" rel="noreferrer" className="block rounded-lg focus-visible:ring-2 focus-visible:ring-ring">
+              <button
+                type="button"
+                onClick={() => setViewing(i)}
+                aria-label={t("common.photoViewer.open", { current: i + 1, total: photos.length })}
+                className="block rounded-lg focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 <img
                   src={getImageFullUrl(p)}
                   alt={t("farmer.approvals.photoAlt", { variety: variety(listing.variety), name })}
-                  className="size-24 rounded-lg object-cover"
+                  className="size-28 rounded-lg object-cover"
                   loading="lazy"
                 />
-              </a>
+              </button>
             </li>
           ))}
         </ul>
@@ -233,11 +256,19 @@ function ApprovalCard({
         )}
       </ul>
       {listing.description && <p className="text-base break-words">{listing.description}</p>}
+      <PhotoViewer
+        photos={photos.map((p) => ({ src: getImageFullUrl(p), alt: t("farmer.approvals.photoAlt", { variety: variety(listing.variety), name }) }))}
+        index={viewing}
+        onIndex={setViewing}
+        onClose={() => setViewing(null)}
+      />
 
       {confirming ? (
-        <div role="group" aria-labelledby={`confirm-${listing.id}`} className="flex flex-col gap-2 rounded-lg border-2 border-success p-3">
+        <div role="group" aria-labelledby={`confirm-${listing.id}`} className={cn("flex flex-col gap-2 rounded-lg border-2 p-3", gap ? "border-warning bg-warning-tint" : "border-success")}>
           <p id={`confirm-${listing.id}`} className="text-base font-semibold">
-            {t("farmer.approvals.approveConfirmTitle")}
+            {gap && market
+              ? t("farmer.a3.approvals.confirmFar", { price: f.pricePerKg(listing.pricePerKg), market: f.pricePerKg(market) })
+              : t("farmer.approvals.approveConfirmTitle")}
           </p>
           <p className="text-base">
             {t("farmer.approvals.approveConfirmBody", {
@@ -251,6 +282,19 @@ function ApprovalCard({
             {busy ? <IconLoader2 aria-hidden="true" className="animate-spin" /> : <IconCheck aria-hidden="true" />}
             {t("farmer.approvals.approveYes")}
           </Button>
+          {gap?.dir === "high" && (
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => {
+                setConfirming(false);
+                onReturn(["PRICE_TOO_HIGH"]);
+              }}
+              disabled={busy}
+            >
+              {t("farmer.a3.approvals.returnPrice")}
+            </Button>
+          )}
           <Button variant="outline" className="w-full" onClick={() => setConfirming(false)} disabled={busy}>
             {t("farmer.approvals.approveCancel")}
           </Button>
@@ -261,7 +305,7 @@ function ApprovalCard({
             <IconCheck aria-hidden="true" />
             {t("farmer.approvals.approve")}
           </Button>
-          <Button variant="outline" size="lg" className="w-full" onClick={onReturn}>
+          <Button variant="outline" size="lg" className="w-full" onClick={() => onReturn()}>
             {t("farmer.approvals.return")}
           </Button>
         </div>
@@ -272,10 +316,12 @@ function ApprovalCard({
 
 function ReturnSheet({
   listing,
+  preset,
   onClose,
   onReturned,
 }: {
   listing: PendingListing | null;
+  preset?: ReturnReasonCode[];
   onClose: () => void;
   onReturned: (record: ReturnedRecord) => void;
 }) {
@@ -287,11 +333,11 @@ function ReturnSheet({
 
   useEffect(() => {
     if (listing) {
-      setReasons([]);
+      setReasons(preset ?? []);
       setComment("");
       setError(null);
     }
-  }, [listing]);
+  }, [listing, preset]);
 
   if (!listing) return null;
   const name = personName(listing.farmer) || t("common.roles.farmer");
@@ -415,6 +461,7 @@ export function PendingApprovalPage() {
   const fromServer = !!reviewedToday.data?.server;
   const [returns, setReturns] = useState<ReturnedRecord[]>(() => readReturns(user?.id));
   const [returning, setReturning] = useState<PendingListing | null>(null);
+  const [returnPreset, setReturnPreset] = useState<ReturnReasonCode[] | undefined>(undefined);
 
   const list = useMemo(
     () => [...(pending.data ?? [])].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
@@ -525,7 +572,14 @@ export function PendingApprovalPage() {
           <ul aria-label={t("farmer.approvals.listLabel")} className={cn("flex flex-col gap-4", desk && "md:grid md:grid-cols-2 md:items-start 2xl:grid-cols-3")}>
             {list.map((l) => (
               <li key={l.id}>
-                <ApprovalCard listing={l} onApprove={() => approve(l)} onReturn={() => setReturning(l)} />
+                <ApprovalCard
+                  listing={l}
+                  onApprove={() => approve(l)}
+                  onReturn={(preset) => {
+                    setReturnPreset(preset);
+                    setReturning(l);
+                  }}
+                />
               </li>
             ))}
           </ul>
@@ -565,7 +619,7 @@ export function PendingApprovalPage() {
         {!fromServer && returns.length > 0 && <p className="mt-3 text-sm text-muted-foreground">{t("farmer.approvals.doneLocalNote")}</p>}
       </div>
 
-      <ReturnSheet listing={returning} onClose={() => setReturning(null)} onReturned={onReturned} />
+      <ReturnSheet listing={returning} preset={returnPreset} onClose={() => setReturning(null)} onReturned={onReturned} />
     </div>
   );
 }

@@ -332,6 +332,13 @@ const common: PartialMessages<typeof en> = {
     rfqNotAwardable: "Huwezi kuchagua wakulima kwa ombi hili sasa.",
     tooMany: "Majaribio mengi mno. Subiri dakika chache kisha ujaribu tena.",
   },
+  photoViewer: {
+    label: "Picha",
+    count: "{current} kati ya {total}",
+    previous: "Iliyotangulia",
+    next: "Inayofuata",
+    open: "Fungua picha {current} kati ya {total}",
+  },
 };
 
 export default common;

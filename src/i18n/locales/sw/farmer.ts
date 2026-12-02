@@ -883,6 +883,12 @@ const farmer: PartialMessages<typeof en> = {
       waitingFor: "Unasubiri {name}",
       orderMade: "Agizo limewekwa — mnunuzi anaweza kulipa sasa.",
     },
+    approvals: {
+      farAbove: "{percent}% juu ya bei ambayo wanunuzi hulipa kwa kawaida. Angalia kabla ya kuidhinisha.",
+      farBelow: "{percent}% chini ya bei ambayo wanunuzi hulipa kwa kawaida. Hakikisha ni sahihi.",
+      confirmFar: "Uidhinishe kwa {price}? Wanunuzi kwa kawaida hulipa takriban {market}.",
+      returnPrice: "Irudishe: bei iko juu mno",
+    },
   },
 };
 

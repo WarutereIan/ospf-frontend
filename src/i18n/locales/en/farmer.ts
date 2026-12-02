@@ -891,6 +891,12 @@ const farmer = {
       waitingFor: "Waiting for {name}",
       orderMade: "Order made — the buyer can pay now.",
     },
+    approvals: {
+      farAbove: "{percent}% above what buyers usually pay. Check before you approve.",
+      farBelow: "{percent}% below what buyers usually pay. Check it is right.",
+      confirmFar: "Approve at {price}? Buyers usually pay about {market}.",
+      returnPrice: "Return it: price too high",
+    },
   },
 };
 

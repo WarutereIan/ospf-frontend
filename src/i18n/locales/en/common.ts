@@ -338,6 +338,14 @@ const common = {
     rfqNotAwardable: "You cannot choose farmers for this request now.",
     tooMany: "Too many tries. Wait a few minutes and try again.",
   },
+  /** Full-screen photo viewer (src/components/media/PhotoViewer.tsx). */
+  photoViewer: {
+    label: "Photos",
+    count: "{current} of {total}",
+    previous: "Previous",
+    next: "Next",
+    open: "Open photo {current} of {total}",
+  },
 };
 
 export default common;
