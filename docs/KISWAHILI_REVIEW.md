@@ -746,7 +746,7 @@ Totals: 2000 Kiswahili strings to review, 0 keys without Kiswahili.
 | `units.plural.book` | books | vitabu | |
 | `units.plural.bundle` | bundles | vifurushi | |
 | `varieties.KENYA` | Kenya | Kenya | |
-| `varieties.SPK004` | SPK004 (Vitaa) | SPK004 (Vitaa) | |
+| `varieties.SPK004` | Kakamega (SPK004) | Kakamega (SPK004) | |
 | `varieties.KAKAMEGA` | Kakamega | Kakamega | |
 | `varieties.KABODE` | Kabode | Kabode | |
 | `varieties.OTHER` | Other variety | Aina nyingine | |

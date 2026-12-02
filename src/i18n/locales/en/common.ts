@@ -236,7 +236,7 @@ const common = {
   /** Sweet potato varieties (catalog codes); the same names on every role's screens. */
   varieties: {
     KENYA: "Kenya",
-    SPK004: "SPK004 (Vitaa)",
+    SPK004: "Kakamega (SPK004)",
     KAKAMEGA: "Kakamega",
     KABODE: "Kabode",
     OTHER: "Other variety",

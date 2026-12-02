@@ -234,7 +234,7 @@ const common: PartialMessages<typeof en> = {
   },
   varieties: {
     KENYA: "Kenya",
-    SPK004: "SPK004 (Vitaa)",
+    SPK004: "Kakamega (SPK004)",
     KAKAMEGA: "Kakamega",
     KABODE: "Kabode",
     OTHER: "Aina nyingine",

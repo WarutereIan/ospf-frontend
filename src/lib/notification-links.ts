@@ -1,7 +1,8 @@
 /**
  * Notification links (`actionUrl`) from the server, old push notifications and
- * SMS: map them to the screen for the signed-in role. New notifications already
- * carry `/dashboard/...` paths; older ones use short paths like `/orders/:id`.
+ * SMS: map them to the screen for the signed-in role (same mapping as
+ * UX_API_CONTRACT "Fix round" → In-app notifications). New notifications carry
+ * `/dashboard/...` paths; older ones use short paths like `/orders/:id`.
  * Used by the notifications list (so the card links straight to the right
  * screen) and by the safety-net routes in App.tsx.
  */
@@ -34,6 +35,8 @@ export const LEGACY_LINK_PATTERNS = [
 export function legacyLinkTarget(path: string, role: UserRole | null | undefined): string | null {
   const r: UserRole = role ?? "unknown";
   const home = homePathForRole(r);
+  // Old advisory links: /dashboard/farmer?advisory=<id>
+  if (/^\/dashboard\/farmer\/?\?(.*&)?advisory=/.test(path)) return isFarmer(r) ? "/dashboard/farmer/advice" : "/dashboard/notifications";
   const clean = path.split(/[?#]/)[0].replace(/\/+$/, "");
   const seg = clean.split("/").filter(Boolean);
   const id = (i: number) => (seg[i] ? enc(decodeURIComponent(seg[i])) : "");
@@ -87,9 +90,9 @@ export function legacyLinkTarget(path: string, role: UserRole | null | undefined
       if (r === "buyer") return "/dashboard/buyer/sourcing-requests";
       return home;
     case "stock-transactions":
-      return r === "aggregation_manager" ? "/dashboard/aggregation/stock-in" : home;
+      return r === "aggregation_manager" ? "/dashboard/aggregation/inventory" : home;
     case "aggregation":
-      if (seg[1] === "stock-transactions") return r === "aggregation_manager" ? "/dashboard/aggregation/stock-in" : home;
+      if (seg[1] === "stock-transactions") return r === "aggregation_manager" ? "/dashboard/aggregation/inventory" : home;
       break;
   }
   return null;

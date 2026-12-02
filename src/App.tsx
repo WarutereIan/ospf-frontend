@@ -142,6 +142,12 @@ function LegacyLinkRedirect() {
   return <Navigate to={legacyLinkTarget(pathname, role) ?? homePathForRole(role)} replace />;
 }
 
+/** /dashboard/farmer → Home; old advisory links (/dashboard/farmer?advisory=…) → Advice. */
+function FarmerRootRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={/[?&]advisory=/.test(search) ? "/dashboard/farmer/advice" : "/dashboard/farmer/home"} replace />;
+}
+
 function LandingPageRedirect() {
   window.location.replace("/landing-page.html");
   return null;
@@ -191,7 +197,7 @@ export function App() {
             <Route path="/dashboard/farmer/rfqs" element={<Navigate to="/dashboard/farmer/sell" replace />} />
             <Route path="/dashboard/farmer/negotiations" element={<Navigate to="/dashboard/farmer/sell" replace />} />
             <Route path="/dashboard/farmer/analytics" element={<Navigate to="/dashboard/farmer/sell" replace />} />
-            <Route path="/dashboard/farmer" element={<Navigate to="/dashboard/farmer/home" replace />} />
+            <Route path="/dashboard/farmer" element={<FarmerRootRedirect />} />
             {/* Buyer routes (DESIGN.md "Routes"): Buy · Orders · Track · Requests, Payments under More */}
             <Route path="/dashboard/buyer/orders/:id" element={<BuyerOrderDetails />} />
             <Route path="/dashboard/buyer/orders" element={<BuyerOrders />} />
