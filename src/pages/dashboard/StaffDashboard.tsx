@@ -7,6 +7,7 @@
 import { Link } from "react-router-dom";
 import { IconClipboardCheck, IconFileText, IconUsers } from "@tabler/icons-react";
 import { useFormat, useT } from "@/i18n";
+import { useAuth } from "@/contexts/AuthContext";
 import { apiGet } from "@/lib/api-client";
 import { PATHS } from "@/lib/navigation";
 import { aggApi, num, staffApi, type ActivityLog } from "@/services/opsApi";
@@ -35,6 +36,7 @@ const linkButton =
 
 export function StaffDashboard() {
   const t = useT();
+  const isAdmin = useAuth().role === "admin";
   const f = useFormat();
 
   const stats = useLoad(() => apiGet<MonthStats>("/analytics/dashboard-stats", { timeRange: "month" }, quiet), []);
@@ -56,7 +58,7 @@ export function StaffDashboard() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={t("ops.staff.home.title")}
+        title={isAdmin ? t("ops.staff.home.adminTitle") : t("ops.staff.home.title")}
         description={t("ops.staff.home.description")}
         actions={
           <>

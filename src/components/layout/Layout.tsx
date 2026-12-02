@@ -119,7 +119,7 @@ export function Layout() {
     <ShellContext.Provider value={shell}>
       <SkipLink />
       <div className="min-h-dvh bg-background lg:flex">
-        <DesktopSidebar items={nav.sidebar} homePath={nav.home} />
+        <DesktopSidebar items={nav.sidebar} homePath={nav.home} tag={role === "admin" ? t("common.roles.adminTag") : undefined} />
         <div className="flex min-w-0 flex-1 flex-col">
           {mobileShell ? (
             <MobileTopBar title={title} />
