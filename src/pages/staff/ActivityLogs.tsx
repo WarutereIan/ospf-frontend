@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { OpsCard, useLoad } from "@/components/ops/kit";
+import { useActionLabel } from "@/components/ops/activity";
 import "@/i18n/ns/ops";
 
 type Opt = { value: string; label?: string; count?: number } | string;
@@ -52,6 +53,7 @@ export function ActivityLogs() {
   const t = useT();
   const f = useFormat();
   const detail = useDetail();
+  const actionLabel = useActionLabel();
   const filters = useLoad(() => staffApi.activityFilters(), []);
   const [action, setAction] = useState("all");
   const [role, setRole] = useState("all");
@@ -81,10 +83,10 @@ export function ActivityLogs() {
   const total = list.data?.total;
   const roleLabel = (r?: string | null) => (r ? t.dynamic(`common.roles.${r.toLowerCase()}`, undefined, "") : "");
   const who = (l: ActivityLog) => l.userName ?? [l.user?.profile?.firstName, l.user?.profile?.lastName].filter(Boolean).join(" ") ?? "";
-  const what = (l: ActivityLog) => (l as ActivityLog & { actionLabel?: string }).actionLabel ?? optLabel(l.action);
+  const what = (l: ActivityLog) => actionLabel(l.action, (l as ActivityLog & { actionLabel?: string }).actionLabel, l.metadata);
 
   const actionOptions = useMemo(
-    () => [{ value: "all", label: t("ops.staff.logs.allActions") }, ...(filters.data?.actions ?? []).map((o) => ({ value: optValue(o), label: optLabel(o) }))],
+    () => [{ value: "all", label: t("ops.staff.logs.allActions") }, ...(filters.data?.actions ?? []).map((o) => ({ value: optValue(o), label: actionLabel(optValue(o), typeof o === "string" ? null : o.label) }))],
     [filters.data, t],
   );
   const roleOptions = useMemo(

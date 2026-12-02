@@ -13,17 +13,34 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { InlineError, OpsDialog, useErrorText } from "@/components/ops/kit";
+import { downloadCsv } from "@/lib/csv";
+import { nairobiToday } from "@/lib/format";
 import "@/i18n/ns/ops";
 
-const TEMPLATE_HEADER = "first_name,last_name,gender,phone,email,county,subcounty,ward,village,farmer_group_code";
-// One example row with a number that is not a real account. Location columns are
-// optional and must match names in Locations, so they are left empty here.
-const TEMPLATE_EXAMPLE = "Jane,Mwikali,Female,0711000111,,,,,,";
+// Same header as the server's template (UsersService.BULK_FARMERS_CSV_HEADER). `password` is an
+// optional extra column; a blank one means a password is made and sent by SMS.
+const TEMPLATE_HEADER = "first_name,last_name,gender,phone,email,county,subcounty,ward,village,farmer_group";
+// One example row with a number that is not a real account. Location names must match Locations.
+const TEMPLATE_EXAMPLE = "Jane,Mwikali,F,0711000111,,Machakos,Kangundo,Kangundo North,,";
+
+type Detail = NonNullable<BulkResult["details"]>[number] & {
+  ok?: boolean;
+  location?: { county?: string | null; subCounty?: string | null; ward?: string | null; village?: string | null } | null;
+};
+
+/** "Ward not found: "Kangndo". Did you mean Kangundo North?" → the problem and the suggestion apart. */
+function splitSuggestion(message: string): { problem: string; suggestion: string | null } {
+  const m = message.match(/(Did you mean[^?]*\?)/i);
+  if (!m) return { problem: message, suggestion: null };
+  return { problem: message.replace(m[1], "").trim(), suggestion: m[1] };
+}
 
 function RowErrors({ result }: { result: BulkResult }) {
   const t = useT();
   const rows = (result.details ?? []).filter((d) => d.status !== "created" && d.status !== "valid");
-  const errors = rows.length ? rows.map((d) => ({ row: d.row, who: [d.name, d.phone].filter(Boolean).join(" · "), message: d.messages?.length ? d.messages.join(" · ") : d.message })) : (result.errors ?? []).map((e) => ({ row: e.row, who: "", message: e.message }));
+  const errors = rows.length
+    ? rows.map((d) => ({ row: d.row, who: [d.name, d.phone].filter(Boolean).join(" · "), messages: d.messages?.length ? d.messages : [d.message] }))
+    : (result.errors ?? []).map((e) => ({ row: e.row, who: "", messages: [e.message] }));
   if (errors.length === 0) return null;
   return (
     <div className="rounded-xl border border-border">
@@ -39,14 +56,73 @@ function RowErrors({ result }: { result: BulkResult }) {
           {errors.map((e, i) => (
             <TableRow key={`${e.row}-${i}`}>
               <TableCell className="text-base tabular-nums">{e.row}</TableCell>
-              <TableCell className="text-base">{e.who}</TableCell>
-              <TableCell className="text-base">{e.message}</TableCell>
+              <TableCell className="text-base whitespace-normal">{e.who}</TableCell>
+              <TableCell className="min-w-64 text-base whitespace-normal break-words">
+                <ul className="flex flex-col gap-1">
+                  {e.messages.map((m, j) => {
+                    const { problem, suggestion } = splitSuggestion(m);
+                    return (
+                      <li key={j}>
+                        {problem}
+                        {suggestion && <span className="block font-semibold text-info-ink">{suggestion}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
     </div>
   );
+}
+
+/** The rows that will be created (dry run) or were created. */
+function ReadyRows({ result, created }: { result: BulkResult; created: boolean }) {
+  const t = useT();
+  const rows = ((result.details ?? []) as Detail[]).filter((d) => d.ok ?? (d.status === "valid" || d.status === "created"));
+  if (rows.length === 0) return null;
+  const place = (d: Detail) => [d.location?.village, d.location?.ward, d.location?.subCounty, d.location?.county].filter(Boolean).join(", ");
+  const title = created ? t("ops.staff.bulk.createdRows") : t("ops.staff.bulk.readyRows");
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-base font-bold">{title}</h3>
+      <div className="rounded-xl border border-border">
+        <Table label={title}>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{t("ops.staff.bulk.row")}</TableHead>
+              <TableHead scope="col">{t("ops.staff.bulk.who")}</TableHead>
+              <TableHead scope="col">{t("ops.staff.bulk.groupAndPlace")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((d) => (
+              <TableRow key={d.row}>
+                <TableCell className="text-base tabular-nums">{d.row}</TableCell>
+                <TableCell className="text-base whitespace-normal">{[d.name, d.phone].filter(Boolean).join(" · ")}</TableCell>
+                <TableCell className="text-base whitespace-normal">{[d.farmerGroup?.name, place(d)].filter(Boolean).join(" · ") || t("ops.staff.bulk.noGroupOrPlace")}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+/** Every row with its result, as a CSV file (guide: "Download results CSV"). */
+function downloadResults(result: BulkResult, t: ReturnType<typeof useT>) {
+  const rows = ((result.details ?? []) as Detail[]).map((d) => [
+    d.row,
+    d.name,
+    d.phone,
+    d.status === "created" ? t("ops.staff.bulk.statusCreated") : d.status === "valid" ? t("ops.staff.bulk.statusReady") : t("ops.staff.bulk.statusFailed"),
+    d.farmerGroup?.name ?? "",
+    (d.messages?.length ? d.messages : d.ok || d.status !== "failed" ? [] : [d.message]).join(" · "),
+  ]);
+  downloadCsv(`farmers-upload-results-${nairobiToday()}`, [t("ops.staff.bulk.row"), t("ops.common.name"), t("ops.common.phone"), t("ops.common.status"), t("ops.common.group"), t("ops.staff.bulk.problem")], rows);
 }
 
 export function BulkUploadDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
@@ -101,9 +177,17 @@ export function BulkUploadDialog({ onClose, onCreated }: { onClose: () => void; 
 
   const valid = preview && preview !== "unsupported" ? preview.valid ?? preview.created ?? 0 : 0;
   const footer = result ? (
-    <Button className="w-full sm:w-auto" onClick={onClose}>
-      {t("common.actions.done")}
-    </Button>
+    <>
+      {(result.details?.length ?? 0) > 0 && (
+        <Button variant="outline" className="w-full sm:w-auto" onClick={() => downloadResults(result, t)}>
+          <IconDownload aria-hidden="true" />
+          {t("ops.staff.bulk.downloadResults")}
+        </Button>
+      )}
+      <Button className="w-full sm:w-auto" onClick={onClose}>
+        {t("common.actions.done")}
+      </Button>
+    </>
   ) : preview ? (
     <>
       <Button
@@ -138,6 +222,7 @@ export function BulkUploadDialog({ onClose, onCreated }: { onClose: () => void; 
           <p className="text-lg font-bold">{t("ops.staff.bulk.resultSummary", { created: result.created ?? 0, failed: result.failed })}</p>
           <p className="text-base">{t("ops.staff.bulk.smsNote")}</p>
           <RowErrors result={result} />
+          <ReadyRows result={result} created />
         </>
       ) : preview === "unsupported" ? (
         <p className="rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-ink">{t("ops.staff.bulk.noPreview")}</p>
@@ -146,6 +231,7 @@ export function BulkUploadDialog({ onClose, onCreated }: { onClose: () => void; 
           <p className="text-lg font-bold">{t("ops.staff.bulk.previewSummary", { count: valid, failed: preview.failed })}</p>
           <p className="text-base text-muted-foreground">{t("ops.staff.bulk.nothingCreated")}</p>
           <RowErrors result={preview} />
+          <ReadyRows result={preview} created={false} />
         </>
       ) : (
         <>

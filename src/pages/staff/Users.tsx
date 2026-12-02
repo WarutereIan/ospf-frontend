@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { IconChevronDown, IconLock, IconPlus, IconUpload } from "@tabler/icons-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat, useT } from "@/i18n";
-import { showSuccess } from "@/lib/toast";
+import { showSuccess, showWarning } from "@/lib/toast";
 import { announce } from "@/lib/announce";
 import { aggApi, personName, staffApi, type AdminUser } from "@/services/opsApi";
 import { PageHeader } from "@/components/ui/page-header";
@@ -61,9 +61,11 @@ function AreaScope({ user }: { user: AdminUser }) {
   const t = useT();
   if (!SCOPED.includes(user.role)) return null;
   const p = user.profile;
+  // Fix round: the list sends `areaScope`; older servers only have the profile fields.
+  const s = (user as AdminUser & { areaScope?: { county: string | null; subCounty: string | null; ward: string | null; allAccess: boolean } | null }).areaScope;
   const warn = (user as AdminUser & { warnings?: string[] }).warnings?.includes("NO_AREA_SCOPE");
-  if (p?.hasAllAccess) return <span>{t("ops.staff.users.allCounties")}</span>;
-  const area = [p?.assignedWard, p?.assignedSubCounty, p?.assignedCounty].filter(Boolean).join(", ");
+  if (s ? s.allAccess : p?.hasAllAccess) return <span>{t("ops.staff.users.allCounties")}</span>;
+  const area = (s ? [s.ward, s.subCounty, s.county] : [p?.assignedWard, p?.assignedSubCounty, p?.assignedCounty]).filter(Boolean).join(", ");
   if (area && !warn) return <span>{area}</span>;
   return <StatusChip tone="warning" size="sm" label={t("ops.staff.users.noArea")} />;
 }
@@ -336,7 +338,7 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
         : {};
     try {
       if (!editing) {
-        await staffApi.createUser({
+        const created = await staffApi.createUser({
           phone: phone.replace(/\s/g, ""),
           email: email.trim() || undefined,
           password: setOwnPassword && isAdmin ? password : generatePassword(),
@@ -351,6 +353,7 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           },
         });
         showSuccess(setOwnPassword && isAdmin ? t("ops.staff.users.createdOwnPassword") : t("ops.staff.users.created"));
+        if ((created as AdminUser & { warnings?: string[] })?.warnings?.includes("NO_AREA_SCOPE")) showWarning(t("ops.staff.users.noAreaWarning"));
       } else {
         if (email.trim() !== (user.email ?? "")) await staffApi.updateUser(user.id, { email: email.trim() || undefined });
         await staffApi.updateProfile(user.id, {

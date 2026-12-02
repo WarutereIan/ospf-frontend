@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
+import { useActionLabel } from "@/components/ops/activity";
 import "@/i18n/ns/ops";
 
 interface MonthStats {
@@ -53,7 +54,8 @@ export function StaffDashboard() {
   const s = stats.data;
   const roleLabel = (r?: string | null) => (r ? t.dynamic(`common.roles.${r.toLowerCase()}`, undefined, "") : "");
   const who = (l: ActivityLog) => l.userName || [l.user?.profile?.firstName, l.user?.profile?.lastName].filter(Boolean).join(" ") || t("ops.staff.home.someone");
-  const what = (l: ActivityLog) => (l as ActivityLog & { actionLabel?: string }).actionLabel || t("ops.staff.home.anAction");
+  const actionLabel = useActionLabel();
+  const what = (l: ActivityLog) => (l.action ? actionLabel(l.action, (l as ActivityLog & { actionLabel?: string }).actionLabel, l.metadata) : t("ops.staff.home.anAction"));
 
   return (
     <div className="flex flex-col gap-6">
