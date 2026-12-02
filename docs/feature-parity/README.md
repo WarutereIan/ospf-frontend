@@ -56,10 +56,31 @@ were fake in the original (alert()/TODO/hard-coded) — those are marked "Implem
 
 **Documentation**: every guide needs updating to the new screens (landing pages, menu names, merged screens, Payments/Advice/Home, USSD numbering) regardless of what is restored.
 
-## Product decisions needed
-1. RFQ + negotiation: drop as a duplicate of sourcing requests + offers (recommended) or rebuild end-to-end (L)?
-2. Inventory age bands: guide (<5 / 5–7 / >7 days) or current (≤3 / 4–6 / ≥7)?
-3. Sell form date: harvest date, expected ready date, or both?
-4. Buyer matching: read-only "which batches can fill this order / shortfall" view in Orders (M) or real reservation (L)?
-5. Recurring bulk requests: build with a scheduler (frontend S + backend M) or drop from the guide?
-6. Analytics pages: one simple page per role (recommended) vs restoring the original chart dashboards?
+## Product decisions (made 2 Dec 2026)
+1. **RFQ + negotiation: rebuild** in the new simplified style, placed under "More". RFQs work like a
+   tender: buyers attach documents (specifications, terms; PDF/Word/Excel), farmers submit quotes
+   (optionally with a document), buyers compare and award. Negotiation (price offers on a listing:
+   offer → accept / counter / decline) is restored in the same style.
+2. **Inventory age bands: guide** — fresh < 5 days, aging 5–7 days, critical > 7 days.
+3. **Buyer matching: real stock reservation** — reserve specific batches for an order ahead of
+   release; reserved quantity is excluded from available stock until released or cancelled.
+4. **Recurring bulk requests: build** with the simplified flow (frequency on the request; a scheduler
+   re-opens it and notifies matching farmers).
+5. Sell form dates: "Harvested on" (required) + "Ready from" (optional, for advance orders).
+6. Analytics: one simple page per role from the existing `/analytics/<role>` endpoints ("My sales",
+   "Spending", officer area trends), not the original chart dashboards.
+
+## Delivery plan
+- Wait for the in-flight fix round to merge (English default, original landing page, notifications,
+  offline, legacy officer/staff pages, staff outreach).
+- Backend workstreams: (a) aggregation — photos, dispatch details, collection verification,
+  multi-batch stock-out, storage conditions, stock reservation, low-stock/ageing/capacity alerts,
+  report and farmer-history endpoints, Today metrics, ward-transfer fixes; (b) marketplace — RFQ
+  documents (secure document upload), quotes with documents, negotiation polish, recurring requests
+  with scheduler, USSD "My stock" + "update price".
+- Frontend workstreams: (a) aggregation manager (Phase 1 + reservation + reports); (b) farmer + buyer
+  (RFQ/tender and negotiation under More, recurring requests, My sales / Spending, sell form, My
+  produce, receipts, search/filters); (c) transporter, input provider, officer, staff gaps + richer
+  profile for all roles.
+- Then: full test run, per-role re-audit, and a rewrite of every user guide (markdown + PDF) to match
+  the new app.
