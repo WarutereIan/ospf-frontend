@@ -51,7 +51,7 @@ export function BuyerOrderDetails() {
   const { user } = useAuth();
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<unknown>(undefined);
-  const [centre, setCentre] = useState<Centre | null>(null);
+  const [legacyCentre, setLegacyCentre] = useState<Centre | null>(null);
   const [myRating, setMyRating] = useState<number | null | undefined>(undefined);
   const [sheet, setSheet] = useState<"pay" | "cancel" | "rate" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,17 +68,23 @@ export function BuyerOrderDetails() {
   const farmerFull = order ? order.payTo?.name || personName(order.farmer) : "";
   const farmer = firstName(farmerFull) || t("buyer.stage.theFarmer");
 
-  // Centre name only when the buyer needs to go there.
+  // The order carries its collection centre (name, place, manager contact). Older APIs without
+  // `aggregationCenter` fall back to the centre list, only when the buyer needs to go there.
+  const hasCentreField = !!order && order.aggregationCenter !== undefined;
   const centreId = order?.aggregationCenterId ?? order?.listing?.aggregationCenterId ?? null;
   const needsCentre = stage === "readyToCollect" || stage === "collected";
   useEffect(() => {
-    if (!needsCentre || !centreId) return;
+    if (hasCentreField || !needsCentre || !centreId) return;
     let alive = true;
-    getCentres().then((list) => alive && setCentre(list.find((c) => c.id === centreId) ?? null), () => undefined);
+    getCentres().then((list) => alive && setLegacyCentre(list.find((c) => c.id === centreId) ?? null), () => undefined);
     return () => {
       alive = false;
     };
-  }, [needsCentre, centreId]);
+  }, [hasCentreField, needsCentre, centreId]);
+  const centre: Centre | null = hasCentreField ? (order?.aggregationCenter ?? null) : legacyCentre;
+  const centrePlace = centre
+    ? [centre.name, centre.location].filter(Boolean).join(" · ")
+    : order?.listing?.location || null;
 
   // Delivery orders: the transporter, and the trip price once they set it on accept.
   const [transport, setTransport] = useState<TransportRequest | null>(null);
@@ -313,6 +319,11 @@ export function BuyerOrderDetails() {
           <Fact label={t("buyer.detail.quantity")}>{f.kg(order.quantity)}</Fact>
           <Fact label={t("buyer.detail.price")}>{f.pricePerKg(order.pricePerKg)}</Fact>
           <Fact label={t("buyer.detail.fulfilment")}>{delivery ? t("buyer.fulfilment.request_transport") : t("buyer.fulfilment.self_pickup")}</Fact>
+          {centrePlace && (
+            <Fact label={centre ? t("buyer.detail.centre") : t("buyer.detail.produceAt")}>
+              <span className="block">{centrePlace}</span>
+            </Fact>
+          )}
           {delivery && order.deliveryAddress && (
             <Fact label={t("buyer.detail.deliverTo")}>{[order.deliveryAddress, order.deliveryCounty].filter(Boolean).join(", ")}</Fact>
           )}

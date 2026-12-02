@@ -3,7 +3,8 @@
  * price against the market, photos, the member with a call link, and stacked
  * full-width buttons (Approve first, with a confirm step — the backend cannot
  * undo an approval). Return uses quick-pick reasons. "Done today" lists what
- * this reviewer approved today (from the API) and returned today (this phone).
+ * this reviewer approved and returned today (GET /marketplace/listings/reviewed-by-me);
+ * an older backend without it falls back to today's approvals + returns from this phone.
  */
 import { useEffect, useMemo, useState } from "react";
 import { IconCheck, IconClipboardCheck, IconLoader2, IconMapPin, IconPhone, IconPhoto, IconCalendarEvent } from "@tabler/icons-react";
@@ -29,6 +30,7 @@ import {
   approveListing,
   getActiveListings,
   getPendingApprovals,
+  getReviewedSince,
   personName,
   returnListing,
   RETURN_REASON_CODES,
@@ -36,6 +38,7 @@ import {
   type ReturnReasonCode,
 } from "@/services/farmerService";
 import { actionError, isTodayInNairobi, useLoad, useVarietyLabel } from "@/components/farmer/farmer-utils";
+import { nairobiToday } from "@/lib/format";
 import "@/i18n/ns/farmer";
 
 type Tab = "pending" | "done";
@@ -350,10 +353,18 @@ export function PendingApprovalPage() {
   const { user, role } = useAuth();
   const [tab, setTab] = useState<Tab>("pending");
   const pending = useLoad((signal) => getPendingApprovals(signal), []);
-  const approvedToday = useLoad(
-    async (signal) => (await getActiveListings(signal)).filter((l) => l.approvedById === user?.id && isTodayInNairobi(l.approvedAt)),
+  // Server list of today's reviews; null = older backend (fallback: today's approvals from the
+  // active listings + returns remembered on this phone).
+  const reviewedToday = useLoad(
+    async (signal) => {
+      const server = await getReviewedSince(`${nairobiToday()}T00:00:00+03:00`, signal);
+      if (server) return { server, approved: [] as PendingListing[] };
+      const approved = (await getActiveListings(signal)).filter((l) => l.approvedById === user?.id && isTodayInNairobi(l.approvedAt));
+      return { server: null, approved };
+    },
     [user?.id],
   );
+  const fromServer = !!reviewedToday.data?.server;
   const [returns, setReturns] = useState<ReturnedRecord[]>(() => readReturns(user?.id));
   const [returning, setReturning] = useState<PendingListing | null>(null);
 
@@ -367,7 +378,21 @@ export function PendingApprovalPage() {
   }, [pending.data, role]);
 
   const done: DoneItem[] = useMemo(() => {
-    const approved: DoneItem[] = (approvedToday.data ?? []).map((l) => ({
+    const server = reviewedToday.data?.server;
+    if (server) {
+      return server.map((l) => ({
+        id: `${l.decision === "RETURNED" ? "r" : "a"}-${l.id}`,
+        kind: l.decision === "RETURNED" ? ("returned" as const) : ("approved" as const),
+        name: l.farmerName || personName(l.farmer),
+        variety: l.variety,
+        quantity: l.quantity,
+        pricePerKg: l.pricePerKg,
+        at: l.reviewedAt,
+        // `reason` already holds the quick-pick words + comment the reviewer sent.
+        reasons: l.decision === "RETURNED" ? l.reason || (l.reasons ?? []).map((c) => t.dynamic(`farmer.approvals.reasons.${c}`, undefined, "")).filter(Boolean).join(". ") : undefined,
+      }));
+    }
+    const approved: DoneItem[] = (reviewedToday.data?.approved ?? []).map((l) => ({
       id: `a-${l.id}`,
       kind: "approved",
       name: personName(l.farmer),
@@ -387,7 +412,7 @@ export function PendingApprovalPage() {
       reasons: [...r.reasons.map((c) => t(`farmer.approvals.reasons.${c}`)), r.comment].filter(Boolean).join(". "),
     }));
     return [...approved, ...returned].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-  }, [approvedToday.data, returns, t]);
+  }, [reviewedToday.data, returns, t]);
 
   const approve = async (listing: PendingListing) => {
     try {
@@ -395,7 +420,7 @@ export function PendingApprovalPage() {
       showSuccess(t("farmer.approvals.approved"));
       announce(t("farmer.approvals.approved"));
       pending.setData((prev) => prev?.filter((l) => l.id !== listing.id));
-      approvedToday.reload();
+      reviewedToday.reload();
     } catch (e) {
       showError(actionError(t, e, "farmer.approvals.approveFailed"));
       pending.reload();
@@ -407,6 +432,7 @@ export function PendingApprovalPage() {
     setReturns(next);
     writeReturns(user?.id, next);
     pending.setData((prev) => prev?.filter((l) => l.id !== record.id));
+    if (fromServer) reviewedToday.reload();
   };
 
   const tabs: { key: Tab; label: string }[] = [
@@ -456,11 +482,11 @@ export function PendingApprovalPage() {
       </div>
 
       <div id="approvals-panel-done" role="tabpanel" aria-labelledby="approvals-tab-done" hidden={tab !== "done"}>
-        {approvedToday.error && !approvedToday.data && (
-          <ErrorState error={approvedToday.error} message={t("farmer.common.loadFailed")} onRetry={approvedToday.reload} className="mb-3" />
+        {reviewedToday.error && !reviewedToday.data && (
+          <ErrorState error={reviewedToday.error} message={t("farmer.common.loadFailed")} onRetry={reviewedToday.reload} className="mb-3" />
         )}
         {done.length === 0 ? (
-          approvedToday.loading && !approvedToday.data ? (
+          reviewedToday.loading && !reviewedToday.data ? (
             <SkeletonList count={1} />
           ) : (
             <EmptyState title={t("farmer.approvals.doneEmpty")} offlineAware={false} />
@@ -485,7 +511,7 @@ export function PendingApprovalPage() {
             ))}
           </ul>
         )}
-        {returns.length > 0 && <p className="mt-3 text-sm text-muted-foreground">{t("farmer.approvals.doneLocalNote")}</p>}
+        {!fromServer && returns.length > 0 && <p className="mt-3 text-sm text-muted-foreground">{t("farmer.approvals.doneLocalNote")}</p>}
       </div>
 
       <ReturnSheet listing={returning} onClose={() => setReturning(null)} onReturned={onReturned} />

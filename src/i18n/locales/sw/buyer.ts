@@ -188,6 +188,8 @@ const buyer: PartialMessages<typeof en> = {
     preparing: "Kituo kinaandaa agizo lako. Tutakujulisha likiwa tayari.",
     readyAt: "Iko tayari {centre} — leta agizo {ref}.",
     readyAtUnknown: "Iko tayari kituo cha kukusanya — leta agizo {ref}.",
+    centre: "Kituo cha kukusanya",
+    produceAt: "Mahali mazao yalipo",
     centreContact: "Mawasiliano ya kituo: {name}",
     collectedPrompt: "Umechukua agizo {ref}. Kama yote ni sawa, tuambie ili agizo likamilike.",
     onTheWay: "Agizo lako liko njiani.",

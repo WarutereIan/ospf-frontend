@@ -133,6 +133,9 @@ const farmer = {
     placeDelivery: "Delivered to {place}",
     placeCentre: "The buyer collects it from the collection centre.",
     placeFarm: "Your produce is at {place}.",
+    placeAtCentre: "At {centre} ({place})",
+    placeAtCentreName: "At {centre}",
+    callCentre: "Call the centre",
     progress: "Progress",
     nextTitle: "What happens next",
     next: {

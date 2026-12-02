@@ -118,6 +118,8 @@ export interface InventoryBatch {
 export interface MarketOrder {
   id: string;
   orderNumber: string;
+  farmerId?: string;
+  buyerId?: string;
   variety: string;
   quantity: number | string;
   pricePerKg?: number | string;
@@ -237,6 +239,8 @@ export interface TransportRequest {
     stockOutRecorded?: boolean | null;
     deliveryAddress?: string | null;
   } | null;
+  /** The linked order's collection centre (null = none; undefined = older API without it). */
+  aggregationCenter?: Pick<AggCenter, "id" | "name" | "code" | "location" | "county" | "managerName" | "managerPhone"> | null;
 }
 
 export interface EarningsJob {

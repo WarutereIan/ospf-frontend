@@ -60,6 +60,7 @@ export interface Listing {
 export interface Centre {
   id: string;
   name: string;
+  code?: string | null;
   location?: string | null;
   county?: string | null;
   managerName?: string | null;
@@ -115,6 +116,8 @@ export interface Order {
   payment?: OrderPayment | null;
   /** Only for the order's buyer (UX_API_CONTRACT §3). */
   payTo?: { name: string; mpesaNumber: string | null } | null;
+  /** The collection centre bound to the order (null = none yet; undefined = older API). */
+  aggregationCenter?: Centre | null;
 }
 
 export interface Payment {

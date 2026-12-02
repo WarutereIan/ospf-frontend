@@ -55,7 +55,8 @@ export function BuyerTrack() {
   }, [data]);
   const [centres, setCentres] = useState<Map<string, Centre>>(new Map());
 
-  const needsCentres = useMemo(() => items.some((x) => !isDelivery(x.order)), [items]);
+  // Orders carry their collection centre; only an older API (no `aggregationCenter`) needs the list.
+  const needsCentres = useMemo(() => items.some((x) => !isDelivery(x.order) && x.order.aggregationCenter === undefined), [items]);
   useEffect(() => {
     if (!needsCentres) return;
     let alive = true;
@@ -87,7 +88,14 @@ export function BuyerTrack() {
         <ul aria-label={t("buyer.track.listLabel")} className="flex flex-col gap-3">
           {items.map((x) => (
             <li key={x.order.id}>
-              <TrackCard item={x} centre={centres.get(x.order.aggregationCenterId ?? x.order.listing?.aggregationCenterId ?? "")} />
+              <TrackCard
+                item={x}
+                centre={
+                  x.order.aggregationCenter !== undefined
+                    ? (x.order.aggregationCenter ?? undefined)
+                    : centres.get(x.order.aggregationCenterId ?? x.order.listing?.aggregationCenterId ?? "")
+                }
+              />
             </li>
           ))}
         </ul>

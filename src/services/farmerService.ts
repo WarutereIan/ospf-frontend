@@ -127,6 +127,18 @@ export interface FarmerOrder {
   } | null;
   escrowId?: string | null;
   escrow?: { id: string } | null;
+  /** The collection centre bound to the order (null = none yet; undefined = older API). */
+  aggregationCenter?: CollectionCentre | null;
+}
+
+export interface CollectionCentre {
+  id: string;
+  name: string;
+  code?: string | null;
+  location?: string | null;
+  county?: string | null;
+  managerName?: string | null;
+  managerPhone?: string | null;
 }
 
 export async function getFarmerOrders(signal?: AbortSignal): Promise<FarmerOrder[]> {
@@ -421,7 +433,35 @@ export async function getPendingApprovals(signal?: AbortSignal): Promise<Pending
   return asArray<PendingListing>(await apiGet<unknown>("/marketplace/listings/pending-approval", undefined, { signal }));
 }
 
-/** Active listings (for "Done today": the ones this reviewer approved today). */
+/** A listing the caller approved or returned (GET /marketplace/listings/reviewed-by-me). */
+export interface ReviewedListing {
+  id: string;
+  variety: string;
+  quantity: number;
+  pricePerKg: number;
+  status: string;
+  decision: "APPROVED" | "RETURNED";
+  reviewedAt: string;
+  reason?: string | null;
+  reasons?: string[];
+  farmerName?: string | null;
+  farmer?: PersonRef | null;
+}
+
+/**
+ * What the caller reviewed since `since` (ISO), newest first. `null` when the backend has no
+ * such endpoint yet (404), so the screen can fall back to its older way.
+ */
+export async function getReviewedSince(since: string, signal?: AbortSignal): Promise<ReviewedListing[] | null> {
+  try {
+    return asArray<ReviewedListing>(await apiGet<unknown>("/marketplace/listings/reviewed-by-me", { since }, { ...quiet, signal }));
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 405)) return null;
+    throw error;
+  }
+}
+
+/** Active listings (fallback for "Done today" on an older backend: the ones this reviewer approved today). */
 export async function getActiveListings(signal?: AbortSignal): Promise<PendingListing[]> {
   return asArray<PendingListing>(await apiGet<unknown>("/marketplace/listings", { status: "ACTIVE" }, { signal }));
 }

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { IconSend } from "@tabler/icons-react";
 import { useFormat, useT } from "@/i18n";
-import { num, officerApi, type FarmerProfileRow } from "@/services/opsApi";
+import { num, officerApi, personName, type FarmerProfileRow, type MarketOrder } from "@/services/opsApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -90,16 +90,21 @@ function FarmerPage({ userId }: { userId: string }) {
   const f = useFormat();
   const variety = useVarietyLabel();
   const data = useLoad(async () => {
-    const [profile, listings, dash] = await Promise.all([
+    const [profile, listings, orders] = await Promise.all([
       officerApi.farmerProfile(userId),
       officerApi.farmerListings(userId).catch(() => []),
-      officerApi.dashboard().catch(() => null),
+      // GET /marketplace/orders?farmerId= (officers: farmers in their area). A failure only
+      // affects this section, never the whole page.
+      officerApi.farmerOrders(userId).then(
+        (rows) => ({ rows, error: null as unknown }),
+        (error: unknown) => ({ rows: [] as MarketOrder[], error }),
+      ),
     ]);
-    const activity = Array.isArray(dash?.farmerActivity) ? (dash!.farmerActivity as Array<Record<string, unknown>>) : [];
     return {
       profile,
       listings: listings.filter((l) => !l.farmerId || l.farmerId === userId),
-      orders: activity.filter((a) => a.farmerId === userId && a.type === "order"),
+      orders: orders.rows.filter((o) => !o.farmerId || o.farmerId === userId),
+      ordersError: orders.error,
     };
   }, [userId]);
   const back = { to: BASE, label: t("ops.officer.farmers.title") };
@@ -159,19 +164,30 @@ function FarmerPage({ userId }: { userId: string }) {
           )}
         </Section>
         <Section id="orders" title={t("ops.officer.farmers.recentOrders")} count={data.data.orders.length}>
-          {data.data.orders.length === 0 ? (
+          {data.data.ordersError ? (
+            <ErrorState error={data.data.ordersError} onRetry={data.reload} />
+          ) : data.data.orders.length === 0 ? (
             <EmptyState title={t("ops.officer.farmers.noOrders")} offlineAware={false} />
           ) : (
             <ul className="flex flex-col gap-2">
-              {data.data.orders.map((o) => (
-                <li key={String(o.id)} className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2">
-                  <span className="text-base">
-                    <span className="font-semibold tabular-nums">{String(o.activity ?? "").match(/ORD-\d{8}-\d+/)?.[0] ?? ""}</span> {f.kg(o.quantity as number)} ·{" "}
-                    {f.money(o.value as number)}
-                  </span>
-                  <span className="text-sm text-muted-foreground">{f.date(String(o.date))}</span>
-                </li>
-              ))}
+              {data.data.orders.map((o) => {
+                const buyer = personName(o.buyer, "");
+                return (
+                  <li key={o.id} className="flex flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-muted-foreground tabular-nums">{o.orderNumber}</span>
+                      <StatusChip kind="order" status={o.status} size="sm" />
+                    </div>
+                    <span className="text-base font-semibold">
+                      {variety(o.variety)} · {f.kg(num(o.quantity))}
+                      {num(o.totalAmount) > 0 ? <> · {f.money(num(o.totalAmount))}</> : null}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {buyer ? t("ops.officer.farmers.orderBuyer", { buyer, date: f.date(o.createdAt) }) : f.date(o.createdAt)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Section>

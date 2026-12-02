@@ -29,8 +29,14 @@ export function waitingForCentre(r: TransportRequest): boolean {
   return r.status === "ACCEPTED" && DELIVERY_TYPES.includes(r.type) && !!r.order && !RELEASED_ORDER.includes(String(r.order.status ?? ""));
 }
 
-/** Centre manager phone for a waiting job: the order's centre, else the centre at the pickup place. */
-function useCentreContact(job: TransportRequest, enabled: boolean): AggCenter | null {
+type CentreContact = NonNullable<TransportRequest["aggregationCenter"]> | AggCenter;
+
+/**
+ * Centre for a waiting job. The request carries its order's centre (`aggregationCenter`), so no
+ * extra calls; an older API without it falls back to looking the centre up.
+ */
+function useCentreContact(job: TransportRequest, enabled: boolean): CentreContact | null {
+  const embedded = job.aggregationCenter !== undefined;
   const data = useLoad(
     async () => {
       const centers = await aggApi.centers();
@@ -50,8 +56,9 @@ function useCentreContact(job: TransportRequest, enabled: boolean): AggCenter | 
       );
     },
     [job.id],
-    enabled,
+    enabled && !embedded,
   );
+  if (embedded) return job.aggregationCenter ?? null;
   return data.data ?? null;
 }
 
@@ -193,6 +200,13 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
         <div className="flex flex-col gap-2 rounded-lg bg-warning-tint p-3 text-warning-ink">
           <p className="text-base font-semibold">{t("ops.transport.jobs.waitingTitle")}</p>
           <p className="text-base">{t("ops.transport.jobs.waitingBody")}</p>
+          {centre ? (
+            <p className="text-base">
+              {centre.location && centre.location !== centre.name
+                ? t("ops.transport.jobs.waitingAt", { centre: centre.name, place: centre.location })
+                : t("ops.transport.jobs.waitingAtName", { centre: centre.name })}
+            </p>
+          ) : null}
           {centre?.managerPhone ? (
             <TelLink phone={centre.managerPhone} label={t("ops.transport.jobs.callCentre", { name: centre.managerName ?? centre.name })} />
           ) : null}

@@ -132,6 +132,9 @@ const farmer: PartialMessages<typeof en> = {
     placeDelivery: "Yatapelekwa {place}",
     placeCentre: "Mnunuzi atayachukua kwenye kituo cha kukusanya.",
     placeFarm: "Mazao yako yako {place}.",
+    placeAtCentre: "Kwenye {centre} ({place})",
+    placeAtCentreName: "Kwenye {centre}",
+    callCentre: "Piga simu kituoni",
     progress: "Maendeleo",
     nextTitle: "Kinachofuata",
     next: {

@@ -188,12 +188,18 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
   };
 
   const nextKey = `farmer.order.next.${group}` as TranslationKey;
+  const centre = order.aggregationCenter ?? null;
+  const centrePhone = centre?.managerPhone ?? null;
   const place =
     order.fulfillmentType === "request_transport" && order.deliveryAddress
       ? t("farmer.order.placeDelivery", { place: order.deliveryAddress })
-      : order.listing?.location
-        ? t("farmer.order.placeFarm", { place: order.listing.location })
-        : t("farmer.order.placeCentre");
+      : centre
+        ? centre.location && centre.location !== centre.name
+          ? t("farmer.order.placeAtCentre", { centre: centre.name, place: centre.location })
+          : t("farmer.order.placeAtCentreName", { centre: centre.name })
+        : order.listing?.location
+          ? t("farmer.order.placeFarm", { place: order.listing.location })
+          : t("farmer.order.placeCentre");
 
   return (
     <>
@@ -228,7 +234,15 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
                 </Button>
               ) : null}
             </Row>
-            <Row label={t("farmer.order.placeLabel")}>{place}</Row>
+            <Row label={t("farmer.order.placeLabel")}>
+              {place}
+              {centre && centrePhone ? (
+                <Button variant="outline" className="mt-2 w-full sm:w-auto" nativeButton={false} render={<a href={telHref(centrePhone)} />}>
+                  <IconPhone aria-hidden="true" />
+                  {t("farmer.order.callCentre")}
+                </Button>
+              ) : null}
+            </Row>
             <Row label={t("farmer.order.placedLabel")}>{f.date(order.placedAt ?? order.createdAt)}</Row>
           </dl>
         </section>

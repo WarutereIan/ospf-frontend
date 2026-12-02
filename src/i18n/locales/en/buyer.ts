@@ -191,6 +191,8 @@ const buyer = {
     preparing: "The centre is preparing your order. We will tell you when it is ready.",
     readyAt: "Ready at {centre} — bring order {ref}.",
     readyAtUnknown: "Ready at the collection centre — bring order {ref}.",
+    centre: "Collection centre",
+    produceAt: "Produce is at",
     centreContact: "Centre contact: {name}",
     collectedPrompt: "You collected order {ref}. If everything is fine, tell us so the order is done.",
     onTheWay: "Your order is on the way.",
