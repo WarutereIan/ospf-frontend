@@ -44,7 +44,7 @@ export function PickupScheduleManagement() {
     <OpsCard as="article">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-lg font-bold">{s.route}</h3>
+          <h2 className="text-lg font-bold">{s.route}</h2>
           <p className="text-base text-muted-foreground">{s.aggregationCenter?.name}</p>
           <p className="text-base font-semibold">{when(s)}</p>
         </div>

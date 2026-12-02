@@ -190,8 +190,10 @@ export function TransporterEarnings() {
           <OpsCard as="article">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-lg font-bold">{jobTitle(j)}</h3>
-                <p className="text-base text-muted-foreground">{[j.pickupLocation, j.deliveryLocation].filter(Boolean).join(" → ")}</p>
+                <h2 className="text-lg font-bold">{jobTitle(j)}</h2>
+                <p className="text-base text-muted-foreground">
+                  {customer(j) ? [j.pickupLocation, j.deliveryLocation].filter(Boolean).join(" → ") : j.pickupLocation ? `${t("ops.transport.jobs.from")} ${j.pickupLocation}` : ""}
+                </p>
                 <p className="text-sm text-muted-foreground">{[finishedOn(j) ? f.date(finishedOn(j)!) : "", ref(j)].filter(Boolean).join(" · ")}</p>
               </div>
               <div className="flex flex-col items-end gap-1">

@@ -152,7 +152,8 @@ export function normalizeBatch(raw: unknown): BatchView | null {
     farmer: real(r.farmer?.publicName) || real(r.farmerName),
     centre: [real(r.centre?.name) || real(r.aggregationCenter), real(r.centre?.county)].filter(Boolean).join(", "),
     receivedAt: real(r.receivedAt) || firstIn?.at || "",
-    harvestDate: real(r.harvestDate),
+    // A server that does not know the harvest day falls back to the stock-in day: do not show that as "Harvested".
+    harvestDate: real(r.harvestDate) && real(r.harvestDate).slice(0, 10) !== (real(r.receivedAt) || firstIn?.at || "").slice(0, 10) && r.harvestDateKnown !== false ? real(r.harvestDate) : "",
     receipt: real(r.receiptNumber) || real(r.receiptId),
     events,
   };
