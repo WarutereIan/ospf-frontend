@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCatalog } from "@/contexts/CatalogContext";
 import { isNetworkFailure } from "@/components/ui/error-state";
-import { translateIn, type TFunction, type TranslationKey } from "@/i18n";
+import { translateIn, useT, type TFunction, type TranslationKey } from "@/i18n";
+import { isUngraded } from "@/lib/grade";
 import { formatDate, nairobiToday } from "@/lib/format";
 import { farmerOrderGroup } from "@/lib/status";
 import "@/i18n/ns/farmer";
@@ -53,6 +54,21 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, deps: read
   const reload = useCallback(() => setTick((n) => n + 1), []);
   const setData = useCallback((updater: (prev: T | undefined) => T | undefined) => setDataState(updater), []);
   return { data, error, loading, reload, setData };
+}
+
+/**
+ * Grade words for a listing: "Grade A", or "Not graded yet — the centre will grade it" for a
+ * listing the farmer left for the centre to grade (API value UNGRADED, never shown raw).
+ */
+export function useGradeText(): (grade: string | null | undefined) => string {
+  const t = useT();
+  return useCallback(
+    (grade) => {
+      if (isUngraded(grade)) return t("common.grade.ungraded");
+      return grade ? t("farmer.common.grade", { grade: String(grade).toUpperCase() }) : "";
+    },
+    [t],
+  );
 }
 
 /** Variety code (KENYA, SPK004…) → its display name from the catalog. */

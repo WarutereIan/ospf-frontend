@@ -4,6 +4,7 @@
  * transporter, input provider, officer, staff). Phone first: 48 px targets,
  * one primary action, plain words from the `ops` namespace.
  */
+import { isUngraded } from "@/lib/grade";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { IconMinus, IconPhone, IconPlus, IconX } from "@tabler/icons-react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
@@ -337,7 +338,8 @@ export function useVarietyLabel() {
 export function useGradeLabel() {
   const t = useT();
   return useCallback(
-    (g: string | null | undefined) => (g ? t("ops.common.grade", { grade: String(g).toUpperCase() }) : t("ops.common.gradeUnknown")),
+    (g: string | null | undefined) =>
+      isUngraded(g) ? t("common.grade.ungraded") : g ? t("ops.common.grade", { grade: String(g).toUpperCase() }) : t("ops.common.gradeUnknown"),
     [t],
   );
 }

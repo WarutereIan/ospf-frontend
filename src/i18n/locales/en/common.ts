@@ -4,6 +4,10 @@
  * second person (see DESIGN.md "Copy").
  */
 const common = {
+  grade: {
+    ungraded: "Not graded yet — the centre will grade it",
+    ungradedShort: "Not graded yet",
+  },
   brand: {
     name: "OFSP Marketplace",
     ussdCode: "*789*3030#",

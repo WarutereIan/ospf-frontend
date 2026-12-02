@@ -1,3 +1,5 @@
+import { UNGRADED, isUngraded } from "@/lib/grade";
+import { StatusChip } from "@/components/ui/status-chip";
 import { useEffect, useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { nairobiToday } from "@/lib/format";
@@ -228,11 +230,13 @@ function ListingCard({
             {t("buyer.sweetPotatoes", { variety })}
           </h2>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {grade && (
+            {grade ? (
               <span className="inline-flex min-h-7 items-center rounded-full bg-success-tint px-2.5 text-sm font-semibold text-success-ink">
                 {t("buyer.grade", { grade })}
               </span>
-            )}
+            ) : isUngraded(listing.qualityGrade) ? (
+              <StatusChip tone="info" size="sm" label={t("common.grade.ungraded")} />
+            ) : null}
             <span className="text-sm text-muted-foreground">{labels.productType(listing.productType)}</span>
           </div>
           <p className="mt-auto flex flex-wrap items-baseline gap-x-1.5">
@@ -354,6 +358,7 @@ function FiltersForm({ value, onApply, onDone }: { value: Filters; onApply: (f: 
                 { value: "A", label: t("buyer.gradeShort.A") },
                 { value: "B", label: t("buyer.gradeShort.B") },
                 { value: "C", label: t("buyer.gradeShort.C") },
+                { value: UNGRADED, label: t("common.grade.ungradedShort") },
               ]}
             />
           </Field>

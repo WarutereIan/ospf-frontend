@@ -6,6 +6,10 @@ import type { PartialMessages } from "../../types";
 import type en from "../en/common";
 
 const common: PartialMessages<typeof en> = {
+  grade: {
+    ungraded: "Bado haijapangwa daraja — kituo kitapanga",
+    ungradedShort: "Bado haijapangwa daraja",
+  },
   brand: {
     name: "OFSP Marketplace",
     ussdCode: "*789*3030#",

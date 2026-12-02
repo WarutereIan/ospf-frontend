@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- small shared helpers for the buyer screens */
+import { isUngraded } from "@/lib/grade";
 import { useCallback } from "react";
 import { IconCheck, IconStar, IconStarFilled } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ export function useBuyerLabels() {
   );
   const grade = useCallback(
     (g: string | null | undefined) => {
+      if (isUngraded(g)) return t("common.grade.ungraded");
       const letter = gradeLetter(g);
       return letter ? t("buyer.grade", { grade: letter }) : "";
     },

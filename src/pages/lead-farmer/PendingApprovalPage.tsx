@@ -37,7 +37,8 @@ import {
   type PendingListing,
   type ReturnReasonCode,
 } from "@/services/farmerService";
-import { actionError, isTodayInNairobi, useLoad, useVarietyLabel } from "@/components/farmer/farmer-utils";
+import { actionError, isTodayInNairobi, useGradeText, useLoad, useVarietyLabel } from "@/components/farmer/farmer-utils";
+import { isUngraded } from "@/lib/grade";
 import { nairobiToday } from "@/lib/format";
 import "@/i18n/ns/farmer";
 
@@ -106,6 +107,7 @@ function ApprovalCard({
   const t = useT();
   const f = useFormat();
   const variety = useVarietyLabel();
+  const gradeText = useGradeText();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const name = personName(listing.farmer) || t("common.roles.farmer");
@@ -141,8 +143,9 @@ function ApprovalCard({
       <div>
         <p className="text-xl font-bold">
           {variety(listing.variety)}
-          <span className="font-semibold text-muted-foreground"> · {t("farmer.common.grade", { grade: listing.qualityGrade })}</span>
+          {!isUngraded(listing.qualityGrade) && <span className="font-semibold text-muted-foreground"> · {gradeText(listing.qualityGrade)}</span>}
         </p>
+        {isUngraded(listing.qualityGrade) && <StatusChip tone="info" label={t("common.grade.ungraded")} className="mt-1" />}
         <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
           <Money amount={listing.pricePerKg} perKg size="lg" />
           <span className="text-lg font-semibold tabular-nums">{f.kg(listing.quantity)}</span>

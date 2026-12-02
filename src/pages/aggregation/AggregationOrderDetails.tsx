@@ -3,6 +3,7 @@
  * the buyer (records the stock-out, batch prefilled) → Collected. The next step
  * is the sticky action at the bottom on phones.
  */
+import { isUngraded } from "@/lib/grade";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { IconCheck, IconCircleDashed } from "@tabler/icons-react";
@@ -256,7 +257,7 @@ function ReleaseDialog({
         orderId: order.id,
         variety: order.variety,
         quantity: qty,
-        qualityGrade: String(chosen?.qualityGrade ?? order.listing?.qualityGrade ?? "B").toUpperCase(),
+        qualityGrade: String(chosen?.qualityGrade ?? (isUngraded(order.listing?.qualityGrade) ? null : order.listing?.qualityGrade) ?? "B").toUpperCase(),
         ...(chosen ? { batchId: chosen.batchId } : {}),
         buyerId: order.buyer?.id,
         buyerName: personName(order.buyer) || undefined,

@@ -232,7 +232,8 @@ export async function getMyListings(farmerId: string, signal?: AbortSignal): Pro
 export interface NewListing {
   variety: string;
   quantity: number;
-  qualityGrade: string;
+  /** A / B / C, or leave out to let the collection centre grade it (stored as UNGRADED). */
+  qualityGrade?: string;
   pricePerKg: number;
   county: string;
   subcounty?: string;

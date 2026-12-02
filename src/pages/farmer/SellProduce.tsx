@@ -3,7 +3,7 @@
  * (with today's average) → ready date → photo (optional) and a final check.
  * Validation runs only when the farmer tries to continue.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconArrowLeft, IconArrowRight, IconCamera, IconCheck, IconLoader2, IconTrash } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
@@ -25,7 +25,8 @@ import "@/i18n/ns/farmer";
 
 const STEPS = ["variety", "kg", "price", "ready", "photo"] as const;
 type Step = (typeof STEPS)[number];
-const GRADES = ["A", "B", "C"] as const;
+/** "CENTRE" = let the collection centre grade it (sent without a grade; the default). */
+const GRADES = ["CENTRE", "A", "B", "C"] as const;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 function ChoiceList<V extends string>({
@@ -108,7 +109,7 @@ export function SellProduce() {
   const [tried, setTried] = useState<Partial<Record<Step, boolean>>>({});
   const [varietyCode, setVarietyCode] = useState<string | null>(null);
   const [kg, setKg] = useState("");
-  const [grade, setGrade] = useState<(typeof GRADES)[number] | null>(null);
+  const [grade, setGrade] = useState<(typeof GRADES)[number] | null>("CENTRE");
   const [price, setPrice] = useState("");
   const [ready, setReady] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -136,7 +137,15 @@ export function SellProduce() {
 
   const kgNum = parsePositive(kg);
   const priceNum = parsePositive(price);
-  const avg = varietyCode && grade ? averagePrice(home.data?.prices, varietyCode, grade) : null;
+  const byCentre = grade === "CENTRE";
+  const avg = varietyCode && grade && !byCentre ? averagePrice(home.data?.prices, varietyCode, grade) : null;
+  // Letting the centre grade it: the average over the variety's graded listings (weighted).
+  const avgAny = useMemo(() => {
+    if (!varietyCode || !byCentre) return null;
+    const rows = (home.data?.prices ?? []).filter((p) => p.variety.toUpperCase() === varietyCode.toUpperCase());
+    const n = rows.reduce((sum, p) => sum + (p.listings || 1), 0);
+    return n ? Math.round((rows.reduce((sum, p) => sum + p.avgPricePerKg * (p.listings || 1), 0) / n) * 100) / 100 : null;
+  }, [home.data?.prices, varietyCode, byCentre]);
 
   const errors: Record<Step, string | null> = {
     variety: varietyCode ? null : t("farmer.common.required"),
@@ -204,7 +213,7 @@ export function SellProduce() {
       await createListing({
         variety: varietyCode!,
         quantity: kgNum!,
-        qualityGrade: grade!,
+        ...(grade && grade !== "CENTRE" ? { qualityGrade: grade } : {}),
         pricePerKg: priceNum!,
         county,
         subcounty: p?.subCounty ?? undefined,
@@ -285,7 +294,9 @@ export function SellProduce() {
               <FieldDescription>
                 {avg && varietyCode && grade
                   ? t("farmer.sellForm.priceAverage", { variety: variety(varietyCode), grade, price: f.pricePerKg(avg) })
-                  : t("farmer.sellForm.priceNoAverage")}
+                  : avgAny && varietyCode
+                    ? t("farmer.sellForm.priceAverageAny", { variety: variety(varietyCode), price: f.pricePerKg(avgAny) })
+                    : t("farmer.sellForm.priceNoAverage")}
               </FieldDescription>
               {tried.price && grade && !priceNum && <FieldError>{t("farmer.common.numberRequired")}</FieldError>}
             </Field>
@@ -346,7 +357,7 @@ export function SellProduce() {
               <dl className="mt-2 divide-y divide-border">
                 <ReviewRow label={t("farmer.sellForm.reviewVariety")}>{variety(varietyCode)}</ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewKg")}>{f.kg(kgNum)}</ReviewRow>
-                <ReviewRow label={t("farmer.sellForm.reviewGrade")}>{grade ? t("farmer.common.grade", { grade }) : ""}</ReviewRow>
+                <ReviewRow label={t("farmer.sellForm.reviewGrade")}>{grade === "CENTRE" ? t("common.grade.ungraded") : grade ? t("farmer.common.grade", { grade }) : ""}</ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewPrice")}>{f.pricePerKg(priceNum)}</ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewTotal")}>{kgNum && priceNum ? f.money(kgNum * priceNum) : ""}</ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewReady")}>{ready ? f.date(nairobiDate(ready)) : ""}</ReviewRow>

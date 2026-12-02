@@ -25,7 +25,7 @@ import { announce } from "@/lib/announce";
 import { isApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { acceptOrder, declineOrder, escrowIdOf, getFarmerOrder, personName, type FarmerOrder } from "@/services/farmerService";
-import { actionError, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import { actionError, useGradeText, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
 import { OrderProgress } from "@/components/farmer/OrderProgress";
 import { PaymentClaimText } from "@/components/farmer/PaymentClaim";
 import { usePaymentClaim } from "@/components/farmer/usePaymentClaim";
@@ -147,6 +147,7 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
   const t = useT();
   const f = useFormat();
   const variety = useVarietyLabel();
+  const gradeText = useGradeText();
   const [declineOpen, setDeclineOpen] = useState(false);
   const [accepting, setAccepting] = useState(false);
 
@@ -215,7 +216,7 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
           </div>
           <p className="text-xl font-bold">
             {variety(order.variety)}
-            {grade && <span className="font-semibold text-muted-foreground"> · {t("farmer.common.grade", { grade })}</span>}
+            {grade && <span className="font-semibold text-muted-foreground"> · {gradeText(grade)}</span>}
           </p>
           <p className="mt-1 text-lg tabular-nums">
             {t("farmer.common.kgTimesPrice", { kg: f.kg(order.quantity), price: f.pricePerKg(order.pricePerKg) })}

@@ -35,7 +35,8 @@ import {
   type FarmerHomeData,
   type FarmerListing,
 } from "@/services/farmerService";
-import { actionError, averagePrice, formatCalendarDate, parsePositive, returnedReasonText, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import { actionError, averagePrice, formatCalendarDate, parsePositive, returnedReasonText, useGradeText, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import { isUngraded } from "@/lib/grade";
 import "@/i18n/ns/farmer";
 
 type Prices = FarmerHomeData["prices"];
@@ -195,6 +196,7 @@ function EditPriceSheet({
   const t = useT();
   const f = useFormat();
   const variety = useVarietyLabel();
+  const gradeText = useGradeText();
   const [price, setPrice] = useState("");
   const [kg, setKg] = useState("");
   const [grade, setGrade] = useState("");
@@ -257,7 +259,7 @@ function EditPriceSheet({
     <Sheet open onOpenChange={(o) => !o && !busy && onClose()} title={returned ? t("farmer.editPrice.fixTitle") : t("farmer.editPrice.title")}>
       <form onSubmit={save} noValidate className="flex flex-col gap-4 p-4">
         <p className="text-base">
-          {t("farmer.editPrice.intro", { variety: variety(listing.variety), grade: listing.qualityGrade, kg: f.kg(listing.availableQuantity) })}
+          {t("farmer.editPrice.intro", { variety: variety(listing.variety), grade: gradeText(listing.qualityGrade), kg: f.kg(listing.availableQuantity) })}
         </p>
         <Field>
           <FieldLabel>{t("farmer.editPrice.label")}</FieldLabel>
@@ -274,7 +276,7 @@ function EditPriceSheet({
             </Field>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-base font-semibold">{t("farmer.sellForm.gradeLabel")}</legend>
-              {(["A", "B", "C"] as const).map((g) => (
+              {(["UNGRADED", "A", "B", "C"] as const).map((g) => (
                 <label
                   key={g}
                   className={cn(
@@ -283,7 +285,7 @@ function EditPriceSheet({
                   )}
                 >
                   <input type="radio" name="fix-grade" checked={grade === g} onChange={() => setGrade(g)} className="size-5 accent-[var(--primary)]" />
-                  {t(`farmer.sellForm.grades.${g}`)}
+                  {t(`farmer.sellForm.grades.${g === "UNGRADED" ? "CENTRE" : g}`)}
                 </label>
               ))}
             </fieldset>
@@ -327,6 +329,7 @@ function ListingCard({ listing, onEdit }: { listing: FarmerListing; onEdit: () =
   const t = useT();
   const f = useFormat();
   const variety = useVarietyLabel();
+  const gradeText = useGradeText();
   const status = normalizeStatus(listing.status);
   const returned = status === "REVISION_REQUESTED";
   const editable = ["ACTIVE", "PENDING_LEAD_APPROVAL", "REVISION_REQUESTED"].includes(status);
@@ -344,9 +347,14 @@ function ListingCard({ listing, onEdit }: { listing: FarmerListing; onEdit: () =
         <div className="min-w-0 flex-1">
           <p className="text-lg font-bold">
             {variety(listing.variety)}
-            <span className="font-semibold text-muted-foreground"> · {t("farmer.common.grade", { grade: listing.qualityGrade })}</span>
+            {!isUngraded(listing.qualityGrade) && (
+              <span className="font-semibold text-muted-foreground"> · {gradeText(listing.qualityGrade)}</span>
+            )}
           </p>
-          <StatusChip kind="listing" status={listing.status} className="mt-1" />
+          <div className="mt-1 flex flex-wrap gap-2">
+            <StatusChip kind="listing" status={listing.status} />
+            {isUngraded(listing.qualityGrade) && <StatusChip tone="info" label={t("common.grade.ungraded")} />}
+          </div>
         </div>
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
