@@ -220,7 +220,7 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
           {t("ops.transport.jobs.for")} <span className="font-semibold">{requester}</span>
         </span>
         {num(job.agreedCost) > 0 ? (
-          <span className="flex items-baseline gap-2">
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <span className="text-sm text-muted-foreground">{t("ops.transport.jobs.agreedPrice")}</span>
             <Money amount={job.agreedCost} />
           </span>
@@ -360,8 +360,10 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
  */
 export function JobStatusChip({ job, waiting }: { job: TransportRequest; waiting?: boolean }) {
   const t = useT();
-  if (waiting) return <StatusChip tone="warning" label={t("ops.transport.jobs.waitingChip")} />;
-  return <StatusChip kind="transportRequest" status={job.status} />;
+  // Long Kiswahili words may break at very large text instead of widening the page.
+  const wrap = "[&_span]:[overflow-wrap:anywhere]";
+  if (waiting) return <StatusChip tone="warning" className={wrap} label={t("ops.transport.jobs.waitingChip")} />;
+  return <StatusChip kind="transportRequest" status={job.status} className={wrap} />;
 }
 
 /** A delivery of an order that leaves a collection centre (the centre must release it first). */
