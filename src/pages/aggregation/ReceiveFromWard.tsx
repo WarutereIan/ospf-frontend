@@ -212,7 +212,6 @@ export function ReceiveFromWard() {
       {activeCheck && (
         <SecondCheckDialog
           check={activeCheck}
-          centerId={center?.id ?? ""}
           onClose={() => {
             setChecking(null);
             setHandled(focusTx);
@@ -390,7 +389,7 @@ function ReceiveDialog({
 }
 
 /** Finish a pending second quality check (transfer received without a grade). */
-function SecondCheckDialog({ check, centerId, onClose, onDone }: { check: PendingCheck; centerId: string; onClose: () => void; onDone: () => Promise<void> | void }) {
+function SecondCheckDialog({ check, onClose, onDone }: { check: PendingCheck; onClose: () => void; onDone: () => Promise<void> | void }) {
   const t = useT();
   const variety = useVarietyLabel();
   const errorText = useErrorText();
@@ -409,10 +408,6 @@ function SecondCheckDialog({ check, centerId, onClose, onDone }: { check: Pendin
     try {
       await aggParityApi.completeQualityCheck({
         transactionId: txId,
-        centerId: check.centerId ?? centerId,
-        variety: check.transaction?.variety ?? check.variety ?? "",
-        quantity: num(check.transaction?.quantity ?? check.quantity),
-        batchId: check.batchId ?? check.transaction?.batchId ?? undefined,
         qualityGrade: g,
         ...gradingFields(grading),
         photos,

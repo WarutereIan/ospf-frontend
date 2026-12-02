@@ -442,8 +442,6 @@ export interface StockReceipt {
 
 // ---------------------------------------------------------------- API
 
-const GRADE_SCORE: Record<Grade, number> = { A: 90, B: 80, C: 70 };
-
 export const aggParityApi = {
   centers: () => apiGet<unknown>("/aggregation/centers", undefined, quiet).then((r) => list<AggCenterFull>(r)),
 
@@ -460,11 +458,20 @@ export const aggParityApi = {
     body: GradingInput & { decision: "APPROVE" | "REJECT"; qualityGrade?: Grade; reason?: string; notes?: string; photos?: string[] },
   ) => apiPost<{ orderStatus?: string } & Record<string, unknown>>(`/aggregation/orders/${orderId}/quality-check`, clean(body), quiet),
 
-  /** Complete a pending secondary quality check (ward transfer received without a grade). */
-  /** The check DTO needs the centre, variety, kg and a score; the grade's score (A 90, B 80, C 70) passes it. */
+  /**
+   * Complete a pending secondary quality check (ward transfer received without a grade). The server
+   * takes centre, variety, kg and batch from the transfer; we send only the grade and decision.
+   */
   completeQualityCheck: (
-    body: GradingInput & { transactionId: string; centerId: string; variety: string; quantity: number; batchId?: string; qualityGrade: Grade; notes?: string; photos?: string[] },
-  ) => apiPost<unknown>("/aggregation/quality-checks", clean({ ...body, qualityScore: GRADE_SCORE[body.qualityGrade] }), quiet),
+    body: GradingInput & { transactionId: string; qualityGrade: Grade; notes?: string; photos?: string[] },
+  ) => {
+    const { transactionId, ...rest } = body;
+    return apiPost<unknown>(
+      `/aggregation/stock-transactions/${transactionId}/complete-quality-check`,
+      clean({ decision: "APPROVE", ...rest }),
+      quiet,
+    );
+  },
   pendingQualityChecks: (params: { centerId?: string; transactionId?: string }) =>
     optional(() =>
       apiGet<unknown>("/aggregation/quality-checks", { ...params, limit: 50 }, quiet).then((r) =>
