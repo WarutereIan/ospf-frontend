@@ -24,10 +24,11 @@ export function NotificationBell({ className }: { className?: string }) {
     });
   }, [fetchNotifications, userId]);
 
+  const shown = unreadCount > 9 ? "9+" : String(unreadCount);
   return (
     <Link
       to={PATHS.notifications}
-      aria-label={t("common.shell.notificationsUnread", { count: unreadCount })}
+      aria-label={t("common.shell.notificationsUnread", { count: unreadCount, shown })}
       className={cn("relative flex size-12 shrink-0 items-center justify-center rounded-lg text-foreground hover:bg-muted", className)}
     >
       <IconBell aria-hidden="true" className="size-6" />
@@ -36,7 +37,7 @@ export function NotificationBell({ className }: { className?: string }) {
           aria-hidden="true"
           className="absolute top-1.5 right-1.5 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-sm leading-5 font-bold text-destructive-foreground"
         >
-          {unreadCount > 9 ? "9+" : unreadCount}
+          {shown}
         </span>
       )}
     </Link>

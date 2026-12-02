@@ -117,8 +117,8 @@ const common: PartialMessages<typeof en> = {
     moreTitle: "Zaidi",
     notificationsUnread: {
       zero: "Arifa",
-      one: "Arifa, 1 haijasomwa",
-      other: "Arifa, {count} hazijasomwa",
+      one: "{shown} arifa haijasomwa",
+      other: "{shown} arifa hazijasomwa",
     },
     signedInAs: "Umeingia kama {name}",
     signedInAsRole: "Umeingia kama {name} ({role})",
@@ -219,7 +219,16 @@ const common: PartialMessages<typeof en> = {
   notifications: {
     title: "Arifa",
     empty: "Bado hakuna arifa.",
-    unread: "Hazijasomwa",
+    unread: "Haijasomwa",
+    allRead: "Arifa zote zimewekwa kuwa zimesomwa.",
+    markAllFailed: "Imeshindikana kuziweka kuwa zimesomwa. Jaribu tena.",
+    toastRegion: "Ujumbe ({hotkey})",
+    toastLabel: "Ujumbe",
+  },
+  notFound: {
+    title: "Ukurasa haupatikani",
+    body: "Ukurasa huu haupo au umehamishwa. Angalia kiungo, au rudi mwanzo.",
+    code: "Hitilafu 404",
   },
 };
 

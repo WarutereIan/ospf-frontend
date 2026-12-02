@@ -1,4 +1,5 @@
 import { useToast } from "@/hooks/use-toast"
+import { useT } from "@/i18n"
 import {
   Toast,
   ToastClose,
@@ -10,9 +11,10 @@ import {
 
 export function Toaster() {
   const { toasts } = useToast()
+  const t = useT()
 
   return (
-    <ToastProvider>
+    <ToastProvider label={t("common.notifications.toastLabel")}>
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
           <Toast key={id} {...props}>
@@ -27,7 +29,7 @@ export function Toaster() {
           </Toast>
         )
       })}
-      <ToastViewport />
+      <ToastViewport label={t("common.notifications.toastRegion", { hotkey: "F8" })} />
     </ToastProvider>
   )
 }

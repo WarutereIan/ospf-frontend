@@ -1,28 +1,61 @@
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { IconHome } from "@tabler/icons-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { Layout } from "@/components/layout/Layout";
+import { PublicShell } from "@/components/layout/PublicShell";
+import { AuthShell } from "@/pages/auth/AuthShell";
+import { useAuth } from "@/contexts/AuthContext";
+import { homePathForRole } from "@/lib/navigation";
+import { useT } from "@/i18n";
+import { cn } from "@/lib/utils";
 
-export function NotFoundPage() {
+/** "Page not found" inside the app shell (signed in): h1 in <main>, "Go to home" = the role's landing route. */
+function SignedInNotFound() {
+  const t = useT();
+  const { role } = useAuth();
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md text-center">
-        <CardHeader>
-          <div className="mx-auto mb-4 text-6xl font-bold text-muted-foreground">404</div>
-          <CardTitle className="text-2xl">Page Not Found</CardTitle>
-          <CardDescription>
-            The page you're looking for doesn't exist or has been moved.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Link to="/">
-            <Button className="w-full">
-              <IconHome className="mr-2 h-4 w-4" />
-              Go Home
-            </Button>
-          </Link>
-        </CardContent>
-      </Card>
+    <div className="mx-auto flex w-full max-w-xl flex-col">
+      <PageHeader title={t("common.notFound.title")} mobileTitle="page" />
+      <p className="text-sm font-semibold text-muted-foreground">{t("common.notFound.code")}</p>
+      <p className="mt-1 text-base text-foreground">{t("common.notFound.body")}</p>
+      <Button size="lg" className="mt-6 w-full sm:w-fit" nativeButton={false} render={<Link to={homePathForRole(role)} />}>
+        <IconHome aria-hidden="true" className="size-5" />
+        {t("common.actions.goHome")}
+      </Button>
     </div>
+  );
+}
+
+/** Public "Page not found": brand + language switch, "Go to home" = the landing page. */
+function PublicNotFound() {
+  const t = useT();
+  return (
+    <AuthShell title={t("common.notFound.title")} description={t("common.notFound.body")}>
+      <p className="text-sm font-semibold text-muted-foreground">{t("common.notFound.code")}</p>
+      <a href="/" className={cn(buttonVariants({ size: "lg" }), "w-full")}>
+        <IconHome aria-hidden="true" className="size-5" />
+        {t("common.actions.goHome")}
+      </a>
+    </AuthShell>
+  );
+}
+
+/** Route element for unknown paths (`*`). */
+export function NotFoundRoute() {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return <PageSkeleton className="min-h-dvh p-4" />;
+  if (isAuthenticated) {
+    return (
+      <Layout>
+        <SignedInNotFound />
+      </Layout>
+    );
+  }
+  return (
+    <PublicShell>
+      <PublicNotFound />
+    </PublicShell>
   );
 }

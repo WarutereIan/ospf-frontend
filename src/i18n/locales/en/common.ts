@@ -113,10 +113,11 @@ const common = {
     openMenu: "Open menu",
     closeMenu: "Close menu",
     moreTitle: "More",
+    /** Bell link name: starts with the badge text `{shown}` ("3", "9+") — WCAG 2.5.3. */
     notificationsUnread: {
       zero: "Notifications",
-      one: "Notifications, 1 unread",
-      other: "Notifications, {count} unread",
+      one: "{shown} unread notification",
+      other: "{shown} unread notifications",
     },
     signedInAs: "Signed in as {name}",
     signedInAsRole: "Signed in as {name} ({role})",
@@ -216,7 +217,18 @@ const common = {
   notifications: {
     title: "Notifications",
     empty: "No notifications yet.",
+    /** Chip on one notification card. */
     unread: "Unread",
+    allRead: "All notifications marked as read.",
+    markAllFailed: "Could not mark them as read. Try again.",
+    /** Screen-reader name of the pop-up messages area; {hotkey} is the keyboard shortcut (F8). */
+    toastRegion: "Messages ({hotkey})",
+    toastLabel: "Message",
+  },
+  notFound: {
+    title: "Page not found",
+    body: "This page does not exist or has moved. Check the link, or go back to the start.",
+    code: "Error 404",
   },
 };
 

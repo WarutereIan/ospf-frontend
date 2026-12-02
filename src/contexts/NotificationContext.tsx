@@ -17,6 +17,7 @@ import {
   getNotifications,
   getNotificationById,
   markNotificationAsRead,
+  markAllNotificationsAsRead,
   archiveNotification,
   deleteNotification,
   getAlerts,
@@ -48,6 +49,8 @@ interface NotificationContextType {
   fetchNotifications: (filters?: NotificationFilters) => Promise<void>;
   fetchNotificationById: (id: string) => Promise<void>;
   markAsRead: (id: string) => Promise<void>;
+  /** PUT /notifications/read-all; marks the loaded list read. Throws on failure. */
+  markAllAsRead: () => Promise<void>;
   archive: (id: string) => Promise<void>;
   delete: (id: string) => Promise<void>;
   fetchAlerts: () => Promise<void>;
@@ -253,6 +256,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
   }, [filters]);
 
+  const markAllAsRead = useCallback(async () => {
+    await markAllNotificationsAsRead();
+    setNotifications((list) => list.map((n) => (n.status === "unread" ? { ...n, status: "read" as const, isRead: true } : n)));
+    getNotificationStats().then(setStats).catch(() => undefined);
+  }, []);
+
   const archive = useCallback(async (id: string) => {
     setIsLoading(true);
     setError(null);
@@ -335,6 +344,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     fetchNotifications,
     fetchNotificationById,
     markAsRead,
+    markAllAsRead,
     archive,
     delete: deleteAction,
     fetchAlerts,

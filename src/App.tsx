@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { type ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ProfileProvider } from "@/contexts/ProfileContext";
@@ -18,7 +18,9 @@ import { VercelAnalytics } from "@/components/layout/VercelAnalytics";
 import { Toaster } from "@/components/ui/toaster";
 import { PushNotificationPrompt } from "@/components/notifications/PushNotificationPrompt";
 import { LoginPage } from "@/pages/auth/LoginPage";
-import { NotFoundPage } from "@/pages/NotFoundPage";
+import { NotFoundRoute } from "@/pages/NotFoundPage";
+import { LEGACY_LINK_PATTERNS, legacyLinkTarget } from "@/lib/notification-links";
+import { homePathForRole } from "@/lib/navigation";
 import {
   RegisterPage,
   ForgotPasswordPage,
@@ -133,6 +135,13 @@ function BuyerRateRedirect() {
   return <Navigate to={`/dashboard/buyer/orders/${encodeURIComponent(orderId)}`} replace />;
 }
 
+/** Old notification / SMS links (`/orders/:id`, `/transport/:id`, …) → the right screen for the role. */
+function LegacyLinkRedirect() {
+  const { role } = useAuth();
+  const { pathname } = useLocation();
+  return <Navigate to={legacyLinkTarget(pathname, role) ?? homePathForRole(role)} replace />;
+}
+
 function LandingPageRedirect() {
   window.location.replace("/landing-page.html");
   return null;
@@ -155,8 +164,9 @@ export function App() {
                 <Route path="/verify" element={<VerifyBatchPage />} />
                 <Route path="/unauthorized" element={<UnauthorizedPage />} />
                 <Route path="/" element={<LandingPageRedirect />} />
-                <Route path="*" element={<NotFoundPage />} />
               </Route>
+              {/* Unknown paths: inside the app shell when signed in, a simple public page otherwise */}
+              <Route path="*" element={<NotFoundRoute />} />
 
               {/* Signed-in routes inside the app shell */}
               <Route element={<Layout />}>
@@ -265,6 +275,10 @@ export function App() {
             {/* Account - available to all logged-in users */}
             <Route path="/dashboard/change-password" element={<ChangePasswordPage />} />
             <Route path="/dashboard/profile" element={<ProfileSettingsPage />} />
+            {/* Old notification links: redirect to the role's screen (src/lib/notification-links.ts) */}
+            {LEGACY_LINK_PATTERNS.map((pattern) => (
+              <Route key={pattern} path={pattern} element={<LegacyLinkRedirect />} />
+            ))}
               </Route>
             </Routes>
           </UserScopedProviders>
