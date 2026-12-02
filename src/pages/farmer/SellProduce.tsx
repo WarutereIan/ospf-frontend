@@ -1,6 +1,7 @@
 /**
- * "Sell produce": a full-screen step form — variety → kg → grade and price
- * (with today's average) → ready date → photo (optional) and a final check.
+ * "Sell produce": a full-screen step form — what (product type, variety) → kg
+ * → grade and price (with today's average) → dates (harvested on, ready from)
+ * → collection centre → photos (up to 6), description and a final check.
  * Validation runs only when the farmer tries to continue.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -19,15 +20,17 @@ import { showError, showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
 import { cn } from "@/lib/utils";
 import { uploadImage } from "@/services/uploadService";
-import { createListing, getFarmerHome, getMyAccount } from "@/services/farmerService";
+import { createListing, getCollectionCentres, getFarmerHome, getMyAccount } from "@/services/farmerService";
+import { Textarea } from "@/components/ui/textarea";
 import { actionError, averagePrice, nairobiDate, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
 import "@/i18n/ns/farmer";
 
-const STEPS = ["variety", "kg", "price", "ready", "photo"] as const;
+const STEPS = ["variety", "kg", "price", "ready", "centre", "photo"] as const;
 type Step = (typeof STEPS)[number];
 /** "CENTRE" = let the collection centre grade it (sent without a grade; the default). */
 const GRADES = ["CENTRE", "A", "B", "C"] as const;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const MAX_PHOTOS = 6;
 
 function ChoiceList<V extends string>({
   name,
@@ -101,19 +104,23 @@ export function SellProduce() {
   const f = useFormat();
   const navigate = useNavigate();
   const variety = useVarietyLabel();
-  const { varieties } = useCatalog();
+  const { varieties, productTypes } = useCatalog();
   const home = useLoad((signal) => getFarmerHome(signal), []);
   const account = useLoad((signal) => getMyAccount(signal), []);
+  const centres = useLoad((signal) => getCollectionCentres(signal).catch(() => []), []);
 
   const [step, setStep] = useState<Step>("variety");
   const [tried, setTried] = useState<Partial<Record<Step, boolean>>>({});
   const [varietyCode, setVarietyCode] = useState<string | null>(null);
+  const [productType, setProductType] = useState<string>("FRESH_ROOTS");
+  const [harvested, setHarvested] = useState("");
+  const [centreId, setCentreId] = useState<string | null>(null);
+  const [description, setDescription] = useState("");
   const [kg, setKg] = useState("");
   const [grade, setGrade] = useState<(typeof GRADES)[number] | null>("CENTRE");
   const [price, setPrice] = useState("");
   const [ready, setReady] = useState("");
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<Array<{ file: File; url: string }>>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -131,9 +138,17 @@ export function SellProduce() {
     headingRef.current?.focus();
   }, [step]);
 
-  useEffect(() => () => {
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-  }, [photoUrl]);
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
+
+  // Prefill the centre from the farmer's profile (or the only centre there is).
+  const assignedCentre = account.data?.profile?.aggregationCenterId ?? null;
+  useEffect(() => {
+    if (centreId || !centres.data) return;
+    const pick = centres.data.find((c) => c.id === assignedCentre)?.id ?? (centres.data.length === 1 ? centres.data[0].id : null);
+    if (pick) setCentreId(pick);
+  }, [centres.data, assignedCentre, centreId]);
 
   const kgNum = parsePositive(kg);
   const priceNum = parsePositive(price);
@@ -151,7 +166,14 @@ export function SellProduce() {
     variety: varietyCode ? null : t("farmer.common.required"),
     kg: kgNum ? null : t("farmer.common.numberRequired"),
     price: !grade ? t("farmer.common.required") : !priceNum ? t("farmer.common.numberRequired") : null,
-    ready: !ready ? t("farmer.common.required") : ready < today ? t("farmer.sellForm.readyPast") : null,
+    ready: !harvested
+      ? t("farmer.sellMore.harvestedRequired")
+      : harvested > today
+        ? t("farmer.sellMore.harvestedFuture")
+        : ready && ready < today
+          ? t("farmer.sellForm.readyPast")
+          : null,
+    centre: (centres.data?.length ?? 0) > 0 && !centreId ? t("farmer.sellMore.centreRequired") : null,
     photo: null,
   };
   const show = (s: Step) => (tried[s] ? errors[s] : null);
@@ -166,22 +188,21 @@ export function SellProduce() {
   };
   const back = () => (index === 0 ? navigate(PATHS.farmerSell) : setStep(STEPS[index - 1]));
 
-  const pickPhoto = (file: File | undefined) => {
+  const pickPhotos = (list: FileList | null) => {
     setPhotoError(null);
-    if (!file) return;
-    if (file.size > MAX_PHOTO_BYTES) {
-      setPhotoError(t("farmer.sellForm.photoTooBig"));
-      return;
-    }
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    setPhoto(file);
-    setPhotoUrl(URL.createObjectURL(file));
-  };
-  const removePhoto = () => {
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    setPhoto(null);
-    setPhotoUrl(null);
+    if (!list) return;
+    const room = MAX_PHOTOS - photos.length;
+    const files = Array.from(list);
+    const tooBig = files.filter((file) => file.size > MAX_PHOTO_BYTES);
+    const ok = files.filter((file) => file.size <= MAX_PHOTO_BYTES && file.type.startsWith("image/"));
+    if (tooBig.length) setPhotoError(t("farmer.sellForm.photoTooBig"));
+    else if (ok.length > room) setPhotoError(t("farmer.sellMore.photosMax", { count: MAX_PHOTOS }));
+    setPhotos((prev) => [...prev, ...ok.slice(0, Math.max(0, room)).map((file) => ({ file, url: URL.createObjectURL(file) }))]);
     if (fileRef.current) fileRef.current.value = "";
+  };
+  const removePhoto = (url: string) => {
+    URL.revokeObjectURL(url);
+    setPhotos((prev) => prev.filter((p) => p.url !== url));
   };
 
   const county = account.data?.profile?.county ?? account.data?.county ?? null;
@@ -198,10 +219,10 @@ export function SellProduce() {
       return;
     }
     setBusy(true);
-    let photos: string[] | undefined;
-    if (photo) {
+    let photoUrls: string[] | undefined;
+    if (photos.length) {
       try {
-        photos = [(await uploadImage(photo)).url];
+        photoUrls = (await Promise.all(photos.map((p) => uploadImage(p.file)))).map((r) => r.url);
       } catch {
         setBusy(false);
         setPhotoError(t("farmer.sellForm.uploadFailed"));
@@ -220,8 +241,12 @@ export function SellProduce() {
         ward: p?.ward ?? undefined,
         village: p?.village ?? undefined,
         location: p?.village || p?.ward || p?.subCounty || county,
-        expectedReadyAt: nairobiDate(ready).toISOString(),
-        photos,
+        harvestedAt: nairobiDate(harvested).toISOString(),
+        ...(ready ? { readyFrom: nairobiDate(ready).toISOString() } : {}),
+        productType,
+        ...(centreId ? { aggregationCenterId: centreId } : {}),
+        ...(description.trim() ? { description: description.trim() } : {}),
+        photos: photoUrls,
       });
       markFarmerActionDone();
       showSuccess(t("farmer.sellForm.created"));
@@ -234,6 +259,10 @@ export function SellProduce() {
     }
   };
 
+  const productOptions = productTypes.filter((p) => p.isActive !== false).map((p) => ({ value: p.code, label: p.label || p.code }));
+  const centreName = centres.data?.find((c) => c.id === centreId)?.name ?? "";
+  const stepTitle = (s: Step) => (s === "ready" || s === "centre" || s === "photo" || s === "variety" ? t(`farmer.sellMore.steps.${s}`) : t(`farmer.sellForm.steps.${s}`));
+
   const varietyOptions = varieties
     .filter((v) => v.isActive !== false)
     .map((v) => ({ value: v.code, label: v.label || variety(v.code) }));
@@ -244,21 +273,31 @@ export function SellProduce() {
 
       <div className="mb-4">
         <p className="text-sm font-semibold text-muted-foreground">{t("farmer.common.stepOf", { current: index + 1, total: STEPS.length })}</p>
-        <div className="mt-2 grid grid-cols-5 gap-1" aria-hidden="true">
+        <div className="mt-2 grid grid-cols-6 gap-1" aria-hidden="true">
           {STEPS.map((s, i) => (
             <span key={s} className={cn("h-1.5 rounded-full", i <= index ? "bg-primary" : "bg-border")} />
           ))}
         </div>
         <h2 ref={headingRef} tabIndex={-1} className="mt-3 text-2xl font-bold outline-none">
-          {t(`farmer.sellForm.steps.${step}`)}
+          {stepTitle(step)}
         </h2>
       </div>
 
       <div className="flex flex-col gap-5">
+        {step === "variety" && productOptions.length > 1 && (
+          <ChoiceList
+            name="product-type"
+            legend={t("farmer.sellMore.productType")}
+            options={productOptions}
+            value={productType}
+            onChange={setProductType}
+          />
+        )}
+
         {step === "variety" && (
           <ChoiceList
             name="variety"
-            hideLegend
+            hideLegend={productOptions.length <= 1}
             legend={t("farmer.sellForm.steps.variety")}
             hint={t("farmer.sellForm.varietyHint")}
             options={varietyOptions}
@@ -304,51 +343,101 @@ export function SellProduce() {
         )}
 
         {step === "ready" && (
-          <Field>
-            <FieldLabel>{t("farmer.sellForm.readyLabel")}</FieldLabel>
-            <Input type="date" min={today} value={ready} onChange={(e) => setReady(e.target.value)} />
-            <FieldDescription>{t("farmer.sellForm.readyHint")}</FieldDescription>
-            {show("ready") && <FieldError>{show("ready")}</FieldError>}
-          </Field>
+          <>
+            <Field>
+              <FieldLabel>{t("farmer.sellMore.harvestedLabel")}</FieldLabel>
+              <Input type="date" max={today} value={harvested} onChange={(e) => setHarvested(e.target.value)} />
+              <FieldDescription>{t("farmer.sellMore.harvestedHint")}</FieldDescription>
+              {tried.ready && (errors.ready === t("farmer.sellMore.harvestedRequired") || errors.ready === t("farmer.sellMore.harvestedFuture")) && (
+                <FieldError>{errors.ready}</FieldError>
+              )}
+            </Field>
+            <Field>
+              <FieldLabel>{t("farmer.sellMore.readyLabel")}</FieldLabel>
+              <Input type="date" min={today} value={ready} onChange={(e) => setReady(e.target.value)} />
+              <FieldDescription>{t("farmer.sellMore.readyHint")}</FieldDescription>
+              {tried.ready && errors.ready === t("farmer.sellForm.readyPast") && <FieldError>{errors.ready}</FieldError>}
+            </Field>
+          </>
         )}
+
+        {step === "centre" &&
+          (centres.data === undefined ? (
+            <p className="text-base text-muted-foreground">{t("common.states.loading")}</p>
+          ) : centres.data.length === 0 ? (
+            <p className="rounded-xl border border-border bg-card p-4 text-base">{t("farmer.sellMore.noCentres")}</p>
+          ) : (
+            <ChoiceList
+              name="centre"
+              legend={t("farmer.sellMore.centreLabel")}
+              hint={assignedCentre ? t("farmer.sellMore.centreHintAssigned") : t("farmer.sellMore.centreHint")}
+              options={centres.data.map((c) => ({
+                value: c.id,
+                label: (
+                  <span className="flex flex-col">
+                    <span>{c.name}</span>
+                    {(c.subCounty || c.county || c.location) && (
+                      <span className="text-sm font-normal text-muted-foreground">{[c.location, c.subCounty, c.county].filter(Boolean).join(", ")}</span>
+                    )}
+                  </span>
+                ),
+              }))}
+              value={centreId}
+              onChange={setCentreId}
+              error={show("centre")}
+            />
+          ))}
 
         {step === "photo" && (
           <>
             <div className="flex flex-col gap-2">
               <label htmlFor="sell-photo" className="text-base font-semibold">
-                {t("farmer.sellForm.photoLabel")}
+                {t("farmer.sellMore.photosLabel")}
               </label>
               <p id="sell-photo-hint" className="text-sm text-muted-foreground">
-                {t("farmer.sellForm.photoHint")}
+                {t("farmer.sellMore.photosHint", { count: MAX_PHOTOS })}
               </p>
               <input
                 ref={fileRef}
                 id="sell-photo"
                 type="file"
                 accept="image/*"
+                multiple
                 aria-describedby="sell-photo-hint"
                 className="sr-only"
-                onChange={(e) => pickPhoto(e.target.files?.[0])}
+                onChange={(e) => pickPhotos(e.target.files)}
               />
-              {photoUrl && <img src={photoUrl} alt={t("farmer.sellForm.photoAlt")} className="max-h-56 w-full rounded-xl object-cover" />}
-              <div className="flex flex-col gap-2 sm:flex-row">
+              {photos.length > 0 && (
+                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label={t("farmer.sellMore.photosLabel")}>
+                  {photos.map((p, i) => (
+                    <li key={p.url} className="flex flex-col gap-1">
+                      <img src={p.url} alt={t("farmer.sellMore.photoAlt", { n: i + 1 })} className="aspect-square w-full rounded-xl object-cover" />
+                      <Button type="button" variant="ghost" className="w-full" onClick={() => removePhoto(p.url)} aria-label={t("farmer.sellMore.photoRemove", { n: i + 1 })}>
+                        <IconTrash aria-hidden="true" />
+                        {t("common.actions.remove")}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {photos.length < MAX_PHOTOS && (
                 <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => fileRef.current?.click()}>
                   <IconCamera aria-hidden="true" />
-                  {photo ? t("farmer.sellForm.photoChange") : t("farmer.sellForm.photoChoose")}
+                  {photos.length ? t("farmer.sellMore.photoAdd") : t("farmer.sellForm.photoChoose")}
                 </Button>
-                {photo && (
-                  <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={removePhoto}>
-                    <IconTrash aria-hidden="true" />
-                    {t("farmer.sellForm.photoRemove")}
-                  </Button>
-                )}
-              </div>
+              )}
               {photoError && (
                 <p role="alert" className="text-sm font-semibold text-destructive">
                   {photoError}
                 </p>
               )}
             </div>
+
+            <Field>
+              <FieldLabel>{t("farmer.sellMore.descriptionLabel")}</FieldLabel>
+              <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={1000} />
+              <FieldDescription>{t("farmer.sellMore.descriptionHint")}</FieldDescription>
+            </Field>
 
             <section aria-labelledby="sell-review" className="rounded-xl border border-border bg-card p-4">
               <h3 id="sell-review" className="text-lg font-bold">
@@ -360,8 +449,10 @@ export function SellProduce() {
                 <ReviewRow label={t("farmer.sellForm.reviewGrade")}>{grade === "CENTRE" ? t("common.grade.ungraded") : grade ? t("farmer.common.grade", { grade }) : ""}</ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewPrice")}>{f.pricePerKg(priceNum)}</ReviewRow>
                 <ReviewRow label={t("farmer.sellForm.reviewTotal")}>{kgNum && priceNum ? f.money(kgNum * priceNum) : ""}</ReviewRow>
-                <ReviewRow label={t("farmer.sellForm.reviewReady")}>{ready ? f.date(nairobiDate(ready)) : ""}</ReviewRow>
-                <ReviewRow label={t("farmer.sellForm.reviewPhoto")}>{photo ? <IconCheck aria-label={t("common.actions.yes")} className="inline size-5 text-success" /> : t("farmer.sellForm.reviewNoPhoto")}</ReviewRow>
+                <ReviewRow label={t("farmer.sellMore.reviewHarvested")}>{harvested ? f.date(nairobiDate(harvested)) : ""}</ReviewRow>
+                <ReviewRow label={t("farmer.sellForm.reviewReady")}>{ready ? f.date(nairobiDate(ready)) : t("farmer.sellMore.reviewReadyNow")}</ReviewRow>
+                {centreName && <ReviewRow label={t("farmer.sellMore.reviewCentre")}>{centreName}</ReviewRow>}
+                <ReviewRow label={t("farmer.sellForm.reviewPhoto")}>{photos.length ? t("farmer.sellMore.photoCount", { count: photos.length }) : t("farmer.sellForm.reviewNoPhoto")}</ReviewRow>
               </dl>
               <p className="mt-3 text-base text-muted-foreground">{t("farmer.sellForm.approvalNote")}</p>
             </section>

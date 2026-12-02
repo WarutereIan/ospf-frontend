@@ -53,14 +53,18 @@ export type NeedsAction =
     }
   | { type: "SET_MPESA_NUMBER" }
   | { type: "LISTING_RETURNED"; listingId: string; variety: string; comment: string | null; reasons?: string[] }
-  /** Backend fix round: the listing's price is far from today's average (shape may grow; fields optional). */
+  /**
+   * The centre listed the farmer's produce at a price the farmer did not choose (UX contract fix round).
+   * "Keep price" = mark `notificationId` read; changing the price clears it too.
+   */
   | {
       type: "CHECK_PRICE";
-      listingId?: string;
+      listingId: string;
       variety?: string | null;
-      qualityGrade?: string | null;
+      kg?: number | null;
       pricePerKg?: number | null;
-      averagePricePerKg?: number | null;
+      marketAvgPricePerKg?: number | null;
+      notificationId?: string | null;
     };
 
 export interface FarmerHomeData {
@@ -86,7 +90,15 @@ export function saveMpesaNumber(mpesaNumber: string): Promise<unknown> {
 export interface MyAccount {
   id: string;
   phone?: string | null;
-  profile?: { county?: string | null; subCounty?: string | null; ward?: string | null; village?: string | null; mpesaNumber?: string | null } | null;
+  profile?: {
+    county?: string | null;
+    subCounty?: string | null;
+    ward?: string | null;
+    village?: string | null;
+    mpesaNumber?: string | null;
+    /** The collection centre the farmer is assigned to (prefills the sell form). */
+    aggregationCenterId?: string | null;
+  } | null;
   county?: string | null;
   subCounty?: string | null;
   ward?: string | null;
@@ -227,6 +239,13 @@ export interface FarmerListing {
   photos?: string[] | null;
   expectedReadyAt?: string | null;
   harvestDate?: string | null;
+  /** Optional advance-order date (parity backend). */
+  readyFrom?: string | null;
+  description?: string | null;
+  productType?: string | null;
+  aggregationCenterId?: string | null;
+  aggregationCenter?: { id: string; name: string; county?: string | null; subCounty?: string | null } | null;
+  batchId?: string | null;
   location?: string | null;
   rejectionReason?: string | null;
   rejectionReasonCodes?: string[] | null;
@@ -255,10 +274,87 @@ export interface NewListing {
   photos?: string[];
   productType?: string;
   quantityUnit?: string;
+  /** Parity backend: required harvest date, optional ready-from date, centre and description. */
+  harvestedAt?: string;
+  readyFrom?: string;
+  aggregationCenterId?: string;
+  description?: string;
 }
 
-export function createListing(data: NewListing): Promise<FarmerListing> {
-  return apiPost<FarmerListing>("/marketplace/listings", { productType: "FRESH_ROOTS", quantityUnit: "kg", ...data }, quiet);
+/** True for a 400 that names fields this (older) backend does not know. */
+function unknownFields(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 400 && /should not exist/i.test(`${error.message} ${JSON.stringify(error.details ?? "")}`);
+}
+
+/**
+ * Creates a listing. An older backend that does not know the new fields
+ * (harvestedAt, readyFrom, centre, description) answers 400 "should not exist":
+ * then the listing is sent the old way (ready date only), so selling still works.
+ */
+export async function createListing(data: NewListing): Promise<FarmerListing> {
+  const body = { productType: "FRESH_ROOTS", quantityUnit: "kg", ...data };
+  try {
+    return await apiPost<FarmerListing>("/marketplace/listings", body, quiet);
+  } catch (error) {
+    if (!unknownFields(error)) throw error;
+    const { harvestedAt, readyFrom, aggregationCenterId: _c, description: _d, ...old } = body;
+    void _c;
+    void _d;
+    return apiPost<FarmerListing>("/marketplace/listings", { ...old, expectedReadyAt: readyFrom ?? harvestedAt ?? old.expectedReadyAt }, quiet);
+  }
+}
+
+export interface CollectionCentreOption {
+  id: string;
+  name: string;
+  county?: string | null;
+  subCounty?: string | null;
+  location?: string | null;
+  status?: string | null;
+}
+
+/** Collection centres a farmer can deliver to (ACTIVE / OPERATIONAL). */
+export async function getCollectionCentres(signal?: AbortSignal): Promise<CollectionCentreOption[]> {
+  const all = asArray<CollectionCentreOption>(await apiGet<unknown>("/aggregation/centers", undefined, { signal }));
+  return all.filter((c) => !c.status || ["ACTIVE", "OPERATIONAL"].includes(String(c.status).toUpperCase()));
+}
+
+/** Edits an own listing (PUT /marketplace/listings/:id; price/grade/variety/photo changes go back for approval). */
+export function updateListing(
+  id: string,
+  fields: Partial<{
+    pricePerKg: number;
+    quantity: number;
+    qualityGrade: string;
+    variety: string;
+    harvestedAt: string;
+    readyFrom: string | null;
+    description: string;
+    aggregationCenterId: string;
+    photos: string[];
+  }>,
+): Promise<FarmerListing> {
+  return apiPut<FarmerListing>(`/marketplace/listings/${encodeURIComponent(id)}`, fields, quiet);
+}
+
+/** "Stop selling": ACTIVE / waiting → INACTIVE (400 while an order is open). */
+export function withdrawListing(id: string): Promise<FarmerListing> {
+  return apiPost<FarmerListing>(`/marketplace/listings/${encodeURIComponent(id)}/withdraw`, undefined, quiet);
+}
+
+/** "Put back on sale": INACTIVE → ACTIVE (or back to the lead farmer). */
+export function relistListing(id: string): Promise<FarmerListing> {
+  return apiPost<FarmerListing>(`/marketplace/listings/${encodeURIComponent(id)}/relist`, undefined, quiet);
+}
+
+/** Delete a listing that never had an order (else 400: withdraw instead). */
+export function deleteListing(id: string): Promise<unknown> {
+  return apiDelete(`/marketplace/listings/${encodeURIComponent(id)}`, quiet);
+}
+
+/** "Keep this price" on a CHECK_PRICE home item: marks its notification read. */
+export function dismissPriceCheck(notificationId: string): Promise<unknown> {
+  return apiPut(`/notifications/${encodeURIComponent(notificationId)}/read`, undefined, quiet);
 }
 
 export function updateListingPrice(id: string, pricePerKg: number): Promise<FarmerListing> {
@@ -287,6 +383,9 @@ export interface BuyerRequest {
   deadline?: string | null;
   deliveryRegion?: string | null;
   deliveryLocation?: string | null;
+  /** The buyer's extra requirements (description on the request). */
+  additionalRequirements?: string | null;
+  notes?: string | null;
   status: string;
   fulfilled?: number;
   buyer?: PersonRef | null;
@@ -340,11 +439,72 @@ export interface PickupBooking {
   bookedAt: string;
   cancelledAt?: string | null;
   pickupConfirmed?: boolean;
+  pickupConfirmedAt?: string | null;
+  batchId?: string | null;
+  qualityGrade?: string | null;
+  /** The pickup receipt, once the pickup was confirmed. */
+  pickupReceipt?: PickupReceipt | null;
   slot?: {
     startTime?: string | null;
     endTime?: string | null;
     schedule?: PickupSchedule | null;
   } | null;
+}
+
+export interface PickupReceipt {
+  id: string;
+  receiptNumber: string;
+  batchId: string;
+  qrCode?: string | null;
+  quantity: number;
+  variety: string;
+  qualityGrade?: string | null;
+  pickupLocation?: string | null;
+  pickupDate: string;
+  pickupTime?: string | null;
+  notes?: string | null;
+}
+
+/** "My produce was collected": the booking farmer confirms the pickup (creates the pending stock-in and receipt). */
+export function confirmPickupCollected(bookingId: string, body: { variety: string; qualityGrade: "A" | "B" | "C"; notes?: string }): Promise<PickupBooking> {
+  return apiPost<PickupBooking>(`/transport/pickup-slots/bookings/${encodeURIComponent(bookingId)}/confirm`, body, quiet);
+}
+
+/** The centre's receipt for a stock transaction (PARITY_CONTRACT_AGGREGATION §11). */
+export interface StockReceipt {
+  receiptType: "STOCK_IN" | "TRANSFER_IN" | "DISPATCH" | "FARMER_PICKUP";
+  receiptNumber: string;
+  issuedAt: string;
+  status?: string | null;
+  center?: { id: string; name: string; code?: string | null; location?: string | null; county?: string | null; managerName?: string | null; managerPhone?: string | null } | null;
+  farmer?: { id: string; name: string; phone?: string | null } | null;
+  batch?: { batchId?: string | null; batchCode?: string | null; qrCode?: string | null; qrValue?: string | null } | null;
+  variety?: string | null;
+  varietyLabel?: string | null;
+  qualityGrade?: string | null;
+  quantity?: number | null;
+  pricePerKg?: number | null;
+  totalAmount?: number | null;
+  recordedBy?: { name: string } | null;
+  notes?: string | null;
+}
+
+/**
+ * The centre's receipt for the stock-in made from a pickup (found by its batch).
+ * Null when the running backend has no receipt endpoint yet or the centre has not recorded it.
+ */
+export async function getPickupStockReceipt(batchId: string, signal?: AbortSignal): Promise<StockReceipt | null> {
+  try {
+    const list = asArray<{ id: string; type?: string }>(
+      await apiGet<unknown>("/aggregation/stock-transactions", { batchId, type: "STOCK_IN", limit: 5 }, { ...quiet, signal }),
+    );
+    const tx = list[0];
+    if (!tx) return null;
+    return await apiGet<StockReceipt>(`/aggregation/stock-transactions/${encodeURIComponent(tx.id)}/receipt`, undefined, { ...quiet, signal });
+  } catch (error) {
+    if (error instanceof ApiError && [400, 403, 404, 405].includes(error.status)) return null;
+    throw error;
+  }
 }
 
 export async function getPickupSchedules(signal?: AbortSignal): Promise<PickupSchedule[]> {

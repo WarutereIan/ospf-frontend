@@ -1,9 +1,10 @@
 /**
- * Pickups: my booked pickups (cancel) and the trucks open for booking (book).
- * Cards on every width; nothing wider than the phone.
+ * Pickups: my booked pickups (cancel; "My produce was collected"; receipt) and
+ * the trucks open for booking (book). Cards on every width.
  */
-import { useEffect, useState } from "react";
-import { IconBuildingWarehouse, IconCalendarEvent, IconLoader2, IconMapPin, IconPhone, IconRoute, IconTruck } from "@tabler/icons-react";
+import { useEffect, useRef, useState } from "react";
+import QRCode from "react-qr-code";
+import { IconBuildingWarehouse, IconCalendarEvent, IconDownload, IconLoader2, IconMapPin, IconPhone, IconReceipt, IconRoute, IconTruck } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -25,11 +26,14 @@ import { cn } from "@/lib/utils";
 import {
   bookPickup,
   cancelPickupBooking,
+  confirmPickupCollected,
   getMyPickupBookings,
   getPickupSchedules,
+  getPickupStockReceipt,
   type PickupBooking,
   type PickupSchedule,
 } from "@/services/farmerService";
+import { getBatchVerifyUrl } from "@/services/traceabilityService";
 import { actionError, nairobiDate, normalizeKenyanPhone, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
 import "@/i18n/ns/farmer";
 
@@ -70,7 +74,23 @@ function Fact({ icon: IconCmp, children }: { icon: typeof IconTruck; children: R
   );
 }
 
-function BookingCard({ booking, onCancel }: { booking: PickupBooking; onCancel: () => void }) {
+/** The pickup's start time (slot start, else the schedule's date and time). */
+function bookingStart(b: PickupBooking): Date | null {
+  if (b.slot?.startTime) return new Date(b.slot.startTime);
+  return b.slot?.schedule ? scheduleStart(b.slot.schedule) : null;
+}
+
+function BookingCard({
+  booking,
+  onCancel,
+  onCollected,
+  onReceipt,
+}: {
+  booking: PickupBooking;
+  onCancel: () => void;
+  onCollected: () => void;
+  onReceipt: () => void;
+}) {
   const t = useT();
   const when = useWhen();
   const variety = useVarietyLabel();
@@ -79,6 +99,9 @@ function BookingCard({ booking, onCancel }: { booking: PickupBooking; onCancel: 
   // but sets pickupConfirmed: show it as picked up.
   const status = booking.pickupConfirmed && normalizeStatus(booking.status) === "CONFIRMED" ? "PICKED_UP" : normalizeStatus(booking.status);
   const cancellable = status === "CONFIRMED";
+  const start = bookingStart(booking);
+  const canConfirm = status === "CONFIRMED" && !booking.pickupConfirmed && !!start && start.getTime() <= Date.now();
+  const hasReceipt = !!booking.pickupReceipt || (booking.pickupConfirmed && !!booking.batchId);
   return (
     <div className={cn("flex flex-col gap-3 rounded-xl border border-border bg-card p-4", status === "CANCELLED" && "opacity-90")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -100,12 +123,172 @@ function BookingCard({ booking, onCancel }: { booking: PickupBooking; onCancel: 
           {t("farmer.common.callPerson", { name: sched.driverName || sched.driverPhone })}
         </Button>
       )}
-      {cancellable && (
+      {canConfirm && (
+        <Button className="w-full sm:w-auto sm:self-start" onClick={onCollected}>
+          {t("farmer.pickupMore.collected")}
+        </Button>
+      )}
+      {hasReceipt && (
+        <Button variant="outline" className="w-full sm:w-auto sm:self-start" onClick={onReceipt}>
+          <IconReceipt aria-hidden="true" />
+          {t("farmer.pickupMore.receipt")}
+        </Button>
+      )}
+      {cancellable && !canConfirm && (
         <Button variant="destructive-outline" className="w-full sm:w-auto sm:self-start" onClick={onCancel}>
           {t("farmer.pickups.cancel")}
         </Button>
       )}
     </div>
+  );
+}
+
+/** "My produce was collected": variety and the farmer's grade guess (the centre checks it). */
+function CollectedSheet({ booking, onClose, onDone }: { booking: PickupBooking; onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const f = useFormat();
+  const { varieties } = useCatalog();
+  const [variety, setVariety] = useState(booking.variety ?? "");
+  const [grade, setGrade] = useState<"A" | "B" | "C" | "">("");
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const allowed = ["KENYA", "SPK004", "KAKAMEGA", "KABODE", "OTHER"];
+  const choices = varieties.filter((v) => v.isActive !== false && allowed.includes(v.code.toUpperCase()));
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    if (!variety || !grade) return;
+    setBusy(true);
+    try {
+      await confirmPickupCollected(booking.id, { variety: variety.toUpperCase(), qualityGrade: grade });
+      showSuccess(t("farmer.pickupMore.collectedDone"));
+      announce(t("farmer.pickupMore.collectedDone"));
+      markFarmerActionDone();
+      onDone();
+      onClose();
+    } catch (err) {
+      showError(actionError(t, err, "farmer.pickupMore.collectedFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && !busy && onClose()} title={t("farmer.pickupMore.collectedTitle")}>
+      <form onSubmit={save} noValidate className="flex flex-col gap-4 p-4">
+        <p className="text-base">{t("farmer.pickupMore.collectedIntro", { kg: f.kg(booking.quantity) })}</p>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-base font-semibold">{t("farmer.pickups.form.varietyLabel")}</legend>
+          <div className="flex flex-wrap gap-2">
+            {choices.map((v) => (
+              <label
+                key={v.code}
+                className={cn(
+                  "inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border px-4 text-base",
+                  variety.toUpperCase() === v.code.toUpperCase() ? "border-primary bg-brand-orange-tint font-semibold" : "border-input/60 bg-card",
+                )}
+              >
+                <input type="radio" name="collected-variety" className="size-4 accent-[var(--primary)]" checked={variety.toUpperCase() === v.code.toUpperCase()} onChange={() => setVariety(v.code)} />
+                {v.label}
+              </label>
+            ))}
+          </div>
+          {tried && !variety && <p className="text-sm font-semibold text-destructive">{t("farmer.common.required")}</p>}
+        </fieldset>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-base font-semibold">{t("farmer.pickupMore.gradeLabel")}</legend>
+          <p className="text-sm text-muted-foreground">{t("farmer.pickupMore.gradeHint")}</p>
+          {(["A", "B", "C"] as const).map((g) => (
+            <label
+              key={g}
+              className={cn(
+                "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 text-base",
+                grade === g ? "border-primary bg-brand-orange-tint font-semibold" : "border-input/60 bg-card",
+              )}
+            >
+              <input type="radio" name="collected-grade" checked={grade === g} onChange={() => setGrade(g)} className="size-5 accent-[var(--primary)]" />
+              {t(`farmer.sellForm.grades.${g}`)}
+            </label>
+          ))}
+          {tried && !grade && <p className="text-sm font-semibold text-destructive">{t("farmer.common.required")}</p>}
+        </fieldset>
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+          {busy && <IconLoader2 aria-hidden="true" className="animate-spin" />}
+          {t("farmer.pickupMore.collectedConfirm")}
+        </Button>
+      </form>
+    </Sheet>
+  );
+}
+
+/** Pickup receipt: receipt and batch numbers, kg, variety, centre, and a QR code buyers can check. */
+function ReceiptSheet({ booking, onClose }: { booking: PickupBooking; onClose: () => void }) {
+  const t = useT();
+  const f = useFormat();
+  const variety = useVarietyLabel();
+  const ref = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState(false);
+  const r = booking.pickupReceipt;
+  const batchId = r?.batchId ?? booking.batchId ?? "";
+  const stock = useLoad((signal) => (batchId ? getPickupStockReceipt(batchId, signal).catch(() => null) : Promise.resolve(null)), [batchId]);
+  const s = stock.data ?? null;
+  const centre = s?.center?.name ?? booking.slot?.schedule?.aggregationCenter?.name ?? "";
+
+  const save = async () => {
+    if (!ref.current) return;
+    setSaving(true);
+    try {
+      const { default: html2canvas } = await import("html2canvas");
+      const canvas = await html2canvas(ref.current, { backgroundColor: "#ffffff", scale: 2 });
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `${r?.receiptNumber ?? s?.receiptNumber ?? "receipt"}.png`;
+      a.click();
+    } catch {
+      showError(t("farmer.pickupMore.saveFailed"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const Row = ({ label, value }: { label: string; value: React.ReactNode }) =>
+    value ? (
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+        <dt className="text-base text-muted-foreground">{label}</dt>
+        <dd className="text-right text-base font-semibold wrap-anywhere">{value}</dd>
+      </div>
+    ) : null;
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("farmer.pickupMore.receiptTitle")}>
+      <div className="flex flex-col gap-4 p-4">
+        <div ref={ref} className="flex flex-col gap-3 rounded-xl border border-border bg-white p-4 text-foreground">
+          <p className="text-lg font-bold">{t("farmer.pickupMore.receiptHeading")}</p>
+          <dl className="divide-y divide-border">
+            <Row label={t("farmer.pickupMore.receiptNumber")} value={r?.receiptNumber ?? s?.receiptNumber} />
+            <Row label={t("farmer.pickupMore.batch")} value={s?.batch?.batchCode ?? batchId} />
+            <Row label={t("farmer.pickupMore.date")} value={r?.pickupDate ? `${f.date(r.pickupDate)}${r.pickupTime ? `, ${r.pickupTime}` : ""}` : booking.pickupConfirmedAt ? f.date(booking.pickupConfirmedAt) : ""} />
+            <Row label={t("farmer.pickupMore.amount")} value={f.kg(s?.quantity ?? r?.quantity ?? booking.quantity)} />
+            <Row label={t("farmer.pickupMore.variety")} value={variety(s?.variety ?? r?.variety ?? booking.variety ?? "")} />
+            <Row label={t("farmer.pickupMore.grade")} value={(s?.qualityGrade ?? r?.qualityGrade) ? t("farmer.common.grade", { grade: String(s?.qualityGrade ?? r?.qualityGrade) }) : ""} />
+            <Row label={t("farmer.pickupMore.place")} value={r?.pickupLocation ?? booking.location} />
+            <Row label={t("farmer.pickupMore.centre")} value={centre} />
+            <Row label={t("farmer.pickupMore.status")} value={s ? (String(s.status).toUpperCase() === "CONFIRMED" ? t("farmer.pickupMore.received") : t("farmer.pickupMore.onTheWay")) : ""} />
+          </dl>
+          {batchId && (
+            <div className="flex flex-col items-center gap-2 pt-2">
+              <QRCode value={s?.batch?.qrValue || getBatchVerifyUrl(batchId)} size={144} aria-hidden="true" />
+              <p className="text-center text-sm text-muted-foreground">{t("farmer.pickupMore.qrHint")}</p>
+            </div>
+          )}
+        </div>
+        <Button variant="outline" size="lg" className="w-full" onClick={save} disabled={saving}>
+          {saving ? <IconLoader2 aria-hidden="true" className="animate-spin" /> : <IconDownload aria-hidden="true" />}
+          {t("farmer.pickupMore.save")}
+        </Button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -283,6 +466,8 @@ export function FarmerPickups() {
   const schedules = useLoad((signal) => getPickupSchedules(signal), []);
   const [booking, setBooking] = useState<PickupSchedule | null>(null);
   const [cancelling, setCancelling] = useState<PickupBooking | null>(null);
+  const [collecting, setCollecting] = useState<PickupBooking | null>(null);
+  const [receipt, setReceipt] = useState<PickupBooking | null>(null);
   const [now] = useState(() => Date.now());
 
   const mine = [...(bookings.data ?? [])].sort((a, b) => {
@@ -317,7 +502,7 @@ export function FarmerPickups() {
             <ul aria-label={t("farmer.pickups.listLabelMine")} className="flex flex-col gap-3">
               {mine.map((b) => (
                 <li key={b.id}>
-                  <BookingCard booking={b} onCancel={() => setCancelling(b)} />
+                  <BookingCard booking={b} onCancel={() => setCancelling(b)} onCollected={() => setCollecting(b)} onReceipt={() => setReceipt(b)} />
                 </li>
               ))}
             </ul>
@@ -347,6 +532,8 @@ export function FarmerPickups() {
       </div>
       <BookSheet schedule={booking} onClose={() => setBooking(null)} onBooked={refresh} />
       <CancelSheet booking={cancelling} onClose={() => setCancelling(null)} onCancelled={refresh} />
+      {collecting && <CollectedSheet booking={collecting} onClose={() => setCollecting(null)} onDone={refresh} />}
+      {receipt && <ReceiptSheet booking={receipt} onClose={() => setReceipt(null)} />}
     </div>
   );
 }
