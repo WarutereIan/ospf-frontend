@@ -12,7 +12,7 @@ is completed when the buyer receives the produce. The platform never holds money
 never promise "secured" or "released" funds. There is no platform fee shown to users for now.
 
 ## Users
-- **Farmers** (primary). Smallholders, many 35–65, mixed literacy, prefer **Kiswahili**. About half
+- **Farmers** (primary). Smallholders, many 35–65, mixed literacy, many prefer **Kiswahili**. About half
   use smartphones (this web app), half use feature phones (USSD `*789*3030#` + SMS). Low-end Android
   phones (~360 px wide), expensive prepaid data, intermittent 2G/3G, often outdoors in sunlight,
   phones are often shared. They use the app themselves — lead farmers and extension officers do not
@@ -30,16 +30,20 @@ never promise "secured" or "released" funds. There is no platform fee shown to u
   English is fine for them.
 
 ## Languages
-English and **Kiswahili** (web, SMS, USSD). Kiswahili is the default for farmers and lead farmers who
-haven't chosen. No Kikamba. All Kiswahili copy is a draft until reviewed by a native speaker —
-keep it in the locale files only, never hard-coded.
+English and **Kiswahili** (web, SMS, USSD). **English is the default for everyone** (product
+decision): the app starts in English unless the person picked a language — a choice saved on the
+device, or their account's `preferredLanguage` once they set it. The phone's language and the role
+never switch it to Kiswahili. The EN | SW switch is always one tap away (top bar, login, More sheet)
+so a farmer who prefers Kiswahili can change it once and keep it. No Kikamba. All Kiswahili copy is
+a draft until reviewed by a native speaker — keep it in the locale files only, never hard-coded.
 
 ## Principles
 1. **Farmer first, phone first.** Design at 360×740 first; desktop is the enhancement.
 2. **One screen, one job.** The farmer's home answers "what needs me today?" with one big button per
    item. ≤4 primary navigation items for field roles.
 3. **Plain words, the farmer's words.** No internal codes, enums, UUIDs, or jargon (RFQ, escrow,
-   stock-out, batch, traceability, lifecycle). Second person ("You", "Wewe").
+   stock-out, batch, traceability, lifecycle). Second person ("You", "Wewe"). English first, with
+   every screen fully translated so Kiswahili is a real choice, not a fallback.
 4. **Honest money.** Show exact amounts in KSh with the M-Pesa code to look for. Never imply the
    platform holds or releases money. Always offer "I have not received it".
 5. **Works on a bad network.** Fast first load, little data, clear offline and retry states, never a

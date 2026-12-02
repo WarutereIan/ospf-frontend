@@ -1,20 +1,19 @@
 import { useEffect, useRef } from "react";
-import { useAuth, type UserRole } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { updateMyPreferredLanguage } from "@/services/userService";
 import { useI18nInternal } from "./context";
 import type { Language } from "./core";
 
-/** Contract §1: farmers and lead farmers default to Kiswahili, everyone else to English. */
-function defaultLanguageForRole(role: UserRole | undefined): Language {
-  return role === "farmer" || role === "lead_farmer" ? "sw" : "en";
-}
+/** English is the default for everyone until the person picks a language (PRODUCT.md "Languages"). */
+const DEFAULT_LANGUAGE: Language = "en";
 
 /**
  * Keeps the app language and the signed-in user's `preferredLanguage` in step
  * (UX_API_CONTRACT §1). Render once inside AuthProvider; renders nothing.
  *
  * After sign-in: the server value wins if set; otherwise a choice made on this
- * device is pushed to the server; otherwise the role default is used.
+ * device is pushed to the server; otherwise English. The server's
+ * `effectiveLanguage` is not used: only a language the person picked counts.
  * Saving is best effort: a backend that rejects the field (400) changes nothing
  * for the user, the choice stays stored locally.
  */
@@ -57,7 +56,7 @@ export function LanguageSync() {
           /* backend not ready yet: keep the local choice */
         });
     } else {
-      setLanguage(user.effectiveLanguage ?? defaultLanguageForRole(user.role), "default");
+      setLanguage(DEFAULT_LANGUAGE, "default");
     }
   }, [user, explicitLanguage, setLanguage, updateUser]);
 
