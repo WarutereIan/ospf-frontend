@@ -23,13 +23,13 @@ f.date(d) /* 1 Dec 2026 */  f.time(d) /* 4:35 pm (en) / 16:35 (sw) */  f.relativ
   type; Kiswahili is `PartialMessages<typeof en>`: a missing key falls back to English and logs once in
   dev. Never hard-code copy (either language) in components.
 - Namespaces: `common` (buttons, nav, states, errors, offline, empty, help, time), `status` (shared
-  with SMS/USSD — use the helpers below), and stubs for you to fill: `farmer`, `buyer`, `ops`, `auth`,
-  `landing`. Group keys by screen (`farmer.home.title`). Add a new namespace in both `index.ts` files.
+  with SMS/USSD — use the helpers below), `auth`, and the role namespaces `farmer`, `buyer`, `ops`. Group keys by screen (`farmer.home.title`). Add a new namespace in both `index.ts` files.
 - After changing Kiswahili, run `npm run i18n:review` (regenerates `docs/KISWAHILI_REVIEW.md`).
 - Outside React (services, toasts): `translate(key, vars)` uses the current language.
-- Language sync (`LanguageSync`, contract §1): after sign-in the server's `preferredLanguage` wins;
-  otherwise the device choice is pushed; otherwise farmers/lead farmers get Kiswahili. A 400 from an
-  older backend is ignored (choice stays local).
+- Default language is **English** for everyone (PRODUCT.md "Languages"): the first visit is English
+  whatever the phone's language or the role. Language sync (`LanguageSync`, contract §1): after sign-in
+  the server's `preferredLanguage` wins; otherwise the device choice is pushed; otherwise English (the
+  server's `effectiveLanguage` is ignored). A 400 from an older backend is ignored (choice stays local).
 - Formatters without hooks: `src/lib/format.ts` (`formatMoney`, `formatKg`, `formatDate`,
   `formatDateTime`, `formatRelativeDay`, `nairobiToday`), always Africa/Nairobi.
 
@@ -105,4 +105,5 @@ Only `common`, `status` and `auth` ship in the main bundle. The role namespaces 
 `ops`) are registered by the modules that use them: any file that uses `farmer.*` keys starts with
 `import "@/i18n/ns/farmer";` (same for `buyer`, `ops`), so the strings land in that role's chunks.
 Shell code that every role loads (navigation, top bar, More sheet) must use `common.*` keys only.
-`landing` is build-time only (scripts/landing). Types still cover every key.
+Types still cover every key. The public landing page (`public/landing-page.html`) is static English
+HTML outside the i18n system.

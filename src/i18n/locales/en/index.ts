@@ -9,12 +9,11 @@ import auth from "./auth";
 import type farmer from "./farmer";
 import type buyer from "./buyer";
 import type ops from "./ops";
-import type landing from "./landing";
 
 /**
  * Bundled with every page: the shared namespaces. Role namespaces (farmer, buyer, ops) are
  * registered by the page modules that use them (`import "@/i18n/ns/farmer"`), so each role only
- * downloads its own copy; `landing` is used at build time only (scripts/landing).
+ * downloads its own copy.
  */
 export const en = { common, status, auth };
 
@@ -23,5 +22,4 @@ export type Messages = typeof en & {
   farmer: typeof farmer;
   buyer: typeof buyer;
   ops: typeof ops;
-  landing: typeof landing;
 };
