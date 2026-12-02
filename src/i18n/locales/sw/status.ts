@@ -144,7 +144,7 @@ const status: PartialMessages<typeof en> = {
     PENDING: "Inasubiri msafirishaji",
     ACCEPTED: "Imekubaliwa",
     REJECTED: "Imekataliwa",
-    IN_TRANSIT_PICKUP: "Njiani kwenda kuchukua",
+    IN_TRANSIT_PICKUP: "Imechukuliwa, iko njiani",
     IN_TRANSIT_DELIVERY: "Njiani kwenda kufikisha",
     DELIVERED: "Imefika",
     COMPLETED: "Imekamilika",

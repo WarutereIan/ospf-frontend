@@ -234,13 +234,10 @@ const aggregationNav: RoleNavigation = {
 // ---- Transporter ----
 const transportBottom: NavItem[] = [
   item("jobs", "common.nav.jobs", PATHS.transportJobs, IconRoute),
-  item("active", "common.nav.active", PATHS.transportActive, IconTruck),
+  item("schedules", "common.nav.pickupTrips", PATHS.transportSchedules, IconTruckDelivery),
   item("earnings", "common.nav.earnings", PATHS.transportEarnings, IconCash),
 ];
-const transportMore: NavItem[] = [
-  item("schedules", "common.nav.pickupSchedules", PATHS.transportSchedules, IconTruckDelivery),
-  profileItem,
-];
+const transportMore: NavItem[] = [profileItem];
 const transportNav: RoleNavigation = {
   bottom: transportBottom,
   more: transportMore,

@@ -22,6 +22,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, OpsDialog, Stepper, useErrorText, useLoad } from "@/components/ops/kit";
 import { INPUT_CATEGORIES, categoryCode, useUnitQty } from "@/components/ops/inputs";
+import { useUnitLabels } from "@/lib/labels";
 import { PhotoPicker } from "@/components/ops/PhotoPicker";
 import { inputParityApi } from "@/services/parityOpsApi";
 import { getImageFullUrl } from "@/services/uploadService";
@@ -80,6 +81,7 @@ export default function InputManagement() {
   const t = useT();
   const f = useFormat();
   const qty = useUnitQty();
+  const unitName = useUnitLabels().name;
   const { user } = useAuth();
   const list = useLoad(() => inputApi.products(user?.id ?? ""), [user?.id], !!user?.id);
   const [editing, setEditing] = useState<InputProduct | "new" | null>(null);
@@ -109,7 +111,7 @@ export default function InputManagement() {
           <OpsCard as="article">
             <div className="flex flex-wrap items-start justify-between gap-2">
               {p.images?.[0] && (
-                <img src={getImageFullUrl(p.images[0])} alt="" className="size-16 shrink-0 rounded-lg border border-border object-cover" loading="lazy" />
+                <img src={getImageFullUrl(p.images[0])} alt={t("ops.inputs.products.photoAlt", { name: p.name })} className="size-16 shrink-0 rounded-lg border border-border object-cover" loading="lazy" />
               )}
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-bold">{p.name}</h2>
@@ -117,7 +119,7 @@ export default function InputManagement() {
               </div>
               <span className="text-right">
                 <Money amount={p.price} />
-                <span className="block text-sm text-muted-foreground">{t("ops.inputs.products.perUnit", { unit: p.unit })}</span>
+                <span className="block text-sm text-muted-foreground">{t("ops.inputs.products.perUnit", { unit: unitName(p.unit) })}</span>
               </span>
             </div>
             <SaleBadge p={p} />
@@ -131,7 +133,7 @@ export default function InputManagement() {
         columns={[
           { id: "name", header: t("ops.common.name"), cell: (p) => <span className="font-semibold">{p.name}</span> },
           { id: "cat", header: t("ops.inputs.products.category"), cell: (p) => t(`ops.inputs.categories.${categoryCode(p.category) as (typeof INPUT_CATEGORIES)[number]}`), priority: 2 },
-          { id: "price", header: t("ops.inputs.products.price"), cell: (p) => `${f.money(p.price)} / ${p.unit}` },
+          { id: "price", header: t("ops.inputs.products.price"), cell: (p) => `${f.money(p.price)} ${t("ops.inputs.products.perUnit", { unit: unitName(p.unit) })}` },
           { id: "stock", header: t("ops.inputs.products.inStock"), cell: (p) => <StockEditor key={p.stock} p={p} onSaved={replace} /> },
           { id: "status", header: t("ops.common.status"), cell: (p) => <SaleBadge p={p} /> },
           {

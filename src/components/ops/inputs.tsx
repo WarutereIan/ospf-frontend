@@ -2,6 +2,7 @@
 /** Input-provider pieces: quantity with unit, order card, order dialog (stays open, next step pinned). */
 import { useState } from "react";
 import { useFormat, useT } from "@/i18n";
+import { statusMeta } from "@/lib/status";
 import { showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
 import { inputApi, personName, type InputOrderRow } from "@/services/opsApi";
@@ -72,17 +73,116 @@ export function PaidChip({ order }: { order: InputOrderRow }) {
   return <StatusChip kind="inputPayment" status={order.paymentStatus} />;
 }
 
-/** Order card: farmer, item, quantity, KSh, Paid / Not paid big, one action. */
-export function InputOrderCard({ order, onOpen, onAccept, onDecline, busy }: {
-  order: InputOrderRow;
-  onOpen: () => void;
-  onAccept?: () => void;
-  onDecline?: () => void;
-  busy?: boolean;
-}) {
+/** Provider-side status words ("Ready: the farmer collects", not the farmer's "Ready for you to pick up"). */
+export function ProviderOrderChip({ order, size }: { order: InputOrderRow; size?: "sm" | "md" }) {
+  const t = useT();
+  const s = String(order.status).toUpperCase();
+  const meta = statusMeta("inputOrder", s);
+  const key = s === "READY_FOR_PICKUP" ? (order.requiresTransport ? "READY_TO_SEND" : "READY_FOR_PICKUP") : s;
+  return <StatusChip tone={meta.tone} icon={meta.icon} size={size} label={t.dynamic(`ops.inputs.providerStatus.${key}`, undefined, t("status.unknown"))} />;
+}
+
+/** Saves one step of an input order (status and/or payment, with the provider's note) and reports it. */
+export function useInputOrderUpdate(order: InputOrderRow, onChanged: (o: InputOrderRow) => void) {
+  const t = useT();
+  const errorText = useErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (body: { status?: string; paymentStatus?: "PAID"; transactionReference?: string }, okText: string, note?: string): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
+    try {
+      const providerNotes = body.status && note?.trim() ? note.trim() : undefined;
+      let updated: InputOrderRow;
+      let codeSaved = true;
+      let noteSaved = true;
+      if (providerNotes) {
+        ({ order: updated, noteSaved } = await inputParityApi.updateWithNote(order.id, { ...body, providerNotes }));
+      } else {
+        ({ order: updated, codeSaved } = await inputApi.update(order.id, body));
+      }
+      const msg = body.transactionReference && !codeSaved ? `${okText} ${t("ops.inputs.orders.codeNotSaved")}` : okText;
+      showSuccess(msg);
+      announce(msg);
+      if (!noteSaved) showWarning(t("ops.inputs.orders.noteNotSaved"));
+      onChanged({ ...order, ...updated, farmer: updated.farmer ?? order.farmer, input: updated.input ?? order.input });
+      return true;
+    } catch (e) {
+      setError(errorText(e, "ops.inputs.orders.updateFailed"));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { run, busy, error, setError };
+}
+
+type CardAction =
+  | { kind: "step"; status: string; label: string; ok: string; variant?: "default" | "success" }
+  | { kind: "pay"; finish: boolean; label: string };
+
+/** What the card's buttons do, in order of importance (the first is the big one). */
+function cardActions(o: InputOrderRow, t: ReturnType<typeof useT>): CardAction[] {
+  const unpaid = String(o.paymentStatus ?? "").toUpperCase() !== "PAID";
+  switch (o.status) {
+    case "ACCEPTED":
+    case "PROCESSING":
+      return [{ kind: "step", status: "READY_FOR_PICKUP", label: o.requiresTransport ? t("ops.inputs.orders.readyToSend") : t("ops.inputs.orders.ready"), ok: t("ops.inputs.orders.readyDone") }];
+    case "READY_FOR_PICKUP":
+      if (o.requiresTransport) return [{ kind: "step", status: "IN_TRANSIT", label: t("ops.inputs.orders.sent"), ok: t("ops.inputs.orders.sentDone") }];
+      return unpaid
+        ? [
+            { kind: "pay", finish: true, label: t("ops.inputs.orders.collectedAndPaid") },
+            { kind: "step", status: "DELIVERED", label: t("ops.inputs.orders.collectedNotPaid"), ok: t("ops.inputs.orders.handedOverDone") },
+          ]
+        : [{ kind: "step", status: "COMPLETED", label: t("ops.inputs.orders.collectedDone"), ok: t("ops.inputs.orders.finished"), variant: "success" }];
+    case "IN_TRANSIT":
+      return unpaid
+        ? [
+            { kind: "pay", finish: true, label: t("ops.inputs.orders.deliveredAndPaid") },
+            { kind: "step", status: "DELIVERED", label: t("ops.inputs.orders.deliveredNotPaid"), ok: t("ops.inputs.orders.handedOverDone") },
+          ]
+        : [{ kind: "step", status: "COMPLETED", label: t("ops.inputs.orders.deliveredDone"), ok: t("ops.inputs.orders.finished"), variant: "success" }];
+    case "DELIVERED":
+      return unpaid
+        ? [{ kind: "pay", finish: true, label: t("ops.inputs.orders.paidAndFinish") }]
+        : [{ kind: "step", status: "COMPLETED", label: t("ops.inputs.orders.finish"), ok: t("ops.inputs.orders.finished") }];
+    case "COMPLETED":
+      return unpaid ? [{ kind: "pay", finish: false, label: t("ops.inputs.orders.markPaid") }] : [];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Order card: farmer, item, quantity, KSh, payment and status in the provider's words. The buttons
+ * act on the card itself — Accept, Ready, Sent — and "Collected and paid" asks only for the
+ * optional M-Pesa code before it is saved (two taps). "See details" opens the whole order.
+ */
+export function InputOrderCard({ order, onOpen, onChanged }: { order: InputOrderRow; onOpen: () => void; onChanged: (o: InputOrderRow) => void }) {
   const t = useT();
   const f = useFormat();
   const qty = useUnitQty();
+  const { run, busy, error, setError } = useInputOrderUpdate(order, onChanged);
+  const [paying, setPaying] = useState<null | { finish: boolean }>(null);
+  const [declining, setDeclining] = useState(false);
+  const [code, setCode] = useState("");
+  const actions = order.status === "PENDING" ? [] : cardActions(order, t);
+  const amount = f.money(order.totalAmount);
+
+  const confirmPaid = async () => {
+    const c = code.trim().toUpperCase();
+    if (c && !/^[A-Z0-9-]{4,40}$/.test(c)) return setError(t("ops.inputs.orders.codeInvalid"));
+    const ref = c ? { transactionReference: c } : {};
+    const ok = paying?.finish
+      ? await run({ status: "COMPLETED", paymentStatus: "PAID", ...ref }, t("ops.inputs.orders.finishedPaid", { amount }))
+      : await run({ paymentStatus: "PAID", ...ref }, t("ops.inputs.orders.paidDone", { amount }));
+    if (ok) {
+      setPaying(null);
+      setCode("");
+    }
+  };
+
   return (
     <OpsCard as="article">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -99,14 +199,48 @@ export function InputOrderCard({ order, onOpen, onAccept, onDecline, busy }: {
       </div>
       <div className="flex flex-wrap gap-2">
         <PaidChip order={order} />
-        {order.status !== "PENDING" && <StatusChip kind="inputOrder" status={order.status} />}
+        {order.status !== "PENDING" && <ProviderOrderChip order={order} />}
+        {order.status === "PENDING" && <StatusChip tone="info" label={t("ops.inputs.providerStatus.PENDING")} />}
       </div>
-      {onAccept ? (
+      <InlineError>{error}</InlineError>
+
+      {paying ? (
+        <div className="flex flex-col gap-3 rounded-lg border border-success/60 p-3">
+          <p className="text-base font-semibold">{paying.finish ? t("ops.inputs.orders.finishBody", { amount }) : t("ops.inputs.orders.payBody", { amount })}</p>
+          <Field>
+            <FieldLabel>
+              {t("ops.inputs.orders.mpesaCode")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+            </FieldLabel>
+            <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" placeholder="QK12ABC345" />
+            <FieldDescription>{t("ops.inputs.orders.mpesaHint")}</FieldDescription>
+          </Field>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button size="lg" variant="success" className="w-full sm:flex-1" disabled={busy} onClick={confirmPaid}>
+              {busy ? t("common.states.saving") : t("ops.inputs.orders.markPaidConfirm", { amount })}
+            </Button>
+            <Button variant="outline" className="w-full sm:w-auto" disabled={busy} onClick={() => setPaying(null)}>
+              {t("common.actions.back")}
+            </Button>
+          </div>
+        </div>
+      ) : declining ? (
+        <div className="flex flex-col gap-3 rounded-lg border border-destructive/60 p-3">
+          <p className="text-base font-semibold">{t("ops.inputs.orders.declineBody")}</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="destructive" className="w-full sm:flex-1" disabled={busy} onClick={() => void run({ status: "REJECTED" }, t("ops.inputs.orders.declined"))}>
+              {busy ? t("common.states.saving") : t("ops.inputs.orders.declineConfirm")}
+            </Button>
+            <Button variant="outline" className="w-full sm:w-auto" disabled={busy} onClick={() => setDeclining(false)}>
+              {t("common.actions.back")}
+            </Button>
+          </div>
+        </div>
+      ) : order.status === "PENDING" ? (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button size="lg" className="w-full sm:flex-1" disabled={busy} onClick={onAccept}>
-            {t("ops.inputs.orders.accept")}
+          <Button size="lg" className="w-full sm:flex-1" disabled={busy} onClick={() => void run({ status: "ACCEPTED" }, t("ops.inputs.orders.accepted"))}>
+            {busy ? t("common.states.saving") : t("ops.inputs.orders.accept")}
           </Button>
-          <Button variant="destructive-outline" className="w-full sm:w-auto" disabled={busy} onClick={onDecline}>
+          <Button variant="destructive-outline" className="w-full sm:w-auto" disabled={busy} onClick={() => setDeclining(true)}>
             {t("ops.inputs.orders.decline")}
           </Button>
           <Button variant="ghost" className="w-full sm:w-auto" onClick={onOpen}>
@@ -114,9 +248,23 @@ export function InputOrderCard({ order, onOpen, onAccept, onDecline, busy }: {
           </Button>
         </div>
       ) : (
-        <Button variant="outline" className="w-full sm:w-auto sm:self-start" onClick={onOpen}>
-          {nextStep(order) ? t(nextStep(order)!.labelKey) : t("ops.inputs.orders.details")}
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {actions.map((a, i) => (
+            <Button
+              key={a.label}
+              size={i === 0 ? "lg" : "default"}
+              variant={i === 0 ? (a.kind === "pay" ? "success" : a.kind === "step" && a.variant ? a.variant : "default") : "outline"}
+              className={i === 0 ? "w-full sm:flex-1" : "w-full sm:w-auto"}
+              disabled={busy}
+              onClick={() => (a.kind === "pay" ? setPaying({ finish: a.finish }) : void run({ status: a.status }, a.ok))}
+            >
+              {busy && i === 0 ? t("common.states.saving") : a.label}
+            </Button>
+          ))}
+          <Button variant="ghost" className="w-full sm:w-auto" onClick={onOpen}>
+            {t("ops.inputs.orders.details")}
+          </Button>
+        </div>
       )}
     </OpsCard>
   );
@@ -127,9 +275,7 @@ export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOr
   const t = useT();
   const f = useFormat();
   const qty = useUnitQty();
-  const errorText = useErrorText();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { run: save, busy, error, setError } = useInputOrderUpdate(order, onChanged);
   // "pay" = mark paid only; "finish" = collected/delivered and paid in one step (short path).
   const [payMode, setPayMode] = useState<"pay" | "finish" | null>(null);
   const payOpen = payMode !== null;
@@ -144,31 +290,11 @@ export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOr
   const canPay = unpaid && !CLOSED.includes(order.status) && !canFinish;
 
   const run = async (body: { status?: string; paymentStatus?: "PAID"; transactionReference?: string }, okText: string) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const providerNotes = body.status && note.trim() ? note.trim() : undefined;
-      let updated: InputOrderRow;
-      let codeSaved = true;
-      let noteSaved = true;
-      if (providerNotes) {
-        ({ order: updated, noteSaved } = await inputParityApi.updateWithNote(order.id, { ...body, providerNotes }));
-      } else {
-        ({ order: updated, codeSaved } = await inputApi.update(order.id, body));
-      }
-      const msg = body.transactionReference && !codeSaved ? `${okText} ${t("ops.inputs.orders.codeNotSaved")}` : okText;
-      showSuccess(msg);
-      announce(msg);
-      if (!noteSaved) showWarning(t("ops.inputs.orders.noteNotSaved"));
+    if (await save(body, okText, note)) {
       setPayMode(null);
       setDeclineOpen(false);
       setCode("");
       setNote("");
-      onChanged({ ...order, ...updated, farmer: updated.farmer ?? order.farmer, input: updated.input ?? order.input });
-    } catch (e) {
-      setError(errorText(e, "ops.inputs.orders.updateFailed"));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -237,7 +363,7 @@ export function InputOrderDialog({ order, onClose, onChanged }: { order: InputOr
     >
       <div className="flex flex-wrap gap-2">
         <PaidChip order={order} />
-        <StatusChip kind="inputOrder" status={order.status} />
+        <ProviderOrderChip order={order} />
       </div>
       <Facts>
         <Fact label={t("ops.common.farmer")}>{personName(order.farmer, t("ops.common.unknownFarmer"))}</Fact>

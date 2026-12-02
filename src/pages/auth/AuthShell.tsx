@@ -12,8 +12,8 @@ export function AuthShell({ title, description, children, footer }: { title: str
   const t = useT();
   return (
     <main id="main-content" className="flex min-h-dvh flex-col bg-background">
-      <header className="flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-2">
-        <a href="/" className="flex min-h-12 items-center gap-2 rounded-lg pr-2 text-lg font-bold text-foreground">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2">
+        <a href="/" className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg pr-2 text-lg font-bold text-foreground [overflow-wrap:anywhere]">
           <BrandMark />
           <span>{t("common.brand.name")}</span>
         </a>

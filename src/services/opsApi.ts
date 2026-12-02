@@ -387,6 +387,7 @@ export interface InputOrderRow {
   requiresTransport?: boolean;
   notes?: string | null;
   createdAt: string;
+  updatedAt?: string | null;
   farmer?: PersonRef | null;
   input?: InputProduct | null;
 }

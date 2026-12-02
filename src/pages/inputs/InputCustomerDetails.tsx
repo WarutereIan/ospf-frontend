@@ -64,7 +64,7 @@ export default function InputCustomerDetails() {
           <ul className="flex flex-col gap-3">
             {orders.map((o) => (
               <li key={o.id}>
-                <InputOrderCard order={o} onOpen={() => setOpenId(o.id)} />
+                <InputOrderCard order={o} onOpen={() => setOpenId(o.id)} onChanged={replace} />
               </li>
             ))}
           </ul>

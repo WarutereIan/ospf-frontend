@@ -108,6 +108,10 @@ export interface CenterOrder extends MarketOrder {
   collectedByPhone?: string | null;
   collectedAt?: string | null;
   collectionCodeVerified?: boolean | null;
+  /** How the hand-over was checked (audit round 3). */
+  collectionMethod?: "CODE" | "FALLBACK_ID" | "BUYER_CONFIRMED" | "ADMIN_OVERRIDE" | null;
+  collectorIdNumber?: string | null;
+  collectionFallbackReason?: string | null;
 }
 
 // ---------------------------------------------------------------- stock in / out
@@ -407,7 +411,8 @@ export interface FarmersSummary {
 
 export interface FarmerDetail {
   farmer: { id: string; name: string; phone?: string | null; ward?: string | null; village?: string | null; subCounty?: string | null; farmerGroup?: { name?: string } | string | null; homeCenterId?: string | null };
-  stats: { deliveries: number; totalDeliveredKg: number; gradeACount: number; lastDeliveryAt?: string | null; currentStockKg: number };
+  /** Audit round 3: deliveries / totalDeliveredKg count weighed (confirmed) deliveries only; pending ones apart. */
+  stats: { deliveries: number; totalDeliveredKg: number; gradeACount: number; lastDeliveryAt?: string | null; currentStockKg: number; pendingDeliveries?: number; pendingKg?: number };
   deliveries: { id: string; transactionNumber?: string | null; type: string; createdAt: string; batchId?: string | null; variety: string; qualityGrade?: string | null; quantity: number; status?: string | null; centerId?: string; centerName?: string | null }[];
   currentStock: { batchId: string; variety: string; qualityGrade?: string | null; quantity: number; availableQuantity: number; ageDays: number; ageBand: AgeBandCode }[];
   orders: { id: string; orderNumber: string; status: string; variety: string; quantity: number; createdAt: string }[];
@@ -523,7 +528,7 @@ export const aggParityApi = {
   farmer: (farmerId: string, centerId?: string) => optional(() => apiGet<FarmerDetail>(`/aggregation/farmers/${farmerId}`, { centerId }, quiet)),
 
   /** Buyer collected: optional collector details and pickup code (contract §10). */
-  collect: (orderId: string, body: { collectorName?: string; collectorPhone?: string; collectionCode?: string }) =>
+  collect: (orderId: string, body: { collectorName?: string; collectorPhone?: string; collectionCode?: string; collectorIdNumber?: string; reason?: string }) =>
     apiPut<CenterOrder>(`/marketplace/orders/${orderId}/collect`, clean(body), quiet),
 
   receipt: (transactionId: string) => apiGet<StockReceipt>(`/aggregation/stock-transactions/${transactionId}/receipt`, undefined, quiet),
@@ -544,6 +549,9 @@ export interface FarmerRow {
   lastDeliveryAt?: string | null;
   currentStockKg?: number | null;
   assignedToCenter?: boolean;
+  /** Waiting to be weighed (audit round 3); not part of `deliveries` / `totalDeliveredKg`. */
+  pendingDeliveries?: number;
+  pendingKg?: number;
 }
 
 /** Name for a person reference or a flat name field. */

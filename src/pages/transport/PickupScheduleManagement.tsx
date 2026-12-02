@@ -1,6 +1,6 @@
 /**
  * Pickup schedules: the transporter's trips farmers can book, and a
- * one-column "Create and publish" form (centre preselected, time presets).
+ * one-column "Create and publish" form (the transporter picks the centre, time presets).
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -44,7 +44,7 @@ export function PickupScheduleManagement() {
     <OpsCard as="article">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-lg font-bold">{s.route}</h3>
+          <h2 className="text-lg font-bold">{s.route}</h2>
           <p className="text-base text-muted-foreground">{s.aggregationCenter?.name}</p>
           <p className="text-base font-semibold">{when(s)}</p>
         </div>
@@ -78,7 +78,7 @@ export function PickupScheduleManagement() {
       />
       <div role="group" aria-label={t("ops.transport.schedules.show")} className="flex flex-wrap gap-2">
         {(["upcoming", "past"] as const).map((v) => (
-          <Button key={v} className="max-w-full" variant={view === v ? "secondary" : "outline"} aria-pressed={view === v} onClick={() => setView(v)}>
+          <Button key={v} className="max-w-full whitespace-normal" variant={view === v ? "secondary" : "outline"} aria-pressed={view === v} onClick={() => setView(v)}>
             {t(`ops.transport.schedules.views.${v}`)} ({v === "upcoming" ? upcoming.length : past.length})
           </Button>
         ))}
@@ -93,6 +93,8 @@ export function PickupScheduleManagement() {
         empty={
           view === "past" && all.length > 0 ? (
             <EmptyState title={t("ops.transport.schedules.noPast")} offlineAware={false} />
+          ) : view === "upcoming" && past.length > 0 ? (
+            <EmptyState title={t("ops.transport.schedules.noUpcoming")} description={t("ops.transport.schedules.noUpcomingBody", { count: past.length })} offlineAware={false} />
           ) : (
             <EmptyState title={t("ops.transport.schedules.empty")} description={t("ops.transport.schedules.emptyBody")} />
           )

@@ -26,7 +26,6 @@ import {
   ForgotPasswordPage,
   VerifyBatchPage,
   UnauthorizedPage,
-  ActiveDeliveries,
   ActivityLogs,
   Advisory,
   AggregationCenters,
@@ -68,7 +67,7 @@ import {
   NotificationsPage,
   OfficerDashboard,
   OrderProcessing,
-  PaymentHistory,
+  InputPayments,
   PendingApprovalPage,
   PickupScheduleDetails,
   PickupScheduleManagement,
@@ -125,12 +124,13 @@ function UserScopedProviders({ children }: { children: ReactNode }) {
   );
 }
 
-/** Farmers and buyers have their own payments screens; everyone else keeps the shared one. */
+/** Each role's own payments screen: farmers, buyers, input providers; transporters see Earnings. */
 function PaymentsRoute() {
   const { role } = useAuth();
   if (role === "farmer" || role === "lead_farmer") return <Navigate to="/dashboard/farmer/payments" replace />;
   if (role === "buyer") return <Navigate to="/dashboard/buyer/payments" replace />;
-  return <PaymentHistory />;
+  if (role === "transport_provider") return <Navigate to="/dashboard/earnings" replace />;
+  return <InputPayments />;
 }
 
 /** /dashboard/orders/:id (old farmer link) → /dashboard/farmer/orders/:id */
@@ -293,7 +293,7 @@ export function App() {
             <Route path="/dashboard/transport-provider/pickup-schedules" element={<PickupScheduleManagement />} />
             <Route path="/dashboard/transport-requests" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
             <Route path="/dashboard/collection" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
-            <Route path="/dashboard/deliveries" element={<ActiveDeliveries />} />
+            <Route path="/dashboard/deliveries" element={<Navigate to="/dashboard/transport-provider/jobs" replace />} />
             <Route path="/dashboard/completed-deliveries" element={<Navigate to="/dashboard/earnings" replace />} />
             <Route path="/dashboard/earnings" element={<TransporterEarnings />} />
             {/* Account - available to all logged-in users */}

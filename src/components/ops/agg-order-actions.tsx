@@ -1,7 +1,9 @@
+/* eslint-disable react-refresh/only-export-components -- dialogs plus the small helpers their callers share */
 /**
  * Order steps that only the centre does: receive a farm-pickup order's produce
  * (weigh, optional grade/checklist/photos), the quality check (approve or
- * reject, explicitly) and the buyer's collection (who collected, pickup code).
+ * reject, explicitly) and the hand-over to a buyer who collects (pickup code required, or the
+ * named fallback: name, phone, ID number and reason; the buyer is then told).
  */
 import { useState } from "react";
 import { IconCircleCheck, IconCircleX } from "@tabler/icons-react";
@@ -12,7 +14,7 @@ import { aggApi, isNotSupported, num, personName } from "@/services/opsApi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { InlineError, OpsDialog, focusFirstInvalid, useErrorText, useVarietyLabel } from "@/components/ops/kit";
 import { ChipGroup, ChoiceChips, GradePicker, GradingPanel, gradingFields } from "@/components/ops/agg-grading";
 import { PhotoPicker } from "@/components/ops/agg-photos";
@@ -39,17 +41,20 @@ export function ReceiveOrderDialog({
   const f = useFormat();
   const variety = useVarietyLabel();
   const errorText = useErrorText();
-  const [kg, setKg] = useState(String(num(order.quantity) || ""));
+  // Empty on purpose: the scale's figure, not the order's.
+  const [kg, setKg] = useState("");
   const [grade, setGrade] = useState<Grade | "UNGRADED" | null>(null);
   const [grading, setGrading] = useState<GradingInput>({});
   const [photos, setPhotos] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
   const qty = Number(kg);
   const qtyOk = Number.isFinite(qty) && qty > 0;
 
   const submit = async () => {
+    setTried(true);
     if (!qtyOk) {
       setError(t("ops.aggregation.stockIn.weightRequired"));
       focusFirstInvalid();
@@ -87,7 +92,7 @@ export function ReceiveOrderDialog({
             {t("common.actions.cancel")}
           </Button>
           <Button variant="success" className="w-full sm:w-auto" disabled={busy} onClick={submit}>
-            {busy ? t("common.states.saving") : t("ops.aggregation.receive.confirm", { kg: qtyOk ? f.kg(qty) : "" })}
+            {busy ? t("common.states.saving") : t("ops.aggregation.stockIn.confirmWeight")}
           </Button>
         </>
       }
@@ -95,9 +100,10 @@ export function ReceiveOrderDialog({
       <p className="text-base">
         {t("ops.aggregation.receive.body", { kg: f.kg(order.quantity), variety: variety(order.variety), farmer: personName(order.farmer, t("ops.common.unknownFarmer")) })}
       </p>
-      <Field data-invalid={!qtyOk || undefined}>
+      <Field data-invalid={(tried && !qtyOk) || undefined}>
         <FieldLabel>{t("ops.aggregation.stockIn.weighedKg")}</FieldLabel>
-        <Input type="number" inputMode="decimal" min={0} step="0.1" value={kg} aria-invalid={!qtyOk || undefined} onChange={(e) => setKg(e.target.value)} />
+        <Input type="number" inputMode="decimal" min={0} step="0.1" value={kg} aria-invalid={(tried && !qtyOk) || undefined} onChange={(e) => setKg(e.target.value)} />
+        {num(order.quantity) > 0 && <FieldDescription>{t("ops.aggregation.receive.orderSays", { kg: f.kg(order.quantity) })}</FieldDescription>}
       </Field>
       <ChipGroup label={t("ops.aggregation.stockIn.grade")} hint={t("ops.aggregation.receive.gradeHint")}>
         <GradePicker value={grade} onChange={setGrade} allowUngraded />
@@ -239,41 +245,169 @@ export function QualityCheckDialog({ order, onClose, onDone }: { order: CenterOr
   );
 }
 
-/** Buyer collected at the centre: who took it and (optionally) the buyer's 6-digit pickup code. */
-export function CollectDialog({ order, onClose, onDone }: { order: CenterOrder; onClose: () => void; onDone: (detailsSaved: boolean) => Promise<void> | void }) {
-  const t = useT();
-  const errorText = useErrorText();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const codeBad = code.trim() !== "" && !/^\d{6}$/.test(code.trim());
+// ------------------------------------------------------------------ hand-over to the buyer
 
-  const submit = async () => {
-    if (codeBad) {
-      setError(t("ops.aggregation.collect.codeFormat"));
-      focusFirstInvalid();
+export interface CollectorValue {
+  code: string;
+  /** The buyer has no code: name, phone, ID number and a reason, all required. */
+  noCode: boolean;
+  name: string;
+  phone: string;
+  idNumber: string;
+  reason: string;
+}
+
+export const EMPTY_COLLECTOR: CollectorValue = { code: "", noCode: false, name: "", phone: "", idNumber: "", reason: "" };
+
+type CollectorErrors = Partial<Record<"code" | "name" | "phone" | "idNumber" | "reason", string>>;
+
+/** Checks the pickup code or the named fallback; returns field errors (empty = fine). */
+export function useCollectorCheck() {
+  const t = useT();
+  return (v: CollectorValue): CollectorErrors => {
+    const e: CollectorErrors = {};
+    if (!v.noCode) {
+      if (!v.code.trim()) e.code = t("ops.aggregation.collect.codeRequired");
+      else if (!/^\d{6}$/.test(v.code.trim())) e.code = t("ops.aggregation.collect.codeFormat");
+      return e;
+    }
+    if (v.name.trim().length < 2) e.name = t("ops.aggregation.collect.nameRequired");
+    if (v.phone.replace(/\D/g, "").length < 9) e.phone = t("ops.aggregation.collect.phoneRequired");
+    if (v.idNumber.trim().length < 4 || v.idNumber.trim().length > 20) e.idNumber = t("ops.aggregation.collect.idRequired");
+    if (v.reason.trim().length < 3) e.reason = t("ops.aggregation.collect.reasonRequired");
+    return e;
+  };
+}
+
+function collectBody(v: CollectorValue) {
+  return v.noCode
+    ? { collectorName: v.name.trim(), collectorPhone: v.phone.trim(), collectorIdNumber: v.idNumber.trim(), reason: v.reason.trim() }
+    : { collectionCode: v.code.trim() };
+}
+
+function errorCodeOf(e: unknown): string {
+  const x = e as { code?: unknown; details?: { code?: unknown } } | null;
+  return String(x?.code ?? x?.details?.code ?? "");
+}
+
+/**
+ * PUT /orders/:id/collect with the code or the fallback. An older server does not know the
+ * fallback fields: it is sent again with name and phone only (the code stays required on screen).
+ */
+export async function collectOrder(orderId: string, v: CollectorValue): Promise<void> {
+  try {
+    await aggParityApi.collect(orderId, collectBody(v));
+  } catch (e) {
+    if (v.noCode && e instanceof ApiError && e.status === 400 && /should not exist/i.test(e.message)) {
+      await aggParityApi.collect(orderId, { collectorName: v.name.trim(), collectorPhone: v.phone.trim() });
       return;
     }
-    setBusy(true);
+    throw e;
+  }
+}
+
+/** Words for a failed hand-over: a wrong code is said plainly; the rest uses the shared error text. */
+export function useCollectErrorText() {
+  const t = useT();
+  const errorText = useErrorText();
+  return (e: unknown) => {
+    const code = errorCodeOf(e);
+    if (code === "PICKUP_CODE_MISMATCH" || (e instanceof ApiError && e.status === 400 && /code/i.test(e.message) && /match|wrong|invalid/i.test(e.message)))
+      return t("ops.aggregation.collect.codeWrong");
+    if (code === "PICKUP_CODE_REQUIRED") return t("ops.aggregation.collect.codeRequired");
+    return errorText(e, "ops.aggregation.orders.actionFailed");
+  };
+}
+
+/** Pickup code (big, 6 digits) or, when the buyer has none, who collects: name, phone, ID number, reason. */
+export function CollectorFields({ value, onChange, errors }: { value: CollectorValue; onChange: (v: CollectorValue) => void; errors: CollectorErrors }) {
+  const t = useT();
+  const set = (patch: Partial<CollectorValue>) => onChange({ ...value, ...patch });
+  if (!value.noCode) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Field data-invalid={!!errors.code || undefined}>
+          <FieldLabel>{t("ops.aggregation.collect.code")}</FieldLabel>
+          <Input
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={value.code}
+            aria-invalid={!!errors.code || undefined}
+            onChange={(e) => set({ code: e.target.value.replace(/\D/g, "").slice(0, 6) })}
+            className="text-xl font-bold tracking-[0.3em] tabular-nums"
+          />
+          <FieldDescription>{t("ops.aggregation.collect.codeHint")}</FieldDescription>
+          <FieldError>{errors.code}</FieldError>
+        </Field>
+        <Button type="button" variant="link" className="self-start px-0" onClick={() => set({ noCode: true })}>
+          {t("ops.aggregation.collect.noCode")}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-xl border border-border p-3">
+      <legend className="px-1 text-base font-semibold">{t("ops.aggregation.collect.fallbackTitle")}</legend>
+      <p className="text-base text-muted-foreground">{t("ops.aggregation.collect.fallbackBody")}</p>
+      <Field data-invalid={!!errors.name || undefined}>
+        <FieldLabel>{t("ops.aggregation.collect.name")}</FieldLabel>
+        <Input value={value.name} maxLength={100} autoComplete="off" aria-invalid={!!errors.name || undefined} onChange={(e) => set({ name: e.target.value })} />
+        <FieldError>{errors.name}</FieldError>
+      </Field>
+      <Field data-invalid={!!errors.phone || undefined}>
+        <FieldLabel>{t("ops.aggregation.collect.phone")}</FieldLabel>
+        <Input type="tel" inputMode="tel" value={value.phone} maxLength={20} autoComplete="off" aria-invalid={!!errors.phone || undefined} onChange={(e) => set({ phone: e.target.value })} />
+        <FieldError>{errors.phone}</FieldError>
+      </Field>
+      <Field data-invalid={!!errors.idNumber || undefined}>
+        <FieldLabel>{t("ops.aggregation.collect.idNumber")}</FieldLabel>
+        <Input value={value.idNumber} maxLength={20} autoComplete="off" aria-invalid={!!errors.idNumber || undefined} onChange={(e) => set({ idNumber: e.target.value })} />
+        <FieldDescription>{t("ops.aggregation.collect.idHint")}</FieldDescription>
+        <FieldError>{errors.idNumber}</FieldError>
+      </Field>
+      <Field data-invalid={!!errors.reason || undefined}>
+        <FieldLabel>{t("ops.aggregation.collect.reason")}</FieldLabel>
+        <Textarea value={value.reason} maxLength={300} rows={2} aria-invalid={!!errors.reason || undefined} onChange={(e) => set({ reason: e.target.value })} placeholder={t("ops.aggregation.collect.reasonPlaceholder")} />
+        <FieldError>{errors.reason}</FieldError>
+      </Field>
+      <p className="text-sm text-muted-foreground">{t("ops.aggregation.collect.buyerTold")}</p>
+      <Button type="button" variant="link" className="self-start px-0" onClick={() => set({ noCode: false })}>
+        {t("ops.aggregation.collect.haveCode")}
+      </Button>
+    </fieldset>
+  );
+}
+
+/** Produce already released for a buyer who collects: hand it over with the pickup code (or the named fallback). */
+export function CollectDialog({ order, onClose, onDone }: { order: CenterOrder; onClose: () => void; onDone: () => Promise<void> | void }) {
+  const t = useT();
+  const check = useCollectorCheck();
+  const collectError = useCollectErrorText();
+  const [who, setWho] = useState<CollectorValue>(EMPTY_COLLECTOR);
+  const [errors, setErrors] = useState<CollectorErrors>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    const e = check(who);
+    setErrors(e);
     setError(null);
-    const body = { collectorName: name.trim() || undefined, collectorPhone: phone.trim() || undefined, collectionCode: code.trim() || undefined };
+    if (Object.keys(e).length) return focusFirstInvalid();
+    setBusy(true);
     try {
-      await aggParityApi.collect(order.id, body);
-      await onDone(true);
-    } catch (e) {
-      if (isNotSupported(e)) {
+      await collectOrder(order.id, who);
+      await onDone();
+    } catch (err) {
+      if (isNotSupported(err)) {
         try {
           await aggApi.markCollected(order.id);
-          await onDone(false);
+          await onDone();
         } catch (e2) {
-          setError(errorText(e2, "ops.aggregation.orders.actionFailed"));
+          setError(collectError(e2));
         }
-      } else if (e instanceof ApiError && e.status === 400 && /code/i.test(e.message)) {
-        setError(t("ops.aggregation.collect.codeWrong"));
       } else {
-        setError(errorText(e, "ops.aggregation.orders.actionFailed"));
+        setError(collectError(err));
       }
     } finally {
       setBusy(false);
@@ -297,33 +431,7 @@ export function CollectDialog({ order, onClose, onDone }: { order: CenterOrder; 
       }
     >
       <p className="text-base">{t("ops.aggregation.collect.body")}</p>
-      <Field data-invalid={codeBad || undefined}>
-        <FieldLabel>
-          {t("ops.aggregation.collect.code")} <Optional />
-        </FieldLabel>
-        <Input
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={code}
-          aria-invalid={codeBad || undefined}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="text-xl font-bold tracking-[0.3em] tabular-nums"
-        />
-        <FieldDescription>{t("ops.aggregation.collect.codeHint")}</FieldDescription>
-      </Field>
-      <Field>
-        <FieldLabel>
-          {t("ops.aggregation.collect.name")} <Optional />
-        </FieldLabel>
-        <Input value={name} maxLength={100} autoComplete="off" onChange={(e) => setName(e.target.value)} />
-      </Field>
-      <Field>
-        <FieldLabel>
-          {t("ops.aggregation.collect.phone")} <Optional />
-        </FieldLabel>
-        <Input type="tel" inputMode="tel" value={phone} maxLength={20} autoComplete="off" onChange={(e) => setPhone(e.target.value)} />
-      </Field>
+      <CollectorFields value={who} onChange={setWho} errors={errors} />
       <InlineError>{error}</InlineError>
     </OpsDialog>
   );

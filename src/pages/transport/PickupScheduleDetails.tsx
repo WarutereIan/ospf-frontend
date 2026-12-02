@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
-import { Fact, Facts, InlineError, OpsCard, OpsDialog, Section, TelLink, displayPhone, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
+import { Fact, Facts, InlineError, OpsCard, OpsDialog, Section, TelLink, displayPhone, focusFirstInvalid, useErrorText, useGradeLabel, useLoad, useVarietyLabel } from "@/components/ops/kit";
 import { useSchedulePrice, useScheduleWhen } from "@/components/ops/transport";
 import { ScheduleDialog, scheduleCanChange } from "@/components/ops/ScheduleDialog";
 import { PickupReceiptDialog } from "@/components/ops/TransportReceipts";
@@ -89,9 +89,9 @@ export function PickupScheduleDetails() {
         <Quantity kg={b.quantity} />
       </div>
       {b.location && (
-        <Fact label={t("ops.transport.jobs.pickup")}>
-          <span className="font-semibold">{b.location}</span>
-        </Fact>
+        <Facts className="grid-cols-1">
+          <Fact label={t("ops.transport.jobs.pickup")}>{b.location}</Fact>
+        </Facts>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <StatusChip kind="pickupBooking" status={b.status} size="sm" />
@@ -197,7 +197,9 @@ export function PickupScheduleDetails() {
           onClose={() => setEditOpen(false)}
           onSaved={() => {
             setEditOpen(false);
+            // Moving a trip moves its bookings too: show them as they are now.
             void schedule.reload();
+            void bookings.reload();
           }}
         />
       )}
@@ -234,7 +236,8 @@ function ConfirmPickupDialog({ booking, onClose, onDone }: { booking: PickupBook
   const f = useFormat();
   const varietyLabel = useVarietyLabel();
   const errorText = useErrorText();
-  const [kg, setKg] = useState(String(num(booking.quantity) || ""));
+  // Empty on purpose: type what the scale shows, not what was booked.
+  const [kg, setKg] = useState("");
   const [variety, setVariety] = useState(String(booking.variety ?? "KENYA").toUpperCase());
   const [gradeValue, setGrade] = useState(String(booking.qualityGrade ?? "B").toUpperCase());
   const [busy, setBusy] = useState(false);
@@ -242,7 +245,10 @@ function ConfirmPickupDialog({ booking, onClose, onDone }: { booking: PickupBook
   const name = personName(booking.farmer, t("ops.common.unknownFarmer"));
   const submit = async () => {
     const weight = Number(kg);
-    if (!Number.isFinite(weight) || weight <= 0) return setError(t("ops.aggregation.stockIn.weightRequired"));
+    if (!kg.trim() || !Number.isFinite(weight) || weight <= 0) {
+      setError(t("ops.aggregation.stockIn.weightRequired"));
+      return focusFirstInvalid();
+    }
     setBusy(true);
     setError(null);
     try {
@@ -274,9 +280,9 @@ function ConfirmPickupDialog({ booking, onClose, onDone }: { booking: PickupBook
       }
     >
       <p className="text-base">{t("ops.transport.schedules.confirmBody")}</p>
-      <Field>
+      <Field data-invalid={(!!error && !(Number(kg) > 0)) || undefined}>
         <FieldLabel>{t("ops.transport.schedules.weighedKg")}</FieldLabel>
-        <Input type="number" inputMode="decimal" min={0} step="0.1" value={kg} onChange={(e) => setKg(e.target.value)} />
+        <Input type="number" inputMode="decimal" min={0} step="0.1" value={kg} aria-invalid={(!!error && !(Number(kg) > 0)) || undefined} onChange={(e) => setKg(e.target.value)} />
         <FieldDescription>{t("ops.transport.schedules.bookedKg", { kg: f.kg(booking.quantity) })}</FieldDescription>
       </Field>
       <Field>

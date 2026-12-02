@@ -151,7 +151,7 @@ const status = {
     PENDING: "Waiting for a transporter",
     ACCEPTED: "Accepted",
     REJECTED: "Declined",
-    IN_TRANSIT_PICKUP: "On the way to pick up",
+    IN_TRANSIT_PICKUP: "Picked up, on the way",
     IN_TRANSIT_DELIVERY: "On the way to deliver",
     DELIVERED: "Delivered",
     COMPLETED: "Completed",

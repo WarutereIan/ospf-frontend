@@ -1,6 +1,8 @@
 /**
- * Transporter home: one list of jobs. "My jobs" first (each with its next
- * stage button), then open requests to accept with an agreed price.
+ * Transporter home: one list of jobs. "My jobs" first — on the road, then
+ * accepted, then delivered and waiting to be closed (each with its next step
+ * pinned at the bottom while the card is in view) — farm pickups in the next
+ * days, then open requests to accept with an agreed price.
  */
 import { Link } from "react-router-dom";
 import { nairobiToday } from "@/lib/format";
@@ -18,13 +20,17 @@ import { OpsCard } from "@/components/ops/kit";
 import "@/i18n/ns/ops";
 
 const MINE_ACTIVE = ["ACCEPTED", "IN_TRANSIT_PICKUP", "IN_TRANSIT_DELIVERY", "DELIVERED"];
+/** On the road first, then accepted, then delivered (to close). */
+const MINE_ORDER: Record<string, number> = { IN_TRANSIT_DELIVERY: 0, IN_TRANSIT_PICKUP: 0, ACCEPTED: 1, DELIVERED: 2 };
 
 export function TransporterJobs() {
   const t = useT();
   const { user } = useAuth();
   const list = useLoad(() => transportApi.requests(), []);
   const all: TransportRequest[] = list.data ?? [];
-  const mine = all.filter((r) => r.providerId === user?.id && MINE_ACTIVE.includes(r.status));
+  const mine = all
+    .filter((r) => r.providerId === user?.id && MINE_ACTIVE.includes(r.status))
+    .sort((a, b) => (MINE_ORDER[a.status] ?? 3) - (MINE_ORDER[b.status] ?? 3));
   const open = all.filter((r) => r.status === "PENDING" && !r.providerId);
   const f = useFormat();
   const when = useScheduleWhen();
