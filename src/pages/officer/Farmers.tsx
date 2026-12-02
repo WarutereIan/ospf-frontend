@@ -308,7 +308,10 @@ function FarmerPage({ userId }: { userId: string }) {
         <Facts className="sm:grid-cols-4">
           <Fact label={t("ops.common.phone")}>{p.user?.phone ? <TelLink phone={p.user.phone} variant="inline" label={displayPhone(p.user.phone)} /> : t("ops.officer.farmers.noPhone")}</Fact>
           <Fact label={t("ops.officer.farmers.joined")}>{p.createdAt ? f.date(p.createdAt) : ""}</Fact>
-          <Fact label={t("ops.officer.farmers.lastActive")}>{p.user?.lastLogin ? f.date(p.user.lastLogin) : t("ops.officer.farmers.notKnown")}</Fact>
+          {/* Same rule as the CSV's "Last active": a date, or never signed in; hidden when the server does not send it. */}
+          {p.user && "lastLogin" in p.user && (
+            <Fact label={t("ops.officer.farmers.lastActive")}>{p.user.lastLogin ? f.date(p.user.lastLogin) : t("ops.desk3.farmers.neverUsed")}</Fact>
+          )}
           <Fact label={t("ops.officer.farmers.farmSize")}>{num(p.farmSize) > 0 ? t("ops.officer.farmers.acres", { n: f.number(p.farmSize) }) : t("ops.officer.farmers.notKnown")}</Fact>
           <Fact label={t("ops.officer.farmers.group")}>{data.data.groupName ?? (p.farmerGroupId ? t("ops.officer.farmers.notKnown") : t("ops.officer.farmers.noGroup"))}</Fact>
         </Facts>

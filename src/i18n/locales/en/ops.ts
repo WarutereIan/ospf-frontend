@@ -2132,6 +2132,8 @@ const ops = {
   // Audit round 3 (desk screens): messages, exports, reports, users, targets.
   desk3: {
     outreach: {
+      smsLine: "SMS: {delivered} delivered · {failed} failed · {waiting} waiting",
+      smsNone: "SMS: none sent",
       whoPlace: "{who} — {place}.",
       versionEn: "English version",
       versionSw: "Kiswahili version",
@@ -2149,6 +2151,7 @@ const ops = {
       testFailed: "Could not send the test. Try again.",
     },
     farmers: {
+      neverUsed: "Has not used the app yet",
       wardWithCount: { one: "{name} (1 farmer)", other: "{name} ({count} farmers)" },
       count: { one: "1 farmer", other: "{count} farmers" },
       noneFiltered: "No farmers in this place or group.",

@@ -14,7 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { apiGet } from "@/lib/api-client";
 import { showSuccess } from "@/lib/toast";
 import { announce } from "@/lib/announce";
-import { isNotSupported, num, officerApi, personName, staffApi, type AdminUser, type AdvisoryReach } from "@/services/opsApi";
+import { isNotSupported, num, officerApi, personName, staffApi, type AdminUser } from "@/services/opsApi";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, Section, displayPhone, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
-import { ConfirmMessageBody, ConfirmSendDialog, ReachBox, SmsCounter, TestSend, isConfirmLargeAudience, isLargeAudience, type ReachPreview } from "@/components/ops/outreach";
+import { ConfirmMessageBody, ConfirmSendDialog, DeliveryCounts, ReachBox, SmsCounter, TestSend, isConfirmLargeAudience, isLargeAudience, type ReachPreview } from "@/components/ops/outreach";
 import "@/i18n/ns/ops";
 
 const quiet = { showErrorToast: false } as const;
@@ -447,18 +447,14 @@ function AudienceWords({ m }: { m: SentMessage }) {
 }
 
 function Stats({ m }: { m: SentMessage }) {
-  const t = useT();
-  const f = useFormat();
   const s = m.stats;
-  const recipients = s?.recipients ?? m.deliveryCount ?? 0;
-  if (!s) {
-    return <span className="text-sm">{t("ops.officer.advisory.reachedCount", { count: num(recipients) })}</span>;
-  }
   return (
-    <span className="flex flex-col text-sm">
-      <span>{t("ops.staff.messages.stats.recipients", { count: num(recipients) })}</span>
-      <span>{t("ops.staff.messages.stats.sms", { delivered: f.number(num(s.smsDelivered)), failed: f.number(num(s.smsFailed)), waiting: f.number(num(s.smsPending)) })}</span>
-      <span>{t("ops.staff.messages.stats.read", { read: f.number(num(s.read)), inApp: f.number(num(s.inApp)) })}</span>
-    </span>
+    <DeliveryCounts
+      s={
+        s
+          ? { recipients: s.recipients ?? m.deliveryCount ?? 0, inApp: s.inApp, read: s.read, smsDelivered: s.smsDelivered, smsFailed: s.smsFailed, smsPending: s.smsPending }
+          : { recipients: m.deliveryCount ?? 0, smsDelivered: m.smsDeliveredCount, read: m.readCount }
+      }
+    />
   );
 }

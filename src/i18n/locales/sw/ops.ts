@@ -2213,6 +2213,8 @@ const ops: PartialMessages<typeof en> = {
   // Audit round 3 (desk screens): messages, exports, reports, users, targets.
   desk3: {
     outreach: {
+      smsLine: "SMS: {delivered} zimefika · {failed} zimeshindikana · {waiting} zinasubiri",
+      smsNone: "SMS: hakuna iliyotumwa",
       whoPlace: "{who} — {place}.",
       versionEn: "Toleo la Kiingereza",
       versionSw: "Toleo la Kiswahili",
@@ -2230,6 +2232,7 @@ const ops: PartialMessages<typeof en> = {
       testFailed: "Imeshindikana kutuma jaribio. Jaribu tena.",
     },
     farmers: {
+      neverUsed: "Bado hajatumia programu",
       wardWithCount: { one: "{name} (mkulima 1)", other: "{name} (wakulima {count})" },
       count: { one: "Mkulima 1", other: "Wakulima {count}" },
       noneFiltered: "Hakuna wakulima katika eneo au kikundi hiki.",

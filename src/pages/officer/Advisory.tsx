@@ -22,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, Section, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
-import { ConfirmMessageBody, ConfirmSendDialog, ReachBox, SmsCounter, TestSend, isConfirmLargeAudience, isLargeAudience, type ReachPreview } from "@/components/ops/outreach";
+import { ConfirmMessageBody, ConfirmSendDialog, DeliveryCounts, ReachBox, SmsCounter, TestSend, isConfirmLargeAudience, isLargeAudience, type ReachPreview } from "@/components/ops/outreach";
 import "@/i18n/ns/ops";
 
 type Audience = "all" | "sub_county" | "ward" | "farmer_group" | "individual";
@@ -314,27 +314,11 @@ type WithStats = AdvisoryRow & {
 
 /** Reached / SMS delivered / read counts (fix-round `stats`, or the parity per-advisory counts). */
 function DeliveryStats({ a }: { a: AdvisoryRow }) {
-  const t = useT();
-  const f = useFormat();
   const x = a as WithStats;
   const s = x.stats;
-  const recipients = s?.recipients ?? x.deliveryCount;
-  const delivered = s?.smsDelivered ?? x.smsDeliveredCount;
-  const read = s?.read ?? x.readCount;
-  if (recipients == null && delivered == null && read == null) return null;
-  return (
-    <span className="flex flex-col text-sm">
-      {recipients != null && <span>{t("ops.officer.advisory.reachedCount", { count: num(recipients) })}</span>}
-      {s ? (
-        <span>{t("ops.staff.messages.stats.sms", { delivered: f.number(num(s.smsDelivered)), failed: f.number(num(s.smsFailed)), waiting: f.number(num(s.smsPending)) })}</span>
-      ) : delivered != null ? (
-        <span>{t("ops.officer.advisory.smsDelivered", { count: f.number(num(delivered)) })}</span>
-      ) : null}
-      {s ? (
-        <span>{t("ops.staff.messages.stats.read", { read: f.number(num(s.read)), inApp: f.number(num(s.inApp)) })}</span>
-      ) : read != null ? (
-        <span>{t("ops.officer.advisory.readCount", { count: f.number(num(read)) })}</span>
-      ) : null}
-    </span>
-  );
+  const input = s
+    ? { recipients: s.recipients ?? x.deliveryCount, inApp: s.inApp, read: s.read, smsDelivered: s.smsDelivered, smsFailed: s.smsFailed, smsPending: s.smsPending }
+    : { recipients: x.deliveryCount, smsDelivered: x.smsDeliveredCount, read: x.readCount };
+  if (input.recipients == null && input.smsDelivered == null && input.read == null) return null;
+  return <DeliveryCounts s={input} />;
 }

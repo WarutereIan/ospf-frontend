@@ -6,7 +6,7 @@
  * audiences above 20 people, and "Send a test to my phone".
  */
 import { useState, type ReactNode } from "react";
-import { useT } from "@/i18n";
+import { useFormat, useT } from "@/i18n";
 import { apiPost, ApiError } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { OpsDialog } from "@/components/ops/kit";
@@ -220,5 +220,44 @@ export function ConfirmSendDialog({
     >
       {body}
     </OpsDialog>
+  );
+}
+
+/** Delivery counts of a sent message (server `stats`, or the older per-message counts). */
+export interface DeliveryStatsInput {
+  recipients?: number | null;
+  inApp?: number | null;
+  read?: number | null;
+  smsSent?: number | null;
+  smsDelivered?: number | null;
+  smsFailed?: number | null;
+  smsPending?: number | null;
+}
+
+/**
+ * "3 people matched / SMS: 2 delivered · 1 failed · 0 waiting / Read in the app: 1 of 3" —
+ * one labelled line each, so a narrow table column still reads clearly.
+ */
+export function DeliveryCounts({ s }: { s: DeliveryStatsInput }) {
+  const t = useT();
+  const f = useFormat();
+  const n = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const smsTotal = n(s.smsDelivered) + n(s.smsFailed) + n(s.smsPending);
+  const hasSms = s.smsDelivered != null || s.smsFailed != null || s.smsPending != null;
+  return (
+    <span className="flex min-w-48 flex-col gap-0.5 text-sm">
+      {s.recipients != null && <span className="font-semibold">{t("ops.staff.messages.stats.recipients", { count: n(s.recipients) })}</span>}
+      {hasSms &&
+        (smsTotal === 0 ? (
+          <span>{t("ops.desk3.outreach.smsNone")}</span>
+        ) : (
+          <span>
+            {t("ops.desk3.outreach.smsLine", { delivered: f.number(n(s.smsDelivered)), failed: f.number(n(s.smsFailed)), waiting: f.number(n(s.smsPending)) })}
+          </span>
+        ))}
+      {s.read != null && (
+        <span>{s.inApp != null ? t("ops.staff.messages.stats.read", { read: f.number(n(s.read)), inApp: f.number(n(s.inApp)) }) : t("ops.officer.advisory.readCount", { count: f.number(n(s.read)) })}</span>
+      )}
+    </span>
   );
 }
