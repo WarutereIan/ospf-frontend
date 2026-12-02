@@ -187,7 +187,7 @@ function NeedsActionCard({
         >
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button size="lg" className="w-full sm:flex-1" onClick={() => onPrice(item)}>
-              {t("farmer.home.checkPriceAction")}
+              {t("farmer.sell.changePrice")}
             </Button>
             {item.notificationId && (
               <Button

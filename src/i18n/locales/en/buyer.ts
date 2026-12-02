@@ -697,6 +697,21 @@ const buyer = {
     measureMoney: "Money (KSh)",
     measureKg: "Kilograms",
   },
+  /** Buy filters, order search, "To rate", pickup code. */
+  buyMore: {
+    county: "County",
+    anyCounty: "Any county",
+    subCounty: "Sub-county",
+    anySubCounty: "Any sub-county",
+    minPrice: "Lowest price per kg (KSh)",
+    sortPriceHigh: "Price: high to low",
+    sortRating: "Best rated farmers",
+    ordersSearchLabel: "Search orders",
+    ordersSearchPlaceholder: "Order number, farmer or variety",
+    toRate: "To rate",
+    pickupCodeLabel: "Your pickup code",
+    pickupCodeHint: "Tell this code to the centre when you collect. Do not share it before.",
+  },
 };
 
 export default buyer;

@@ -32,7 +32,8 @@ import {
   type Quote,
   type Rfq,
 } from "@/services/rfqService";
-import { DocumentList, DocumentPicker, uploadPicked, type PickedFile } from "@/components/tender/Documents";
+import { DocumentList, DocumentPicker } from "@/components/tender/Documents";
+import { uploadPicked, type PickedFile } from "@/components/tender/upload";
 import { actionError, markFarmerActionDone, parsePositive, useLoad, useVarietyLabel } from "@/components/farmer/farmer-utils";
 import "@/i18n/ns/farmer";
 
@@ -175,13 +176,13 @@ function MyQuote({ quote }: { quote: Quote }) {
       </div>
       <dl className="grid grid-cols-2 gap-3">
         <div>
-          <dt className="text-sm text-muted-foreground">{t("farmer.rfq.form.price")}</dt>
+          <dt className="text-sm text-muted-foreground">{t("farmer.rfq.quotePrice")}</dt>
           <dd>
-            <Money amount={quote.pricePerKg} perKg size="lg" />
+            <Money amount={quote.pricePerKg} perKg size="md" />
           </dd>
         </div>
         <div>
-          <dt className="text-sm text-muted-foreground">{t("farmer.rfq.form.kg")}</dt>
+          <dt className="text-sm text-muted-foreground">{t("farmer.rfq.quoteKg")}</dt>
           <dd className="text-xl font-bold tabular-nums">{f.kg(quote.quantityKg)}</dd>
         </div>
         <div>
@@ -192,13 +193,13 @@ function MyQuote({ quote }: { quote: Quote }) {
         </div>
         {quote.availableDate && (
           <div>
-            <dt className="text-sm text-muted-foreground">{t("farmer.rfq.form.date")}</dt>
+            <dt className="text-sm text-muted-foreground">{t("farmer.rfq.quoteReady")}</dt>
             <dd className="text-base font-semibold">{f.date(quote.availableDate)}</dd>
           </div>
         )}
         {quote.notes && (
           <div className="col-span-2">
-            <dt className="text-sm text-muted-foreground">{t("farmer.rfq.form.note")}</dt>
+            <dt className="text-sm text-muted-foreground">{t("farmer.rfq.quoteNote")}</dt>
             <dd className="text-base break-words whitespace-pre-line">{quote.notes}</dd>
           </div>
         )}

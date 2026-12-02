@@ -551,6 +551,10 @@ const farmer: PartialMessages<typeof en> = {
     won: "Umeshinda! Mnunuzi amechagua {kg} kutoka kwako. Agizo limetengenezwa.",
     openOrder: "Fungua agizo",
     notChosen: "Mnunuzi amechagua mkulima mwingine safari hii.",
+    quotePrice: "Bei",
+    quoteKg: "Kiasi",
+    quoteReady: "Tayari tarehe",
+    quoteNote: "Ujumbe wako",
     form: {
       title: "Tuma bei",
       changeTitle: "Badilisha bei yangu",

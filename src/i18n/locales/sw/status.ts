@@ -163,7 +163,7 @@ const status: PartialMessages<typeof en> = {
     SUBMITTED: "Bei imetumwa",
     UNDER_REVIEW: "Inalinganishwa",
     SHORTLISTED: "Inalinganishwa",
-    AWARDED: "Umeshinda — agizo limetengenezwa",
+    AWARDED: "Imechaguliwa — agizo limetengenezwa",
     REJECTED: "Haikuchaguliwa",
     WITHDRAWN: "Imeondolewa",
   },

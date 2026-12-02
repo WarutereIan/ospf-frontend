@@ -690,6 +690,20 @@ const buyer: PartialMessages<typeof en> = {
     measureMoney: "Pesa (KSh)",
     measureKg: "Kilo",
   },
+  buyMore: {
+    county: "Kaunti",
+    anyCounty: "Kaunti yoyote",
+    subCounty: "Kaunti ndogo",
+    anySubCounty: "Kaunti ndogo yoyote",
+    minPrice: "Bei ya chini kwa kilo (KSh)",
+    sortPriceHigh: "Bei: ya juu hadi ya chini",
+    sortRating: "Wakulima wenye sifa bora",
+    ordersSearchLabel: "Tafuta maagizo",
+    ordersSearchPlaceholder: "Namba ya agizo, mkulima au aina",
+    toRate: "Ya kutathmini",
+    pickupCodeLabel: "Namba yako ya kuchukua",
+    pickupCodeHint: "Waambie kituo namba hii unapochukua. Usiitoe kabla.",
+  },
 };
 
 export default buyer;

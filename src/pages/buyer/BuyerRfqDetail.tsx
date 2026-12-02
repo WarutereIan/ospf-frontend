@@ -22,7 +22,6 @@ import { useFormat, useT } from "@/i18n";
 import { announce } from "@/lib/announce";
 import { showSuccess } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { PATHS } from "@/lib/navigation";
 import {
   awardRfq,
   cancelRfq,
@@ -40,7 +39,8 @@ import {
   type QuoteSort,
   type Rfq,
 } from "@/services/rfqService";
-import { DocumentList, DocumentPicker, uploadPicked, type PickedFile } from "@/components/tender/Documents";
+import { DocumentList, DocumentPicker } from "@/components/tender/Documents";
+import { uploadPicked, type PickedFile } from "@/components/tender/upload";
 import { ChoiceGroup } from "./shared/ChoiceGroup";
 import { errorText, useBuyerLabels } from "./shared/ui";
 import { orderPath } from "./shared/stage";
@@ -117,7 +117,6 @@ export function BuyerRfqDetail() {
   const editableDocs = r.status === "DRAFT" || r.status === "PUBLISHED";
   const docCount = r.documents?.length ?? 0;
   const open = rfqIsOpen(r);
-  const ordersFromQuotes = quoteList.filter((q) => q.orderId).map((q) => ({ id: q.orderId!, name: q.farmer?.name ?? "" }));
 
   const uploadNew = async (list: PickedFile[]) => {
     setUploading(true);
@@ -287,17 +286,6 @@ export function BuyerRfqDetail() {
           </section>
         )}
 
-        {ordersFromQuotes.length > 0 && madeOrders.length === 0 && (
-          <section aria-labelledby="rfq-orders" className="flex flex-col gap-2">
-            <h2 id="rfq-orders" className="text-xl font-bold">
-              {t("buyer.rfq.detail.ordersTitle")}
-            </h2>
-            <Link to={PATHS.buyerOrders} className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-auto sm:self-start")}>
-              {t("buyer.rfq.detail.seeOrders", { count: ordersFromQuotes.length })}
-            </Link>
-          </section>
-        )}
-
         {(r.status === "PUBLISHED" || (r.status !== "AWARDED" && r.status !== "CANCELLED")) && (
           <section aria-labelledby="rfq-manage" className="flex flex-col gap-2 border-t border-border pt-4">
             <h2 id="rfq-manage" className="text-base font-semibold">
@@ -405,7 +393,7 @@ function QuoteCard({
         <div>
           <dt className="text-sm text-muted-foreground">{t("buyer.rfq.quote.price")}</dt>
           <dd>
-            <Money amount={quote.pricePerKg} perKg size="lg" />
+            <Money amount={quote.pricePerKg} perKg size="md" />
           </dd>
         </div>
         <div>

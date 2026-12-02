@@ -111,6 +111,7 @@ function OrderForm({ listing }: { listing: Listing }) {
             <Money amount={listing.pricePerKg} perKg size="sm" label={t("buyer.orderSheet.price")} />
             <span className="text-muted-foreground"> · {t("buyer.buy.kgLeft", { kg: f.kg(available) })}</span>
           </p>
+          {listing.description && <p className="w-full text-base break-words">{listing.description}</p>}
         </div>
 
         <Field data-invalid={!!qtyError || undefined}>

@@ -211,6 +211,15 @@ export function BuyerOrderDetails() {
                 : t("buyer.detail.readyAtUnknown", { ref })
               : t("buyer.detail.collectedPrompt", { ref })}
           </span>
+          {stage === "readyToCollect" && order.pickupCode && (
+            <span className="mt-3 flex flex-col gap-1 rounded-lg border-2 border-primary bg-card p-3 text-foreground">
+              <span className="text-base">{t("buyer.buyMore.pickupCodeLabel")}</span>
+              <span className="text-3xl font-bold tracking-[0.3em] tabular-nums" aria-label={order.pickupCode.split("").join(" ")}>
+                {order.pickupCode}
+              </span>
+              <span className="text-sm text-muted-foreground">{t("buyer.buyMore.pickupCodeHint")}</span>
+            </span>
+          )}
           {centre?.managerName && centre.managerPhone && (
             <a href={telHref(centre.managerPhone)} className="mt-2 inline-flex min-h-12 items-center gap-2 text-primary underline-offset-4 hover:underline">
               <IconPhone aria-hidden="true" className="size-5" />

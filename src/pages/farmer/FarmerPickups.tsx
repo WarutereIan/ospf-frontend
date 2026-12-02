@@ -85,7 +85,9 @@ function BookingCard({
   onCancel,
   onCollected,
   onReceipt,
+  now,
 }: {
+  now: number;
   booking: PickupBooking;
   onCancel: () => void;
   onCollected: () => void;
@@ -100,7 +102,7 @@ function BookingCard({
   const status = booking.pickupConfirmed && normalizeStatus(booking.status) === "CONFIRMED" ? "PICKED_UP" : normalizeStatus(booking.status);
   const cancellable = status === "CONFIRMED";
   const start = bookingStart(booking);
-  const canConfirm = status === "CONFIRMED" && !booking.pickupConfirmed && !!start && start.getTime() <= Date.now();
+  const canConfirm = status === "CONFIRMED" && !booking.pickupConfirmed && !!start && start.getTime() <= now;
   const hasReceipt = !!booking.pickupReceipt || (booking.pickupConfirmed && !!booking.batchId);
   return (
     <div className={cn("flex flex-col gap-3 rounded-xl border border-border bg-card p-4", status === "CANCELLED" && "opacity-90")}>
@@ -502,7 +504,7 @@ export function FarmerPickups() {
             <ul aria-label={t("farmer.pickups.listLabelMine")} className="flex flex-col gap-3">
               {mine.map((b) => (
                 <li key={b.id}>
-                  <BookingCard booking={b} onCancel={() => setCancelling(b)} onCollected={() => setCollecting(b)} onReceipt={() => setReceipt(b)} />
+                  <BookingCard now={now} booking={b} onCancel={() => setCancelling(b)} onCollected={() => setCollecting(b)} onReceipt={() => setReceipt(b)} />
                 </li>
               ))}
             </ul>

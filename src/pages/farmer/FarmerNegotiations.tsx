@@ -137,7 +137,7 @@ function OfferDetail({ id }: { id: string }) {
             <div>
               <dt className="text-sm text-muted-foreground">{t("farmer.offers.price")}</dt>
               <dd>
-                <Money amount={n.pricePerKg} perKg size="lg" />
+                <Money amount={n.pricePerKg} perKg size="md" />
               </dd>
             </div>
             <div>
@@ -157,7 +157,7 @@ function OfferDetail({ id }: { id: string }) {
               </dd>
             </div>
           </dl>
-          {open && n.expiresAt && (
+          {open && n.canAccept && n.expiresAt && (
             <p className="flex items-center gap-2 text-base text-muted-foreground">
               <IconClock aria-hidden="true" className="size-5 shrink-0" />
               {t("farmer.offers.expires", { date: f.date(n.expiresAt), time: f.time(n.expiresAt) })}

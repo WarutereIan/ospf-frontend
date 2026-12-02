@@ -553,6 +553,10 @@ const farmer = {
     won: "You won! The buyer chose {kg} from you. An order was made.",
     openOrder: "Open the order",
     notChosen: "The buyer chose another farmer this time.",
+    quotePrice: "Price",
+    quoteKg: "Amount",
+    quoteReady: "Ready on",
+    quoteNote: "Your note",
     form: {
       title: "Send a quote",
       changeTitle: "Change my quote",

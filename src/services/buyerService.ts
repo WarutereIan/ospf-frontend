@@ -49,6 +49,8 @@ export interface Listing {
   county?: string | null;
   subCounty?: string | null;
   aggregationCenterId?: string | null;
+  aggregationCenter?: { id: string; name: string; county?: string | null; subCounty?: string | null } | null;
+  readyFrom?: string | null;
   photos?: string[] | null;
   description?: string | null;
   status: string;
@@ -114,6 +116,8 @@ export interface Order {
   farmer?: PersonRef | null;
   listing?: Pick<Listing, "id" | "qualityGrade" | "productType" | "aggregationCenterId" | "batchId" | "photos" | "location"> | null;
   payment?: OrderPayment | null;
+  /** 6-digit code the buyer shows at the centre when collecting (buyer only; PARITY_CONTRACT_AGGREGATION §10). */
+  pickupCode?: string | null;
   /** Only for the order's buyer (UX_API_CONTRACT §3). */
   payTo?: { name: string; mpesaNumber: string | null } | null;
   /** The collection centre bound to the order (null = none yet; undefined = older API). */
@@ -259,6 +263,11 @@ export interface ListingQuery {
   qualityGrade?: string;
   maxPrice?: number;
   minQuantity?: number;
+  minPrice?: number;
+  county?: string;
+  subCounty?: string;
+  /** newest (default) | price_asc | price_desc | rating | quantity (parity backend; ignored by older ones). */
+  sort?: string;
 }
 
 export async function getListings(q: ListingQuery = {}): Promise<Listing[]> {

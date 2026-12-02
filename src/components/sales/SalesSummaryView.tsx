@@ -75,11 +75,11 @@ export function SalesSummaryView({ summary, labels }: { summary: SalesSummary; l
 
   const months = summary.months;
   const max = Math.max(0, ...months.map((m) => m[measure]));
-  // Clean axis top: 1, 2, 2.5 or 5 × a power of ten.
+  // Clean axis top: a round step (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8) × a power of ten.
   const top = useMemo(() => {
     if (!(max > 0)) return 1;
     const p = Math.pow(10, Math.floor(Math.log10(max)));
-    return [1, 2, 2.5, 5, 10].map((s) => s * p).find((v) => v >= max) ?? max;
+    return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((s) => s * p).find((v) => v >= max) ?? max;
   }, [max]);
   const maxMonth = months.reduce<string | null>((best, m) => (best === null || m[measure] > (months.find((x) => x.month === best)?.[measure] ?? 0) ? m.month : best), null);
   const current = months[months.length - 1]?.month ?? null;
@@ -126,8 +126,9 @@ export function SalesSummaryView({ summary, labels }: { summary: SalesSummary; l
           </div>
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-7 border-t border-border/60" />
           <ul className="relative flex h-44 items-end justify-around gap-1 border-b border-border" aria-label={labels.monthsTitle}>
-            {months.map((m) => {
+            {months.map((m, i) => {
               const v = m[measure];
+              const edge = i === 0 ? "left-0" : i === months.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2";
               const h = top > 0 ? Math.max(v > 0 ? 2 : 0, (v / top) * 100) : 0;
               const isCurrent = m.month === current;
               const active = hover === m.month;
@@ -147,6 +148,7 @@ export function SalesSummaryView({ summary, labels }: { summary: SalesSummary; l
                       <span
                         className={cn(
                           "absolute z-10 rounded px-1 text-sm font-semibold whitespace-nowrap tabular-nums",
+                          edge,
                           active && !labelled.has(m.month) ? "bg-foreground text-background" : "text-foreground",
                         )}
                         style={{ bottom: `calc(${h}% + 4px)` }}

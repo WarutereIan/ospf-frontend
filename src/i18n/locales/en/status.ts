@@ -171,7 +171,7 @@ const status = {
     SUBMITTED: "Quote sent",
     UNDER_REVIEW: "Being compared",
     SHORTLISTED: "Being compared",
-    AWARDED: "Won — order made",
+    AWARDED: "Chosen — order made",
     REJECTED: "Not chosen",
     WITHDRAWN: "Withdrawn",
   },

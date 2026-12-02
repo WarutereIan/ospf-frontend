@@ -81,7 +81,7 @@ export function MyProduce({
   const f = useFormat();
   const variety = useVarietyLabel();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [chosenFilter, setFilter] = useState<Filter>("all");
   const [editing, setEditing] = useState<FarmerListing | null>(null);
   const [confirm, setConfirm] = useState<{ listing: FarmerListing; action: Exclude<Action, "edit"> } | null>(null);
 
@@ -93,6 +93,12 @@ export function MyProduce({
       }),
     [listings],
   );
+  const onSale = all.filter((l) => inFilter(l, "onSale"));
+  const kgOnSale = onSale.reduce((s, l) => s + l.availableQuantity, 0);
+  const avg = kgOnSale > 0 ? Math.round((onSale.reduce((s, l) => s + l.pricePerKg * l.availableQuantity, 0) / kgOnSale) * 100) / 100 : 0;
+  const counts = Object.fromEntries(FILTERS.map((k) => [k, all.filter((l) => inFilter(l, k)).length])) as Record<Filter, number>;
+  // A filter that no longer matches anything (after stop / put back on sale) falls back to "All".
+  const filter: Filter = counts[chosenFilter] > 0 ? chosenFilter : "all";
   const q = query.trim().toLowerCase();
   const shown = all.filter(
     (l) =>
@@ -102,10 +108,6 @@ export function MyProduce({
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(q))),
   );
-  const onSale = all.filter((l) => inFilter(l, "onSale"));
-  const kgOnSale = onSale.reduce((s, l) => s + l.availableQuantity, 0);
-  const avg = kgOnSale > 0 ? Math.round((onSale.reduce((s, l) => s + l.pricePerKg * l.availableQuantity, 0) / kgOnSale) * 100) / 100 : 0;
-  const counts = Object.fromEntries(FILTERS.map((k) => [k, all.filter((l) => inFilter(l, k)).length])) as Record<Filter, number>;
 
   if (error && !listings) return <ErrorState error={error} message={t("farmer.common.loadFailed")} onRetry={reload} />;
   if (!listings) return <SkeletonList count={2} />;
@@ -133,7 +135,7 @@ export function MyProduce({
         <Input id="produce-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("farmer.produce.searchPlaceholder")} className="pl-10" />
       </div>
       <div role="group" aria-label={t("farmer.produce.filterLabel")} className="flex flex-wrap gap-2">
-        {FILTERS.filter((k) => k === "all" || counts[k] > 0 || k === filter).map((k) => (
+        {FILTERS.filter((k) => k === "all" || counts[k] > 0).map((k) => (
           <button
             key={k}
             type="button"
