@@ -2257,6 +2257,10 @@ const ops: PartialMessages<typeof en> = {
       datesFuture: "Tarehe ya kuanza haiwezi kuwa ya baadaye.",
       page: "Ukurasa {page} kati ya {pages}",
     },
+    users: {
+      villages: "Vijiji",
+      centreHasManager: "Kituo hicho tayari kina msimamizi. Mtu huyu bado anaweza kufanya kazi kituoni; ili awe msimamizi wake, badilisha chini ya Vituo vya kukusanya.",
+    },
     actions: {
       FARMER_GROUP_DELETED: "Kikundi cha wakulima kimefutwa",
       LISTING_CREATED: "Tangazo limewekwa",

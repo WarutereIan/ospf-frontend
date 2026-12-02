@@ -2176,6 +2176,10 @@ const ops = {
       datesFuture: "The start date cannot be in the future.",
       page: "Page {page} of {pages}",
     },
+    users: {
+      villages: "Villages",
+      centreHasManager: "That centre already has a manager. This person can still work at the centre; to make them its manager, change it under Collection centres.",
+    },
     actions: {
       FARMER_GROUP_DELETED: "Farmer group deleted",
       LISTING_CREATED: "Listing posted",
