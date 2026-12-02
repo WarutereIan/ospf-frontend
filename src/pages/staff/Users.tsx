@@ -24,6 +24,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { InlineError, OpsCard, OpsDialog, displayPhone, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
 import { BulkUploadDialog } from "@/components/ops/BulkUpload";
 import { LocationPickers } from "@/components/ops/LocationPickers";
+import { LeadVillagesPicker } from "@/components/ops/LeadVillagesPicker";
+import { staffParityApi } from "@/services/parityOpsApi";
 import "@/i18n/ns/ops";
 
 const ALL_ROLES = [
@@ -52,7 +54,7 @@ function StatusBadge({ status }: { status: string }) {
   return <StatusChip tone={tone} size="sm" label={t.dynamic(`ops.staff.userStatus.${s}`, undefined, s)} />;
 }
 
-type Action = "edit" | "reset" | "setPassword" | "suspend" | "activate" | "role";
+type Action = "edit" | "reset" | "setPassword" | "suspend" | "activate" | "role" | "delete";
 
 const SCOPED = ["EXTENSION_OFFICER", "STAFF"];
 
@@ -105,6 +107,7 @@ export function Users() {
     if (isAdmin && u.role !== "ADMIN") a.push({ type: "setPassword", label: t("ops.staff.users.actions.setPassword") });
     if (u.status === "SUSPENDED" || u.status === "INACTIVE") a.push({ type: "activate", label: t("ops.staff.users.actions.activate") });
     else a.push({ type: "suspend", label: t("ops.staff.users.actions.suspend"), destructive: true });
+    a.push({ type: "delete", label: t("ops.staff.users.actions.delete"), destructive: true });
     return a;
   };
 
@@ -264,6 +267,9 @@ export function Users() {
       {(action?.type === "suspend" || action?.type === "activate") && (
         <StatusDialog user={action.user} suspend={action.type === "suspend"} onClose={() => setAction(null)} onSaved={() => { setAction(null); void list.reload(); }} />
       )}
+      {action?.type === "delete" && (
+        <DeleteUserDialog user={action.user} onClose={() => setAction(null)} onDeleted={() => { setAction(null); void list.reload(); }} />
+      )}
       {(action?.type === "reset" || action?.type === "setPassword") && (
         <PasswordDialog user={action.user} manual={action.type === "setPassword"} onClose={() => setAction(null)} />
       )}
@@ -297,6 +303,8 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
   const [county, setCounty] = useState(p?.county ?? "");
   const [subCounty, setSubCounty] = useState(p?.subCounty ?? "");
   const [ward, setWard] = useState(p?.ward ?? "");
+  const [village, setVillage] = useState(p?.village ?? "");
+  const [villageIds, setVillageIds] = useState<string[]>((p as { assignedVillageIds?: string[] } | null | undefined)?.assignedVillageIds ?? []);
   const [groupId, setGroupId] = useState<string>(p?.farmerGroupId ?? "none");
   const [centreId, setCentreId] = useState<string>(p?.aggregationCenterId ?? "none");
   const [assignedCounty, setAssignedCounty] = useState(p?.assignedCounty ?? "");
@@ -317,6 +325,7 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
   const isFarmer = role === "FARMER" || role === "LEAD_FARMER";
   const isManager = role === "AGGREGATION_MANAGER";
   const isScoped = role === "EXTENSION_OFFICER" || role === "STAFF";
+  const isLead = role === "LEAD_FARMER";
 
   const submit = async () => {
     const e: Record<string, string> = {};
@@ -354,6 +363,18 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
             ...scope,
           },
         });
+        // Village and a lead farmer's villages go through the profile (older servers' create has no such fields).
+        const extra = {
+          ...(isFarmer && village.trim() ? { village: village.trim() } : {}),
+          ...(isAdmin && isLead && villageIds.length ? { assignedVillageIds: villageIds } : {}),
+        };
+        if (created?.id && Object.keys(extra).length) {
+          try {
+            await staffApi.updateProfile(created.id, extra);
+          } catch {
+            showWarning(t("ops.staff.users.villageNotSaved"));
+          }
+        }
         showSuccess(setOwnPassword && isAdmin ? t("ops.staff.users.createdOwnPassword") : t("ops.staff.users.created"));
         if ((created as AdminUser & { warnings?: string[] })?.warnings?.includes("NO_AREA_SCOPE"))
           showWarning(role === "STAFF" ? t("ops.staff.users.noAreaWarningStaff") : t("ops.staff.users.noAreaWarning"));
@@ -363,6 +384,8 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           ...location,
+          ...(isFarmer ? { village: village.trim() || null } : {}),
+          ...(isAdmin && isLead ? { assignedVillageIds: villageIds } : {}),
           ...(isFarmer ? { farmerGroupId: groupId === "none" ? null : groupId } : {}),
           ...(isManager ? { aggregationCenterId: centreId === "none" ? null : centreId } : {}),
           ...scope,
@@ -458,14 +481,21 @@ function UserFormDialog({ isAdmin, user, onClose, onSaved }: { isAdmin: boolean;
         <fieldset className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
           <legend className="mb-2 text-base font-semibold">{t("ops.staff.users.homeArea")}</legend>
           <LocationPickers
-            value={{ county, subCounty, ward }}
+            value={{ county, subCounty, ward, village }}
+            showVillage={isFarmer}
             onChange={(v) => {
               setCounty(v.county);
               setSubCounty(v.subCounty);
               setWard(v.ward);
+              setVillage(v.village ?? "");
             }}
           />
         </fieldset>
+        {isLead && isAdmin && (
+          <div className="sm:col-span-2">
+            <LeadVillagesPicker value={villageIds} onChange={setVillageIds} home={{ county, subCounty, ward }} />
+          </div>
+        )}
         {isFarmer && (
           <Field>
             <FieldLabel>{t("ops.staff.users.group")}</FieldLabel>
@@ -664,6 +694,54 @@ function PasswordDialog({ user, manual, onClose }: { user: AdminUser; manual: bo
           <FieldDescription>{t("ops.staff.users.passwordRule")}</FieldDescription>
         </Field>
       )}
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
+  );
+}
+
+/**
+ * Delete an account (soft delete on the parity server: hidden from the list, sessions ended).
+ * The server refuses while the person still has open orders or jobs and says why.
+ */
+function DeleteUserDialog({ user, onClose, onDeleted }: { user: AdminUser; onClose: () => void; onDeleted: () => void }) {
+  const t = useT();
+  const errorText = useErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const name = personName(user, user.phone);
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await staffParityApi.deleteUser(user.id);
+      const msg = t("ops.staff.users.deleted", { name });
+      showSuccess(msg);
+      announce(msg);
+      onDeleted();
+    } catch (e) {
+      setError(errorText(e, "ops.staff.users.deleteBlocked"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("ops.staff.users.deleteTitle", { name })}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
+          </Button>
+          <Button variant="destructive" className="w-full sm:w-auto" disabled={busy} onClick={remove}>
+            {busy ? t("common.states.saving") : t("ops.staff.users.deleteConfirm")}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-base">{t("ops.staff.users.deleteBody", { phone: displayPhone(user.phone) })}</p>
+      <p className="text-base text-muted-foreground">{t("ops.staff.users.deleteSuspendHint")}</p>
       <InlineError>{error}</InlineError>
     </OpsDialog>
   );

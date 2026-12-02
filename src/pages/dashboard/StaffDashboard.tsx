@@ -18,6 +18,7 @@ import { SkeletonList } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Fact, Facts, OpsCard, Section, useLoad } from "@/components/ops/kit";
 import { useActionLabel } from "@/components/ops/activity";
+import { ProgrammeTargetsSection } from "@/components/ops/ProgrammeTargets";
 import "@/i18n/ns/ops";
 
 interface MonthStats {
@@ -94,6 +95,8 @@ export function StaffDashboard() {
           </OpsCard>
         )}
       </Section>
+
+      <ProgrammeTargetsSection isAdmin={isAdmin} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section id="attention" title={t("ops.staff.home.needsYou")}>

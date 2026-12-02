@@ -19,6 +19,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InlineError, OpsCard, OpsDialog, TelLink, useErrorText, useLoad, useVarietyLabel } from "@/components/ops/kit";
+import { Textarea } from "@/components/ui/textarea";
+import { PhotoPicker } from "@/components/ops/PhotoPicker";
+import { showWarning } from "@/lib/toast";
+import { transportParityApi } from "@/services/parityOpsApi";
 import "@/i18n/ns/ops";
 
 const RELEASED_ORDER = ["RELEASED", "COLLECTED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "COMPLETED"];
@@ -72,6 +76,11 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
   const errorText = useErrorText();
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [deliverOpen, setDeliverOpen] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [proof, setProof] = useState<string[]>([]);
+  const [deliverNote, setDeliverNote] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mine = !!user && job.providerId === user.id;
@@ -90,6 +99,37 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
       showSuccess(msg);
       announce(msg);
       setDeliverOpen(false);
+      onChanged();
+    } catch (e) {
+      setError(errorText(e, "ops.transport.jobs.moveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** Proof of delivery (photos + note) goes in a tracking update first, then the job is marked delivered. */
+  const deliver = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      let proofLost = false;
+      if (proof.length || deliverNote.trim()) {
+        const place = job.deliveryLocation ?? job.order?.deliveryAddress ?? "";
+        const { extrasSaved } = await transportParityApi.addTracking(job.id, {
+          location: place || t("ops.transport.jobs.dropoff"),
+          status: "DELIVERED",
+          notes: deliverNote.trim() || undefined,
+          photos: proof.length ? proof : undefined,
+        });
+        proofLost = !extrasSaved && proof.length > 0;
+      }
+      await transportApi.setStatus(job.id, "DELIVERED");
+      const msg = t("ops.transport.jobs.delivered");
+      showSuccess(msg);
+      announce(msg);
+      if (proofLost) showWarning(t("ops.transport.jobs.proofNotSaved"));
+      setDeliverOpen(false);
+      setProof([]);
+      setDeliverNote("");
       onChanged();
     } catch (e) {
       setError(errorText(e, "ops.transport.jobs.moveFailed"));
@@ -177,6 +217,14 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
         ) : null}
       </div>
       {job.scheduledPickup && <p className="text-base">{t("ops.transport.jobs.pickupAt", { when: f.dateTime(job.scheduledPickup) })}</p>}
+      {(job as TransportRequest & { description?: string | null }).description && (job as TransportRequest & { description?: string | null }).description !== what && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-base">
+          <span className="font-semibold">{t("ops.transport.jobs.customerNote")}</span> {(job as TransportRequest & { description?: string | null }).description}
+        </p>
+      )}
+      {(job as TransportRequest & { eta?: string | null }).eta && mine && stage !== "delivered" && (
+        <p className="text-base">{t("ops.transport.jobs.etaShown", { when: f.dateTime((job as TransportRequest & { eta?: string | null }).eta!) })}</p>
+      )}
 
       {stage && (
         <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label={t("ops.transport.jobs.progress")}>
@@ -225,6 +273,11 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
           {t("ops.transport.jobs.accept")}
         </Button>
       )}
+      {(stage === "accepted" || stage === "waiting" || stage === "picked") && (
+        <Button variant="outline" className="w-full" disabled={busy} onClick={() => setUpdateOpen(true)}>
+          {t("ops.transport.jobs.sendUpdate")}
+        </Button>
+      )}
       {stage === "accepted" && (
         <>
           <Button variant="outline" className="w-full" disabled={busy} onClick={withdraw}>
@@ -246,10 +299,15 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
         </Button>
       )}
       {stage === "delivered" && job.status === "DELIVERED" && (
-        <Button size="lg" variant="outline" className="w-full" disabled={busy} onClick={() => move("COMPLETED", "ops.transport.jobs.completed")}>
-          {t("ops.transport.jobs.completeAction")}
-        </Button>
+        <>
+          <p className="text-base text-muted-foreground">{t("ops.transport.jobs.closeHint")}</p>
+          <Button size="lg" variant="outline" className="w-full" disabled={busy} onClick={() => setCloseOpen(true)}>
+            {t("ops.transport.jobs.completeAction")}
+          </Button>
+        </>
       )}
+      {updateOpen && <TrackingDialog job={job} onClose={() => setUpdateOpen(false)} onSent={onChanged} />}
+      {closeOpen && <CloseJobDialog job={job} onClose={() => setCloseOpen(false)} onClosed={onChanged} />}
 
       {acceptOpen && <AcceptDialog job={job} onClose={() => setAcceptOpen(false)} onAccepted={onChanged} />}
       <OpsDialog
@@ -261,7 +319,7 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
             <Button variant="outline" className="w-full sm:w-auto" onClick={() => setDeliverOpen(false)}>
               {t("ops.transport.jobs.notYet")}
             </Button>
-            <Button variant="success" className="w-full sm:w-auto" disabled={busy} onClick={() => move("DELIVERED", "ops.transport.jobs.delivered")}>
+            <Button variant="success" className="w-full sm:w-auto" disabled={busy || uploading} onClick={deliver}>
               {busy ? t("common.states.saving") : t("ops.transport.jobs.deliverConfirm")}
             </Button>
           </>
@@ -270,6 +328,13 @@ export function JobCard({ job, onChanged }: { job: TransportRequest; onChanged: 
         <p className="text-base">
           {t("ops.transport.jobs.deliverBody", { place: job.deliveryLocation ?? job.order?.deliveryAddress ?? "", name: requester })}
         </p>
+        <PhotoPicker value={proof} onChange={setProof} max={6} label={t("ops.transport.jobs.proofPhotos")} hint={t("ops.transport.jobs.proofHint")} onBusyChange={setUploading} />
+        <Field>
+          <FieldLabel>
+            {t("ops.transport.jobs.deliverNote")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+          </FieldLabel>
+          <Textarea rows={2} maxLength={1000} value={deliverNote} onChange={(e) => setDeliverNote(e.target.value)} placeholder={t("ops.transport.jobs.deliverNotePlaceholder")} />
+        </Field>
         <InlineError>{error}</InlineError>
       </OpsDialog>
     </OpsCard>
@@ -349,4 +414,200 @@ export function useScheduleWhen() {
     const day = String(s.scheduledDate).slice(0, 10);
     return t("common.time.atTime", { date, time: f.time(`${day}T${s.scheduledTime}:00+03:00`) });
   };
+}
+
+/** "Price: KSh 5 per kg" / "Price: KSh 2,000 for the trip"; "" when the trip has no price. */
+export function useSchedulePrice() {
+  const t = useT();
+  const f = useFormat();
+  return (s: { pricePerKg?: number | string | null; fixedPrice?: number | string | null }) =>
+    num(s.pricePerKg) > 0
+      ? t("ops.transport.schedules.pricePerKgShown", { amount: f.money(num(s.pricePerKg)) })
+      : num(s.fixedPrice) > 0
+        ? t("ops.transport.schedules.priceTripShown", { amount: f.money(num(s.fixedPrice)) })
+        : "";
+}
+
+/** "Where are you now?" + expected arrival + note → POST /transport/tracking (the customer is told). */
+function TrackingDialog({ job, onClose, onSent }: { job: TransportRequest; onClose: () => void; onSent: () => void }) {
+  const t = useT();
+  const f = useFormat();
+  const errorText = useErrorText();
+  const history = useLoad(() => transportParityApi.tracking(job.id), [job.id]);
+  const [place, setPlace] = useState("");
+  const [coords, setCoords] = useState<string | null>(null);
+  const [gpsState, setGpsState] = useState<"idle" | "busy" | "failed">("idle");
+  const [eta, setEta] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const last = [...(history.data ?? [])].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+  const onRoad = job.status === "IN_TRANSIT_PICKUP" || job.status === "IN_TRANSIT_DELIVERY";
+
+  const useGps = () => {
+    if (!("geolocation" in navigator)) return setGpsState("failed");
+    setGpsState("busy");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords(`${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}`);
+        setGpsState("idle");
+      },
+      () => setGpsState("failed"),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    );
+  };
+  /** "HH:MM" today in Kenya; a time already past means tomorrow. */
+  const etaIso = (hm: string) => {
+    const today = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
+    let d = new Date(`${today}T${hm}:00+03:00`);
+    if (d.getTime() < Date.now()) d = new Date(d.getTime() + 86_400_000);
+    return d.toISOString();
+  };
+  const submit = async () => {
+    const where = place.trim() || (coords ? t("ops.transport.jobs.gpsPlace") : "");
+    if (!where) return setError(t("ops.transport.jobs.placeRequired"));
+    setBusy(true);
+    setError(null);
+    try {
+      const { extrasSaved } = await transportParityApi.addTracking(job.id, {
+        location: where,
+        coordinates: coords ?? undefined,
+        status: onRoad ? "IN_TRANSIT" : "PENDING",
+        notes: note.trim() || undefined,
+        eta: eta ? etaIso(eta) : undefined,
+      });
+      const msg = t("ops.transport.jobs.updateSent");
+      showSuccess(msg);
+      announce(msg);
+      if (eta && !extrasSaved) showWarning(t("ops.transport.jobs.etaNotSaved"));
+      onClose();
+      onSent();
+    } catch (e) {
+      setError(errorText(e, "ops.transport.jobs.updateFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("ops.transport.jobs.updateTitle")}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("common.actions.cancel")}
+          </Button>
+          <Button className="w-full sm:w-auto" disabled={busy || gpsState === "busy"} onClick={submit}>
+            {busy ? t("common.states.saving") : t("ops.transport.jobs.sendUpdateConfirm")}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-base">{t("ops.transport.jobs.updateBody", { name: personName(job.requester, t("ops.common.unknownPerson")) })}</p>
+      {last && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-base">
+          {t("ops.transport.jobs.lastUpdate", { place: last.location, when: f.relativeDateTime(last.createdAt) })}
+          {last.notes ? ` · ${last.notes}` : ""}
+        </p>
+      )}
+      <Field>
+        <FieldLabel>{t("ops.transport.jobs.whereNow")}</FieldLabel>
+        <Input value={place} maxLength={200} onChange={(e) => setPlace(e.target.value)} placeholder={t("ops.transport.jobs.wherePlaceholder")} />
+      </Field>
+      <div className="flex flex-col gap-2">
+        <Button type="button" variant="outline" className="w-full md:w-auto md:self-start" disabled={gpsState === "busy"} onClick={useGps}>
+          <IconMapPin aria-hidden="true" />
+          {gpsState === "busy" ? t("ops.transport.jobs.gpsBusy") : coords ? t("ops.transport.jobs.gpsAgain") : t("ops.transport.jobs.gpsUse")}
+        </Button>
+        <div role="status" className="text-sm">
+          {coords && <span className="text-success-ink">{t("ops.transport.jobs.gpsAdded")}</span>}
+          {gpsState === "failed" && <span className="text-destructive-ink">{t("ops.transport.jobs.gpsFailed")}</span>}
+        </div>
+      </div>
+      <Field>
+        <FieldLabel>
+          {t("ops.transport.jobs.etaLabel")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+        </FieldLabel>
+        <Input type="time" value={eta} onChange={(e) => setEta(e.target.value)} />
+        <FieldDescription>{t("ops.transport.jobs.etaHint")}</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel>
+          {t("ops.common.notes")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+        </FieldLabel>
+        <Textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("ops.transport.jobs.notePlaceholder")} />
+      </Field>
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
+  );
+}
+
+/** Close a delivered job; optionally record that the customer paid (off-platform, M-Pesa code). */
+function CloseJobDialog({ job, onClose, onClosed }: { job: TransportRequest; onClose: () => void; onClosed: () => void }) {
+  const t = useT();
+  const f = useFormat();
+  const errorText = useErrorText();
+  const [paid, setPaid] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await transportApi.setStatus(job.id, "COMPLETED");
+      let msg = t("ops.transport.jobs.completed");
+      if (paid) {
+        const r = await transportParityApi.markPaid(job.id, code.trim().toUpperCase() || undefined).catch(() => undefined);
+        if (r === null || r === undefined) showWarning(t("ops.transport.earnings.paidNotSaved"));
+        else msg = t("ops.transport.jobs.completedPaid");
+      }
+      showSuccess(msg);
+      announce(msg);
+      onClose();
+      onClosed();
+    } catch (e) {
+      setError(errorText(e, "ops.transport.jobs.moveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <OpsDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("ops.transport.jobs.closeTitle")}
+      footer={
+        <>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onClose}>
+            {t("ops.transport.jobs.notYet")}
+          </Button>
+          <Button className="w-full sm:w-auto" disabled={busy} onClick={submit}>
+            {busy ? t("common.states.saving") : t("ops.transport.jobs.completeAction")}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-base">{t("ops.transport.jobs.closeBody")}</p>
+      {num(job.agreedCost) > 0 && (
+        <p className="text-base">
+          {t("ops.transport.jobs.agreedPrice")}: <span className="font-semibold">{f.money(num(job.agreedCost))}</span>
+        </p>
+      )}
+      <label className="flex min-h-12 items-center gap-3 text-base">
+        <input type="checkbox" className="size-5" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
+        {t("ops.transport.earnings.paidCheck")}
+      </label>
+      {paid && (
+        <Field>
+          <FieldLabel>
+            {t("ops.transport.earnings.code")} <span className="font-normal text-muted-foreground">({t("common.form.optional")})</span>
+          </FieldLabel>
+          <Input value={code} maxLength={30} autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} />
+        </Field>
+      )}
+      <InlineError>{error}</InlineError>
+    </OpsDialog>
+  );
 }
