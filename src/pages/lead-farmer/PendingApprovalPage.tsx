@@ -43,6 +43,7 @@ import { nairobiToday } from "@/lib/format";
 import { useVarietyLabel as useOpsVarietyLabel } from "@/components/ops/kit";
 import { priceGap } from "@/components/farmer/prices";
 import { PhotoViewer } from "@/components/media/PhotoViewer";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/farmer";
 import "@/i18n/ns/ops";
 
@@ -541,6 +542,7 @@ export function PendingApprovalPage() {
         title={desk ? t("ops.staff.approvals.title") : t("farmer.approvals.title")}
         description={desk ? t("ops.staff.approvals.description") : t("farmer.approvals.description")}
       />
+      <HowDoI guides={["lead-check", "lead-approve", "lead-return"]} />
       <div role="tablist" aria-label={t("farmer.approvals.tabsLabel")} className={cn("mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1 rounded-xl bg-muted p-1", desk && "md:max-w-lg")}>
         {tabs.map((tb) => (
           <button

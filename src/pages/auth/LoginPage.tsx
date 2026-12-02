@@ -67,6 +67,11 @@ export function LoginPage() {
               {t("auth.login.ussd", { code: USSD_CODE })}
             </a>
           </p>
+          <p>
+            <Link to="/help" className="inline-flex min-h-12 items-center font-semibold text-primary underline underline-offset-4">
+              {t("common.nav.help")}
+            </Link>
+          </p>
         </>
       }
     >

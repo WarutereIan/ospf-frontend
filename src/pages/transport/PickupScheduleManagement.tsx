@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { OpsCard, useLoad } from "@/components/ops/kit";
 import { useSchedulePrice, useScheduleWhen } from "@/components/ops/transport";
 import { ScheduleDialog } from "@/components/ops/ScheduleDialog";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
 const PAST = ["COMPLETED", "CANCELLED"];
@@ -76,6 +77,7 @@ export function PickupScheduleManagement() {
           </Button>
         }
       />
+      <HowDoI guides={["transport-trip", "transport-bookings", "transport-change-trip"]} />
       <div role="group" aria-label={t("ops.transport.schedules.show")} className="flex flex-wrap gap-2">
         {(["upcoming", "past"] as const).map((v) => (
           <Button key={v} className="max-w-full whitespace-normal" variant={view === v ? "secondary" : "outline"} aria-pressed={view === v} onClick={() => setView(v)}>

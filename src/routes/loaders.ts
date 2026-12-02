@@ -73,6 +73,9 @@ export const loaders = {
   FarmerRfqDetail: () => import("@/pages/farmer/FarmerRfqDetail"),
   FarmerNegotiations: () => import("@/pages/farmer/FarmerNegotiations"),
   FarmerSales: () => import("@/pages/farmer/FarmerSales"),
+  // How-to guides (src/help): in-app help centre and public help
+  HelpCentre: () => import("@/help/HelpCentre"),
+  PublicHelp: () => import("@/help/PublicHelp"),
 };
 
 export type PageName = keyof typeof loaders;

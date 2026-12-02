@@ -22,6 +22,10 @@ export function RegisterPage() {
           <Link to="/login" className="inline-flex min-h-12 items-center px-1 font-semibold text-primary underline underline-offset-4">
             {t("auth.join.signIn")}
           </Link>
+          {" · "}
+          <Link to="/help" className="inline-flex min-h-12 items-center px-1 font-semibold text-primary underline underline-offset-4">
+            {t("common.nav.help")}
+          </Link>
         </p>
       }
     >

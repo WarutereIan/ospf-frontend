@@ -17,6 +17,7 @@ import { SkeletonList } from "@/components/ui/skeleton";
 import { Section, useLoad } from "@/components/ops/kit";
 import { JobCard, useScheduleWhen } from "@/components/ops/transport";
 import { OpsCard } from "@/components/ops/kit";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
 const MINE_ACTIVE = ["ACCEPTED", "IN_TRANSIT_PICKUP", "IN_TRANSIT_DELIVERY", "DELIVERED"];
@@ -49,6 +50,7 @@ export function TransporterJobs() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("ops.transport.jobs.title")} />
+      <HowDoI guides={["transport-job", "transport-road", "transport-paid"]} />
       {list.error ? (
         <ErrorState error={list.error} onRetry={list.reload} />
       ) : list.loading && !list.data ? (

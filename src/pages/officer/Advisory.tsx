@@ -23,6 +23,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { OptionSelect } from "@/components/ui/select";
 import { InlineError, OpsCard, Section, focusFirstInvalid, useErrorText, useLoad } from "@/components/ops/kit";
 import { ConfirmMessageBody, ConfirmSendDialog, DeliveryCounts, ReachBox, SmsCounter, TestSend, isConfirmLargeAudience, isLargeAudience, type ReachPreview } from "@/components/ops/outreach";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
 type Audience = "all" | "sub_county" | "ward" | "farmer_group" | "individual";
@@ -177,6 +178,7 @@ export function Advisory() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("ops.officer.advisory.title")} description={t("ops.officer.advisory.description")} />
+      <HowDoI guides={["officer-advice"]} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <OpsCard>
           <h2 className="text-xl font-bold">{t("ops.officer.advisory.compose")}</h2>

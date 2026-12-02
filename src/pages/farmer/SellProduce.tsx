@@ -25,6 +25,7 @@ import { createListing, getCollectionCentres, getFarmerHome, getMyAccount } from
 import { Textarea } from "@/components/ui/textarea";
 import { actionError, averagePrice, nairobiDate, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
 import { priceGap } from "@/components/farmer/prices";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/farmer";
 
 const STEPS = ["variety", "kg", "price", "ready", "centre", "photo"] as const;
@@ -284,6 +285,7 @@ export function SellProduce() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col">
       <PageHeader title={t("farmer.sellForm.title")} back={{ to: PATHS.farmerSell, label: t("farmer.sellForm.back") }} />
+      <HowDoI guides={["sell-produce", "my-produce"]} />
 
       <div className="mb-4">
         <p className="text-sm font-semibold text-muted-foreground">{t("farmer.common.stepOf", { current: index + 1, total: STEPS.length })}</p>

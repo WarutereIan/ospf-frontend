@@ -16,6 +16,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { personName } from "@/services/opsApi";
 import { Section, useLoad } from "@/components/ops/kit";
 import { InputOrderCard, InputOrderDialog, OPEN_STATUSES } from "@/components/ops/inputs";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
 export default function InputOrders() {
@@ -52,6 +53,7 @@ export default function InputOrders() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("ops.inputs.orders.title")} />
+      <HowDoI guides={["input-orders"]} />
       <Field>
         <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>
         <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ops.inputs.orders.searchPlaceholder")} />

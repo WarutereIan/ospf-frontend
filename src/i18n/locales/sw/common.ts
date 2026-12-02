@@ -210,6 +210,7 @@ const common: PartialMessages<typeof en> = {
     callNumber: "Piga {phone}",
     dialUssd: "Piga {code}",
     ussdHint: "Huna intaneti? Piga {code} kwa simu yoyote uone maagizo, malipo na kuchukuliwa kwa mazao yako.",
+    guides: "Miongozo ya jinsi ya kufanya",
   },
   time: {
     today: "Leo",

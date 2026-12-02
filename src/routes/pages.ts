@@ -83,3 +83,7 @@ export const BuyerSpending = lazyNamed(loaders.BuyerSpending, "BuyerSpending");
 export const FarmerRfqDetail = lazyNamed(loaders.FarmerRfqDetail, "FarmerRfqDetail");
 export const FarmerNegotiations = lazyNamed(loaders.FarmerNegotiations, "FarmerNegotiations");
 export const FarmerSales = lazyNamed(loaders.FarmerSales, "FarmerSales");
+export const HelpCentrePage = lazyNamed(loaders.HelpCentre, "HelpCentrePage");
+export const HelpGuidePage = lazyNamed(loaders.HelpCentre, "HelpGuidePage");
+export const PublicHelpIndex = lazyNamed(loaders.PublicHelp, "PublicHelpIndex");
+export const PublicHelpGuide = lazyNamed(loaders.PublicHelp, "PublicHelpGuide");

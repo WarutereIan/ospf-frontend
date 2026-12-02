@@ -26,6 +26,7 @@ import { BulkUploadDialog } from "@/components/ops/BulkUpload";
 import { LocationPickers } from "@/components/ops/LocationPickers";
 import { LeadVillagesPicker } from "@/components/ops/LeadVillagesPicker";
 import { placesApi, staffParityApi } from "@/services/parityOpsApi";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/ops";
 
 const ALL_ROLES = [
@@ -178,6 +179,7 @@ export function Users() {
           </>
         }
       />
+      <HowDoI guides={["staff-users", "staff-accounts", "staff-upload"]} />
       <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <Field>
           <FieldLabel>{t("ops.common.searchLabel")}</FieldLabel>

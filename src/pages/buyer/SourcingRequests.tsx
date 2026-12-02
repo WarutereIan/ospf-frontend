@@ -32,6 +32,7 @@ import { BUYER_REQUEST_NEW, rfqPath } from "./shared/rfq";
 import { ChoiceGroup } from "./shared/ChoiceGroup";
 import { errorText, useBuyerLabels } from "./shared/ui";
 import { firstName, gradeLetter, orderPath } from "./shared/stage";
+import { HowDoI } from "@/help/HowDoI";
 import "@/i18n/ns/buyer";
 
 const SHEET_CLASS = "md:mx-auto md:max-w-xl md:rounded-xl md:bottom-4";
@@ -137,6 +138,7 @@ export function SourcingRequests() {
   return (
     <div className="mx-auto w-full max-w-5xl">
       <PageHeader title={t("buyer.requests.title")} description={t("buyer.a3.requests.description")} actions={newButton} />
+      <HowDoI guides={["buyer-request", "buyer-choose"]} />
       <div role="group" aria-label={t("buyer.rfq.list.groupsLabel")} className="mb-4 flex flex-wrap gap-2">
         {GROUPS.map((g) => (
           <button
