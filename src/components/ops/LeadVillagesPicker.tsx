@@ -25,7 +25,9 @@ export function LeadVillagesPicker({
   home: LocationValue;
 }) {
   const t = useT();
-  const [where, setWhere] = useState<LocationValue>({ county: home.county, subCounty: home.subCounty, ward: home.ward });
+  // Follows the person's own area until the admin picks another ward here.
+  const [own, setOwn] = useState<LocationValue | null>(null);
+  const where: LocationValue = own ?? { county: home.county, subCounty: home.subCounty, ward: home.ward };
   const all = useLoad(() => placesApi.villages() as Promise<Village[]>, []);
   const loc = useLocationOptions(where.county, where.subCounty, true);
   const wardId = loc.wards.find((w) => w.name.trim().toLowerCase() === where.ward.trim().toLowerCase())?.id;
@@ -60,7 +62,11 @@ export function LeadVillagesPicker({
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <LocationPickers value={where} onChange={setWhere} emptyLabel={{ ward: t("common.form.choose") }} />
+        <LocationPickers
+          value={where}
+          onChange={setOwn}
+          emptyLabel={{ ward: t("common.form.choose") }}
+        />
       </div>
       {where.ward && wardId && (
         inWard.length === 0 ? (
