@@ -1,0 +1,273 @@
+import type { HelpGuide } from "../../types.ts";
+
+const U = "USER_GUIDE_FARMER_USSD";
+const AUD: HelpGuide["audience"] = ["public", "farmer", "lead_farmer"];
+
+/** Rasimu ya Kiswahili: miongozo ya simu ya kawaida (USSD *789*3030#). Skrini ni maandishi halisi ya USSD. */
+export const ussd: HelpGuide[] = [
+  {
+    id: "ussd-start",
+    audience: AUD,
+    category: "ussd",
+    title: "Anza USSD na PIN yako",
+    summary: "Piga *789*3030# kwa simu uliyosajiliwa nayo, tengeneza PIN, na uitumie kila mara.",
+    keywords: ["ussd", "simu ya kawaida", "kabambe", "bila simu janja", "bila intaneti", "piga", "pin", "*789*3030#", "feature phone"],
+    hero: { kind: "illustration", name: "hero-ussd", alt: "" },
+    intro: ["Karibu nusu ya wakulima wetu wanatumia simu ya kawaida. USSD inafanya kazi kuu za mkulima kwa simu yoyote, bila intaneti: kujibu maagizo, kuthibitisha malipo, kuweka uchukuzi, kuangalia bei, kujibu wanunuzi, kununua miche, kusoma ushauri na kuuza mazao yako. Inatumia maneno yale yale ya programu na SMS zako."],
+    steps: [
+      {
+        title: "Piga *789*3030#",
+        body: ["Piga **{{ussd}}** kwa namba ya simu iliyosajiliwa kwenye akaunti yako. Mara ya kwanza, utaombwa kutengeneza PIN ya tarakimu 4."],
+        figure: { kind: "ussd", screen: "pinSetup", alt: "USSD: Karibu OFSP Marketplace. Tengeneza PIN ya tarakimu 4 kulinda akaunti yako." },
+      },
+      {
+        title: "Tengeneza PIN yako",
+        body: [
+          "Andika tarakimu 4 na ubonyeze **Tuma**, kisha andika PIN hiyo hiyo tena. Skrini inasema PIN imehifadhiwa na inaonyesha menyu kuu.",
+          "Chagua PIN ngumu kukisia. Hizi zinakataliwa: tarakimu moja mara nne (1111), tarakimu zinazofuatana (1234, 9876), jozi zinazojirudia (1212), PIN za kawaida sana na tarakimu 4 za mwisho za namba yako ya simu.",
+        ],
+      },
+      {
+        title: "Andika PIN yako kila mara",
+        body: ["Kila unapopiga, andika PIN yako na ubonyeze **Tuma**."],
+        figure: { kind: "ussd", screen: "pinEnter", alt: "USSD: OFSP Marketplace. Andika PIN yako ya tarakimu 4." },
+      },
+      {
+        title: "Chagua kwenye menyu kuu",
+        body: ["Andika namba ya unachotaka na ubonyeze **Tuma**."],
+        figure: { kind: "ussd", screen: "main", alt: "Menyu kuu ya USSD: 1 Maagizo yangu, 2 Malipo yangu, 3 Uchukuzi, 4 Bei za soko, 5 Maombi ya wanunuzi, 6 Pembejeo, 7 Ushauri wa kilimo, 8 Lugha, 9 Mazao yangu, 0 Toka." },
+      },
+    ],
+    callouts: [{ tone: "warning", text: "Weka PIN yako siri. Hakuna mtu wa OFSP Marketplace atakayekuuliza PIN. Usiwaache wengine wapige kwa simu yako." }],
+    related: ["ussd-menu", "ussd-orders", "ussd-trouble"],
+    legacyIds: [`${U}#1-start-your-pin`],
+  },
+  {
+    id: "ussd-menu",
+    audience: AUD,
+    category: "ussd",
+    title: "Kutembea kwenye menyu ya USSD",
+    summary: "Namba za Rudi, Menyu kuu, Zaidi na Toka, na kazi ya kila kipengele.",
+    keywords: ["rudi", "menyu kuu", "zaidi", "toka", "98", "99", "menyu", "back", "main menu"],
+    intro: ["Andika namba na ubonyeze **Tuma**. Orodha zinaonyesha hadi vitu 5 kwa skrini. Ukichelewa sana, kipindi kinaisha: piga tena na uandike PIN yako."],
+    embed: "ussd-keys",
+    points: [
+      {
+        title: "Kila kipengele cha menyu kinafanya nini?",
+        body: ["**1** Maagizo yangu: kubali maagizo na thibitisha malipo. **2** Malipo yangu: wanunuzi wanasema walituma nini. **3** Uchukuzi: weka gari, sema mazao yamechukuliwa. **4** Bei za soko. **5** Maombi ya wanunuzi: toa mazao yako. **6** Pembejeo. **7** Ushauri wa kilimo. **8** Lugha. **9** Mazao yangu: mazao yako sokoni, badilisha bei, uza yaliyopokelewa kituoni."],
+        figure: { kind: "ussd", screen: "main", alt: "Menyu kuu ya USSD yenye vipengele 1 hadi 9 na 0 Toka." },
+      },
+      { title: "Nini kinahitaji programu ya mtandaoni?", body: ["Picha, nyaraka, risiti, idhini za wakulima viongozi na ofa za bei kwenye bidhaa zako zinahitaji programu ya mtandaoni. Mengine yote yanafanya kazi kwenye USSD."] },
+    ],
+    related: ["ussd-start", "ussd-orders"],
+    legacyIds: [`${U}#2-the-main-menu-and-moving-around`],
+  },
+  {
+    id: "ussd-orders",
+    audience: AUD,
+    category: "ussd",
+    title: "USSD: kubali au kataa agizo",
+    summary: "Jibu agizo la mnunuzi kwa 1 Maagizo yangu.",
+    keywords: ["agizo ussd", "kubali agizo", "kataa agizo", "maagizo yangu", "agizo jipya", "ussd order"],
+    steps: [
+      {
+        title: "Fungua Maagizo yangu",
+        body: ["Piga **{{ussd}}**, andika PIN na uchague **1** (Maagizo yangu). Kila mstari unaonyesha kilo, jumla na hali."],
+        figure: { kind: "ussd", screen: "orders", alt: "USSD Maagizo yangu: agizo jipya la kukubali, moja mnunuzi amesema amelipa, moja linasubiri malipo na moja limekamilika." },
+      },
+      {
+        title: "Chagua agizo jipya",
+        body: ["Andika namba ya agizo jipya. Linaonyesha mnunuzi, aina, bei na jumla."],
+        figure: { kind: "ussd", screen: "orderNew", alt: "Agizo la USSD: mnunuzi Sarah Mwangi, Kabode kilo 50 kwa KSh 40 kwa kilo, jumla KSh 2,000, 1 Kubali agizo, 2 Kataa agizo." },
+      },
+      { title: "Kubali au kataa", body: ["Andika **1** (Kubali agizo) kama una mazao. Skrini inasema mnunuzi ataambiwa alipe. Andika **2** (Kataa agizo) kama huwezi kuuza."] },
+    ],
+    callouts: [{ tone: "note", text: "Kwa agizo lililokubaliwa linalosubiri malipo, **1** inaonyesha mahali na tarehe ya uchukuzi kama umeweka." }],
+    related: ["ussd-payment", "answer-order"],
+    legacyIds: [`${U}#3-my-orders-accept-or-decline`],
+  },
+  {
+    id: "ussd-payment",
+    audience: AUD,
+    category: "ussd",
+    title: "USSD: thibitisha malipo",
+    summary: "Mnunuzi amesema amelipa: angalia M-Pesa yako, kisha thibitisha au ripoti kwenye USSD.",
+    keywords: ["malipo ussd", "thibitisha malipo", "amelipa", "sijapokea", "malipo yangu", "ussd payment"],
+    hero: { kind: "illustration", name: "mpesa-sms", alt: "" },
+    intro: ["Mnunuzi anakulipa moja kwa moja: kwa M-Pesa kwa namba yako, kwa benki, au taslimu mkikubaliana. OFSP Marketplace haishikilii pesa zako na haichukui ada. Baada ya kulipa, mnunuzi anaandika namba ya muamala na wewe unapata SMS."],
+    steps: [
+      { title: "Angalia ujumbe wako wa M-Pesa", body: ["Tafuta kiasi na namba ya muamala iliyo kwenye SMS ya OFSP Marketplace."] },
+      {
+        title: "Fungua agizo",
+        body: ["Piga **{{ussd}}**, chagua **1** (Maagizo yangu) na agizo ambalo mnunuzi amesema amelipa."],
+        figure: { kind: "ussd", screen: "orderPaid", alt: "Agizo la USSD: Sarah Mwangi amesema amelipa KSh 1,540, namba ya M-Pesa QJK3XYZ7AB, 1 Ndiyo nimepokea, 2 Sijapokea." },
+      },
+      { title: "Thibitisha kama pesa zipo", body: ["Andika **1** (Ndiyo, nimepokea KSh …). Skrini inakushukuru na agizo linaendelea."] },
+      {
+        title: "Ripoti kama pesa hazipo",
+        body: ["Andika **2** (Sijapokea). Utaulizwa tena: andika **1** kuripoti. Timu yetu inakupigia wewe na mnunuzi."],
+        figure: { kind: "ussd", screen: "disputeAsk", alt: "USSD: Ripoti kwamba hujapokea KSh 1,540? Tutamjulisha mnunuzi na kukupigia simu. 1 Ndiyo, ripoti." },
+      },
+      {
+        title: "Ona malipo yako yote",
+        body: ["Chagua **2** (Malipo yangu) kwenye menyu kuu. Chagua mstari kuona agizo, kiasi, hali, namba ya M-Pesa na tarehe."],
+        figure: { kind: "ussd", screen: "payments", alt: "USSD Malipo yangu: KSh 1,540 angalia M-Pesa, KSh 450 imepokelewa." },
+      },
+    ],
+    callouts: [{ tone: "warning", text: "Thibitisha tu ukiona pesa kwenye M-Pesa yako." }],
+    related: ["ussd-orders", "confirm-payment"],
+    legacyIds: [`${U}#4-the-money-moment-confirm-payment`, `${U}#5-my-payments`],
+  },
+  {
+    id: "ussd-pickups",
+    audience: AUD,
+    category: "ussd",
+    title: "USSD: weka uchukuzi na sema mazao yamechukuliwa",
+    summary: "Weka nafasi kwenye gari kwa 3, ighairi, au sema mazao yamechukuliwa.",
+    keywords: ["uchukuzi ussd", "weka uchukuzi", "gari", "yamechukuliwa", "ghairi uchukuzi", "ukusanyaji"],
+    steps: [
+      {
+        title: "Fungua Uchukuzi",
+        body: ["Chagua **3** (Uchukuzi), kisha **1** (weka uchukuzi) na kituo cha kukusanya."],
+        figure: { kind: "ussd", screen: "pickupsMenu", alt: "USSD Uchukuzi: 1 weka uchukuzi, 2 uchukuzi wangu." },
+      },
+      {
+        title: "Chagua tarehe",
+        body: ["Kila mstari unaonyesha tarehe, saa na nafasi iliyobaki. Chagua moja, kisha andika **1** kuweka tarehe hiyo."],
+        figure: { kind: "ussd", screen: "dates", alt: "Tarehe za uchukuzi za USSD kwa Kangundo Aggregation Center, na saa na nafasi kwa kila moja." },
+      },
+      {
+        title: "Sema kilo ngapi na uweke",
+        body: ["Andika kilo ngapi, angalia muhtasari na uandike **1** kuthibitisha. Utapata SMS kabla gari halijafika."],
+        figure: { kind: "ussd", screen: "pickupConfirm", alt: "USSD: thibitisha uchukuzi wa kilo 150 tarehe iliyochaguliwa, 1 Ndiyo, 2 Ghairi." },
+      },
+      {
+        title: "Gari likishachukua",
+        body: ["Chagua **3** → **2** (uchukuzi wangu) na uchukuzi wako. **1** inaghairi; **2** (Mazao yangu yamechukuliwa) inarekodi uchukuzi. Chagua aina, kisha daraja (unavyokisia; kituo kinakagua)."],
+        figure: { kind: "ussd", screen: "bookingDetail", alt: "Uchukuzi wa USSD: kilo 150, tarehe na mahali, 1 Ghairi, 2 Mazao yangu yamechukuliwa." },
+      },
+    ],
+    callouts: [{ tone: "note", text: "Risiti ya uchukuzi yenye QR iko kwenye programu ya mtandaoni (**Uchukuzi** → **Risiti**)." }],
+    related: ["book-pickup", "pickup-collected"],
+    legacyIds: [`${U}#6-pickups`],
+  },
+  {
+    id: "ussd-prices-requests",
+    audience: AUD,
+    category: "ussd",
+    title: "USSD: bei na maombi ya wanunuzi",
+    summary: "Ona bei za leo na toa mazao yaliyo kituoni kwa mnunuzi anayeyahitaji.",
+    keywords: ["bei za soko", "bei ussd", "maombi ya wanunuzi", "toa mazao", "market prices"],
+    steps: [
+      {
+        title: "Angalia bei za leo",
+        body: ["Chagua **4** (Bei za soko). Inaonyesha bei kutoka mauzo ya karibuni kwa kila aina na daraja, au kwamba bado hakuna mauzo ya kutosha."],
+        figure: { kind: "ussd", screen: "prices", alt: "USSD Bei za sasa kwa kilo: Kabode daraja B na Kenya daraja A." },
+      },
+      {
+        title: "Fungua Maombi ya wanunuzi",
+        body: ["Chagua **5** (Maombi ya wanunuzi) na ombi. Linaonyesha mnunuzi, kilo, aina, tarehe na bei. Andika **1** (Toa mazao yangu)."],
+        figure: { kind: "ussd", screen: "requestDetail", alt: "USSD: Sarah Mwangi anataka Kabode kilo 300 kabla ya 9 Des 2026, bei KSh 44 kwa kilo, 1 Toa mazao yangu." },
+      },
+      { title: "Chagua mazao, bei na kilo", body: ["Chagua mazao yako yaliyo kituoni, andika bei yako kwa kilo, kisha kilo ngapi."] },
+      {
+        title: "Tuma ofa",
+        body: ["Angalia na uandike **1** (Ndiyo, tuma). Skrini inasema ofa yako imetumwa kwa mnunuzi."],
+        figure: { kind: "ussd", screen: "offerConfirm", alt: "USSD: thibitisha ofa ya Kabode yako kwa bei yako, 1 Ndiyo tuma." },
+      },
+    ],
+    callouts: [{ tone: "note", text: "Unaweza kutoa tu mazao ambayo tayari yako kituo cha kukusanya. Maombi yenye nyaraka hujibiwa kwenye programu ya mtandaoni." }],
+    related: ["buyer-requests-farmer", "ussd-my-produce"],
+    legacyIds: [`${U}#7-market-prices`, `${U}#8-buyer-requests`],
+  },
+  {
+    id: "ussd-inputs-advice",
+    audience: AUD,
+    category: "ussd",
+    title: "USSD: nunua miche na soma ushauri",
+    summary: "Agiza miche au pembejeo kwa 6, na soma ushauri wa afisa kwa 7.",
+    keywords: ["miche ussd", "pembejeo", "ushauri", "ushauri wa kilimo", "vines", "advice"],
+    points: [
+      {
+        title: "Naagizaje miche au pembejeo?",
+        body: ["Chagua **6** (Pembejeo) na bidhaa. Andika ngapi, angalia jumla na uandike **1** kuagiza. Duka linathibitisha kwa SMS. Unalipa duka unapochukua."],
+        figure: { kind: "ussd", screen: "inputDetail", alt: "USSD: Kabode vines (certified), KSh 5 kwa kipande, 800 zipo, chukua Nairobi, ngapi?" },
+      },
+      {
+        title: "Nasomaje ushauri?",
+        body: ["Chagua **7** (Ushauri wa kilimo) na kichwa. Ushauri huo huo unakuja pia kwa SMS na kwenye programu ya mtandaoni."],
+        figure: { kind: "ussd", screen: "advice", alt: "Orodha ya Ushauri wa kilimo kwenye USSD yenye kichwa kimoja." },
+      },
+    ],
+    related: ["buy-inputs", "farmer-advice"],
+    legacyIds: [`${U}#9-buy-vinesinputs`, `${U}#10-farming-advice`],
+  },
+  {
+    id: "ussd-language",
+    audience: AUD,
+    category: "ussd",
+    title: "USSD: badilisha lugha",
+    summary: "Badilisha USSD kati ya Kiswahili na Kiingereza kwa 8.",
+    keywords: ["lugha", "kiswahili", "kiingereza", "lugha ussd", "language"],
+    steps: [
+      {
+        title: "Chagua 8",
+        body: ["Kwenye menyu kuu chagua **8** (Lugha)."],
+        figure: { kind: "ussd", screen: "language", alt: "USSD: Chagua lugha / Choose language, 1 Kiswahili, 2 English." },
+      },
+      { title: "Chagua lugha yako", body: ["Andika **1** kwa Kiswahili au **2** kwa Kiingereza."] },
+      { title: "Endelea", body: ["Chaguo lako linakumbukwa. Programu ya mtandaoni na SMS zako zinalitumia pia. Menyu inaanza kwa Kiingereza mpaka uchague."] },
+    ],
+    related: ["language", "ussd-start"],
+    legacyIds: [`${U}#11-language--lugha`],
+  },
+  {
+    id: "ussd-my-produce",
+    audience: AUD,
+    category: "ussd",
+    title: "USSD: mazao yangu, bei na mazao yaliyopokelewa kituoni",
+    summary: "Ona mazao yako, badilisha bei, na kubali kuuza mazao yaliyopimwa kituoni.",
+    keywords: ["mazao yangu", "badilisha bei", "tayari kuuza", "kituo kimepokea", "uza kwa", "acha kituoni", "my produce"],
+    steps: [
+      {
+        title: "Fungua Mazao yangu",
+        body: ["Chagua **9** (Mazao yangu). Kila mstari unaishia na neno: *inauzwa*, *inasubiri* (mkulima kiongozi), *rekebisha* (imerudishwa; rekebisha kwenye programu ya mtandaoni) au *kituoni*."],
+        figure: { kind: "ussd", screen: "produce", alt: "USSD Mazao yangu: Kabode inauzwa, Kakamega rekebisha, Kabode kituoni." },
+      },
+      {
+        title: "Badilisha bei",
+        body: ["Chagua mazao yanayouzwa, andika **1** (Badilisha bei), andika bei mpya kwa kilo na uandike **1** kuthibitisha. Kama yalikuwa yameidhinishwa, mkulima kiongozi ataidhinisha bei mpya kwanza."],
+        figure: { kind: "ussd", screen: "producePriceConfirm", alt: "USSD: badilisha bei iwe KSh 42 kwa kilo; mkulima kiongozi ataidhinisha tena; 1 Ndiyo, badilisha." },
+      },
+      {
+        title: "Uza mazao yaliyopokelewa kituoni",
+        body: ["Kituo kikipima mazao yako unapata SMS. Fungua **9**, chagua mazao yanayokusubiri, kisha chagua kuuza kwa bei iliyoonyeshwa, kubadilisha bei, au kuyaacha kituoni."],
+        figure: { kind: "ussd", screen: "produceAwaiting", alt: "USSD: Kabode kilo 50 daraja A Kangundo, 1 Uza kwa KSh 38.50/kg, 2 Badilisha bei, 3 Acha kituoni." },
+      },
+    ],
+    callouts: [{ tone: "note", text: "Mkulima kiongozi wako anakagua, kisha wanunuzi wanaweza kuyaona. Mpaka ujibu, wanunuzi hawayaoni." }],
+    related: ["ready-to-sell", "my-produce"],
+    legacyIds: [`${U}#12-my-produce`],
+  },
+  {
+    id: "ussd-trouble",
+    audience: AUD,
+    category: "problems",
+    title: "USSD: tatizo likitokea",
+    summary: "PIN si sahihi au imesahaulika, USSD imefungwa, namba haijasajiliwa, kipindi kimeisha.",
+    keywords: ["pin si sahihi", "imefungwa", "nimesahau pin", "haijasajiliwa", "kipindi kimeisha", "wrong pin", "locked"],
+    points: [
+      {
+        title: "Nimeandika PIN isiyo sahihi",
+        body: ["Una majaribio 3. Baada ya PIN 3 zisizo sahihi USSD inafungwa kwa dakika 30; ikijirudia muda unaongezeka (dakika 60, kisha 120, hadi saa 24)."],
+        figure: { kind: "ussd", screen: "pinLocked", alt: "USSD: Umekosea PIN mara nyingi. Huduma imefungwa. Jaribu tena baada ya dakika 30 au piga simu kwa msaada wa OFSP." },
+      },
+      { title: "Nimesahau PIN yangu", body: ["Piga simu huduma ya OFSP. Wanaweza kufungua akaunti yako au kubadilisha PIN ili utengeneze mpya utakapopiga tena. Programu ya mtandaoni inaendelea kufanya kazi kwa nenosiri lako."] },
+      { title: "Inasema namba hii haijasajiliwa", body: ["Piga kwa simu uliyosajiliwa nayo, au mwombe mkulima kiongozi au afisa ugani akusajili. USSD ni ya wakulima na wakulima viongozi; wengine wanatumia programu ya mtandaoni."] },
+      { title: "Inasema agizo limebadilika, au kipindi kimeisha", body: ["Mtu amebadilisha agizo (kwa mfano mnunuzi amelighairi), au muda umeisha. Piga tena; ambacho hukuthibitisha hakijahifadhiwa."] },
+      { title: "Hakuna mtandao kabisa", body: ["USSD inahitaji mtandao wa simu lakini haihitaji data. Nenda mahali penye mtandao upige tena."] },
+    ],
+    related: ["ussd-start", "login-trouble"],
+    legacyIds: [`${U}#15-if-something-goes-wrong`],
+  },
+];

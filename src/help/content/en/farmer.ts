@@ -267,7 +267,7 @@ export const farmer: HelpGuide[] = [
     keywords: ["ready to sell", "sell at", "centre received", "stock in", "confirm price", "delivered to centre", "change price", "keep at centre", "tayari kuuza"],
     hero: { kind: "illustration", name: "scale-weighing", alt: "" },
     intro: [
-      "When a collection centre weighs and grades produce you delivered, it is **not** put on sale by itself. The app makes it ready to sell for you, with today's average price filled in, and asks you first.",
+      "When a collection centre weighs and grades produce you delivered, it is not put on sale by itself. The app makes it ready to sell for you, with today's average price filled in, and asks you first.",
     ],
     steps: [
       {
@@ -560,8 +560,9 @@ export const farmer: HelpGuide[] = [
       {
         title: "The buyer says they paid but the money is not there",
         body: [
-          "Do not confirm. Press **I have not received it** and **Report: I have not received it**. The order shows *Problem reported — we will call you*, and our team calls you and the buyer.",
+          "Do not confirm. Press **I have not received it** (2) and **Report: I have not received it**. The order shows *Problem reported — we will call you*, and our team calls you and the buyer.",
         ],
+        figure: { kind: "shot", id: "f-home-paid", alt: "On Home: Yes, I received KSh … (1) and I have not received it (2)." },
       },
       {
         title: "The buyer reported a problem after collection",

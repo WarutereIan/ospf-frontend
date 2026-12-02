@@ -1616,20 +1616,6 @@
       }
     ]
   },
-  "c-stock-out": {
-    "src": "shots/en/c-stock-out.webp",
-    "width": 720,
-    "height": 160,
-    "marks": [
-      {
-        "n": 1,
-        "x": 4.4,
-        "y": 20,
-        "w": 91.2,
-        "h": 60
-      }
-    ]
-  },
   "c-reports": {
     "src": "shots/en/c-reports.webp",
     "width": 720,

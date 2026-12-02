@@ -11,7 +11,7 @@ export const ussd: HelpGuide[] = [
     category: "ussd",
     title: "Start USSD and your PIN",
     summary: "Dial *789*3030# from your registered phone, create a PIN, and use it every time.",
-    keywords: ["ussd", "feature phone", "kabambe", "no smartphone", "no internet", "dial", "pin", "*789*3030#", "simu ya kawaida"],
+    keywords: ["ussd", "use ussd", "ussd code", "feature phone", "kabambe", "no smartphone", "no internet", "dial", "pin", "*789*3030#", "simu ya kawaida"],
     hero: { kind: "illustration", name: "hero-ussd", alt: "" },
     intro: [
       "About half of our farmers use a simple phone. USSD does the main farmer jobs on any phone, without internet: answer orders, confirm payments, book pickups, check prices, answer buyers, buy vines, read advice and sell your produce. It uses the same words as the app and your SMS.",
@@ -96,7 +96,7 @@ export const ussd: HelpGuide[] = [
         ],
       },
     ],
-    callouts: [{ tone: "note", text: "For an accepted order waiting for payment, **1. Pickup details** shows the pickup place and date if a pickup is booked." }],
+    callouts: [{ tone: "note", text: "For an accepted order waiting for payment, *1. Pickup details* shows the pickup place and date if a pickup is booked." }],
     related: ["ussd-payment", "answer-order"],
     legacyIds: [`${U}#3-my-orders-accept-or-decline`],
   },
@@ -155,7 +155,7 @@ export const ussd: HelpGuide[] = [
       },
       {
         title: "Choose a date",
-        body: ["Each line shows the date, time and free space. Choose one, then type **1** (**Book this date**)."],
+        body: ["Each line shows the date, time and free space. Choose one, then type **1** (*Book this date*)."],
         figure: { kind: "ussd", screen: "dates", alt: "USSD pickup dates for Kangundo Aggregation Center, with the time and free kg for each." },
       },
       {
@@ -220,7 +220,7 @@ export const ussd: HelpGuide[] = [
       {
         title: "How do I order vines or inputs?",
         body: [
-          "Choose **6** (**Buy vines/inputs**) and a product. Type how many, check the total and type **1** (**Yes, order**). The shop confirms by SMS. You pay the shop when you collect.",
+          "Choose **6** (**Buy vines/inputs**) and a product. Type how many, check the total and type **1** (*Yes, order*). The shop confirms by SMS. You pay the shop when you collect.",
         ],
         figure: { kind: "ussd", screen: "inputDetail", alt: "USSD: Kabode vines (certified), KSh 5 per cutting, 800 available, collect at Nairobi, how many?" },
       },
@@ -297,8 +297,8 @@ export const ussd: HelpGuide[] = [
     audience: AUD,
     category: "problems",
     title: "USSD: when something goes wrong",
-    summary: "Wrong or forgotten PIN, locked USSD, number not registered, the session ends.",
-    keywords: ["wrong pin", "locked", "forgot pin", "not registered", "session ended", "ussd error", "pin imefungwa"],
+    summary: "Wrong or forgotten PIN, locked menu, number not registered, the session ends.",
+    keywords: ["wrong pin", "locked", "forgot pin", "not registered", "session ended", "pin imefungwa"],
     points: [
       {
         title: "I typed a wrong PIN",

@@ -109,7 +109,7 @@ export const transport: HelpGuide[] = [
     category: "t-jobs",
     title: "Take a delivery job",
     summary: "Accept a job to take a buyer's order from the centre, at a price you agree.",
-    keywords: ["job", "delivery job", "accept job", "new jobs", "price agreed", "give back", "kazi"],
+    keywords: ["job", "delivery job", "accept job", "new jobs", "price agreed", "give back", "boda", "boda boda", "kazi"],
     hero: { kind: "illustration", name: "delivery-door", alt: "" },
     steps: [
       {

@@ -1043,12 +1043,7 @@ const recipes = {
   "c-stock-out": phone("centre", async (page, ctx) => {
     await go(page, "/dashboard/aggregation/stock-out");
     const sale = page.getByRole("button", { name: R(ctx, "ops.aggregation.dispatch.localSaleAction") }).first();
-    const send = page.getByRole("button", { name: /Send to the main centre|Tuma kwa kituo kikuu/i }).first();
-    const marks = [[1, sale]];
-    let missing;
-    if (await send.count()) marks.push([2, send]);
-    else missing = [2];
-    return { crop: [sale, ...(missing ? [] : [send])], marks, missing, why: missing ? "a main centre has no Send to the main centre (ward centres only)" : undefined };
+    return { crop: [page.locator("main h1, main [data-slot=page-header]").first(), card(sale)], marks: [[1, sale]] };
   }),
   "c-receive-ward": phone("centre", async (page, ctx) => {
     await go(page, "/dashboard/aggregation/receive-ward");

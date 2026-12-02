@@ -377,7 +377,7 @@ export const centre: HelpGuide[] = [
       {
         title: "Open Stock out",
         body: ["Open **More** → **Stock out**. It lists orders ready to release, and stock leaving without an order."],
-        figure: { kind: "shot", id: "c-stock-out", alt: "Stock out: Record a local sale (1) and Send to the main centre (2)." },
+        figure: { kind: "shot", id: "c-stock-out", alt: "Stock out at a main centre: Record a local sale (1)." },
       },
       {
         title: "Record a local sale",
@@ -388,7 +388,7 @@ export const centre: HelpGuide[] = [
       {
         title: "Ward centres: send to the main centre",
         body: [
-          "Press **Send to the main centre** (2). Choose the batch, type the kg, add the vehicle and driver and notes, and send. The main centre sees the load on the way and receives it when it arrives.",
+          "Ward centres have **Send to the main centre** on this screen. Press it, choose the batch, type the kg, add the vehicle and driver and notes, and send. The main centre sees the load on the way and receives it when it arrives.",
         ],
       },
     ],

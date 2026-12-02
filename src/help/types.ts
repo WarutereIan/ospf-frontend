@@ -181,7 +181,7 @@ export const SHOTS = {
   "c-matching": "Match orders to stock: (1) the totals, (2) Set aside stock",
   "c-stock": "Stock: (1) the age bands, (2) Search, (3) a batch",
   "c-loss": "Record loss: (1) How many kg were lost?, (2) What happened?, (3) Record loss",
-  "c-stock-out": "Stock out: (1) Record a local sale, (2) Send to the main centre",
+  "c-stock-out": "Stock out at a main centre: (1) Record a local sale",
   "c-receive-ward": "Receive from ward: (1) On the way to you, (2) Receive … kg",
   "c-reports": "Reports: (1) the period, (2) the tabs, (3) Download CSV",
   "c-farmers": "Farmers: (1) the totals, (2) Find a farmer",
