@@ -1,8 +1,10 @@
 /**
- * Staff / admin — reports. Every report the server offers (GET
- * /analytics/report-templates) can be made for a period; the server builds and
- * saves it; the figures show here in plain words, grouped by section, and can be
- * downloaded as CSV or PDF, or printed. Earlier reports can be reopened.
+ * Staff / admin — reports. Five clear reports in three groups (the server's
+ * other templates repeat their sections, so they are not offered; older saved
+ * ones still open), made for a period or chosen dates; the server builds and
+ * saves it; the figures show here in plain words, grouped by section, and can
+ * be downloaded as CSV or a branded PDF, or printed. Earlier reports can be
+ * reopened (the latest of each report and period, no repeats).
  */
 import { useRef, useState, type ReactNode } from "react";
 import { IconDownload, IconFileText, IconPrinter } from "@tabler/icons-react";
@@ -16,7 +18,8 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { SkeletonList } from "@/components/ui/skeleton";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { OptionSelect } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Fact, Facts, InlineError, OpsCard, Section, useErrorText, useLoad } from "@/components/ops/kit";
@@ -36,15 +39,25 @@ const KNOWN = [
   "partner-engagement",
   "data-quality",
 ] as const;
-const RANGES = ["week", "month", "quarter", "year"] as const;
+/** What is offered, grouped; each covers the sections of the templates left out. */
+const GROUPS: { id: string; kinds: string[] }[] = [
+  { id: "money", kinds: ["financial", "transaction-evidence"] },
+  { id: "centres", kinds: ["operational"] },
+  { id: "people", kinds: ["user-activity", "performance"] },
+];
+const OFFERED = GROUPS.flatMap((g) => g.kinds);
+const RANGES = ["week", "month", "quarter", "year", "custom"] as const;
 type Range = (typeof RANGES)[number];
+/** Kenya date "YYYY-MM-DD" → start / end of that day in Kenya time. */
+const dayStart = (d: string) => `${d}T00:00:00+03:00`;
+const dayEnd = (d: string) => `${d}T23:59:59+03:00`;
 
 type Payload = Record<string, unknown> & {
   id?: string;
   templateId?: string;
   templateName?: string;
   generatedAt?: string;
-  parameters?: { timeRange?: string };
+  parameters?: { timeRange?: string; startDate?: string; endDate?: string };
   dateRange?: { start: string; end: string };
 };
 interface Template {
@@ -56,8 +69,22 @@ interface Saved {
   id: string;
   templateId: string;
   templateName?: string;
-  parameters?: { timeRange?: string };
+  parameters?: { timeRange?: string; startDate?: string; endDate?: string };
   createdAt: string;
+}
+
+/** The newest report of each kind and period (the same report made again replaces the older line). */
+function latestOfEach(rows: Saved[]): Saved[] {
+  const seen = new Set<string>();
+  return [...rows]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .filter((r) => {
+      const p = r.parameters ?? {};
+      const key = [r.templateId, p.timeRange ?? "", p.timeRange === "custom" ? `${p.startDate}|${p.endDate}` : r.createdAt.slice(0, 10)].join("|");
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 }
 
 type Line = { label: string; value: string };
@@ -240,29 +267,50 @@ export function StaffReports() {
     [],
   );
   const fromServer = templates.data ?? [];
-  const ordered = [
-    ...KNOWN.map((k) => fromServer.find((x) => x.id === k)).filter((x): x is Template => !!x),
-    ...fromServer.filter((x) => !(KNOWN as readonly string[]).includes(x.id)),
-  ];
-  const offered: Template[] = ordered.length ? ordered : KNOWN.slice(0, 4).map((id) => ({ id }));
+  // Offered: the five grouped reports the server has (all five on an older server that lists none),
+  // plus any new template the screen does not know yet (under "Other").
+  const offered: Template[] = fromServer.length
+    ? fromServer.filter((x) => OFFERED.includes(x.id) || !(KNOWN as readonly string[]).includes(x.id))
+    : OFFERED.map((id) => ({ id }));
+  const groups = [
+    ...GROUPS.map((g) => ({ id: g.id, items: g.kinds.map((k) => offered.find((x) => x.id === k)).filter((x): x is Template => !!x) })),
+    { id: "other", items: offered.filter((x) => !OFFERED.includes(x.id)) },
+  ].filter((g) => g.items.length > 0);
   const [kind, setKind] = useState<string>("financial");
   const [range, setRange] = useState<Range>("month");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [dateError, setDateError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<Payload | null>(null);
   const reportRef = useRef<HTMLDivElement>(null);
-  const saved = useLoad(() => apiGet<Saved[]>("/analytics/reports", { limit: 30 }, quiet).then((r) => (Array.isArray(r) ? r : [])), []);
+  const saved = useLoad(() => apiGet<Saved[]>("/analytics/reports", { limit: 60 }, quiet).then((r) => (Array.isArray(r) ? latestOfEach(r).slice(0, 20) : [])), []);
   const kindName = (id?: string, fallback?: string) =>
     t.dynamic(`ops.staff.reports.kinds.${id}.name`, undefined, fallback || offered.find((x) => x.id === id)?.name || t("ops.staff.reports.otherReport"));
-  const kindAbout = (id: string) => t.dynamic(`ops.staff.reports.kinds.${id}.about`, undefined, offered.find((x) => x.id === id)?.description ?? "");
-  const rangeName = (r?: string) => t.dynamic(`ops.staff.analytics.ranges.${r}`, undefined, "");
+  const kindAbout = (id: string) =>
+    t.dynamic(`ops.desk3.reports.about.${id}`, undefined, t.dynamic(`ops.staff.reports.kinds.${id}.about`, undefined, offered.find((x) => x.id === id)?.description ?? ""));
+  const rangeName = (r?: string, p?: { startDate?: string; endDate?: string }) =>
+    r === "custom"
+      ? p?.startDate && p?.endDate
+        ? t("ops.staff.analytics.between", { from: f.date(p.startDate), to: f.date(p.endDate) })
+        : t("ops.desk3.reports.custom")
+      : t.dynamic(`ops.staff.analytics.ranges.${r}`, undefined, "");
 
   const generate = async () => {
+    setDateError(null);
+    if (range === "custom") {
+      const today = nairobiToday();
+      if (!from || !to) return setDateError(t("ops.desk3.reports.datesRequired"));
+      if (from > to) return setDateError(t("ops.desk3.reports.datesOrder"));
+      if (from > today) return setDateError(t("ops.desk3.reports.datesFuture"));
+    }
     setBusy(true);
     setError(null);
     try {
-      const r = await apiPost<Payload>("/analytics/reports/generate", { templateId: kind, parameters: { timeRange: range } }, quiet);
+      const parameters = range === "custom" ? { timeRange: "custom", startDate: dayStart(from), endDate: dayEnd(to) } : { timeRange: range };
+      const r = await apiPost<Payload>("/analytics/reports/generate", { templateId: kind, parameters }, quiet);
       setReport(r);
       void saved.reload();
     } catch (e) {
@@ -286,6 +334,20 @@ export function StaffReports() {
   };
 
   const blocks = report ? build(report) : [];
+  const periodLine = report
+    ? [
+        report.parameters?.timeRange === "custom" ? "" : rangeName(report.parameters?.timeRange),
+        report.dateRange?.start
+          ? t("ops.staff.analytics.between", {
+              from: f.date(report.dateRange.start),
+              to: f.date(Math.min(Date.parse(report.dateRange.end), Date.parse(report.generatedAt ?? "") || Date.now())),
+            })
+          : rangeName(report.parameters?.timeRange, report.parameters),
+        report.generatedAt ? t("ops.staff.reports.madeOn", { when: f.dateTime(report.generatedAt) }) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   const fileBase = report ? `${report.templateId ?? "report"}-${report.parameters?.timeRange ?? ""}-${nairobiToday()}` : "report";
   const exportCsv = () => {
     const rows: unknown[][] = blocks.flatMap((b) => [
@@ -300,7 +362,13 @@ export function StaffReports() {
     setError(null);
     try {
       const { exportReportToPdf } = await import("@/lib/export-report-pdf");
-      await exportReportToPdf(reportRef.current, { filename: `${fileBase}.pdf` });
+      await exportReportToPdf(reportRef.current, {
+        filename: `${fileBase}.pdf`,
+        brand: t("common.brand.name"),
+        title: report ? kindName(report.templateId, report.templateName) : undefined,
+        subtitle: periodLine,
+        pageLabel: t("ops.desk3.reports.page"),
+      });
     } catch {
       setError(t("ops.staff.reports.pdfFailed"));
     } finally {
@@ -313,21 +381,53 @@ export function StaffReports() {
       <PageHeader title={t("ops.staff.reports.title")} description={t("ops.staff.reports.description")} />
       <OpsCard className="print:hidden">
         <h2 className="text-xl font-bold">{t("ops.staff.reports.makeTitle")}</h2>
-        <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] md:items-end">
-          <Field>
-            <FieldLabel>{t("ops.staff.reports.which")}</FieldLabel>
-            <OptionSelect value={kind} onValueChange={setKind} options={offered.map((x) => ({ value: x.id, label: kindName(x.id, x.name) }))} />
-          </Field>
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-1 text-base font-semibold">{t("ops.staff.reports.which")}</legend>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {groups.map((g) => (
+              <div key={g.id} className="flex min-w-0 flex-col gap-2">
+                <p className="text-sm font-semibold text-muted-foreground">{t.dynamic(`ops.desk3.reports.groups.${g.id}`, undefined, g.id)}</p>
+                {g.items.map((x) => (
+                  <label
+                    key={x.id}
+                    className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-lg border p-3 ${kind === x.id ? "border-primary bg-primary/5" : "border-border"}`}
+                  >
+                    <input type="radio" name="report-kind" className="mt-1 size-5 shrink-0" checked={kind === x.id} onChange={() => setKind(x.id)} />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-base font-semibold">{kindName(x.id, x.name)}</span>
+                      {kindAbout(x.id) && <span className="text-sm text-muted-foreground">{kindAbout(x.id)}</span>}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ))}
+          </div>
+        </fieldset>
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] md:items-end">
           <Field>
             <FieldLabel>{t("ops.common.period")}</FieldLabel>
             <OptionSelect value={range} onValueChange={(v) => setRange(v as Range)} options={RANGES.map((r) => ({ value: r, label: rangeName(r) }))} />
           </Field>
+          {range === "custom" ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field data-invalid={!!dateError || undefined}>
+                <FieldLabel>{t("ops.common.from")}</FieldLabel>
+                <Input type="date" value={from} max={nairobiToday()} onChange={(e) => setFrom(e.target.value)} aria-invalid={!!dateError} />
+              </Field>
+              <Field data-invalid={!!dateError || undefined}>
+                <FieldLabel>{t("ops.common.to")}</FieldLabel>
+                <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-invalid={!!dateError} />
+              </Field>
+              {dateError && <FieldError className="sm:col-span-2">{dateError}</FieldError>}
+            </div>
+          ) : (
+            <span className="hidden md:block" />
+          )}
           <Button className="w-full md:w-auto" disabled={busy} onClick={generate}>
             <IconFileText aria-hidden="true" />
             {busy ? t("common.states.loading") : t("ops.staff.reports.make")}
           </Button>
         </div>
-        {kindAbout(kind) && <p className="text-base text-muted-foreground">{kindAbout(kind)}</p>}
         <InlineError>{error}</InlineError>
       </OpsCard>
 
@@ -355,20 +455,8 @@ export function StaffReports() {
           }
         >
           <div ref={reportRef} className="flex flex-col gap-4 bg-background">
-            <p className="text-base text-muted-foreground">
-              {[
-                rangeName(report.parameters?.timeRange),
-                report.dateRange
-                  ? t("ops.staff.analytics.between", {
-                      from: f.date(report.dateRange.start),
-                      to: f.date(Math.min(Date.parse(report.dateRange.end), Date.parse(report.generatedAt ?? "") || Date.now())),
-                    })
-                  : "",
-                report.generatedAt ? t("ops.staff.reports.madeOn", { when: f.dateTime(report.generatedAt) }) : "",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
+            {/* The PDF prints this line in its header. */}
+            <p data-pdf-skip className="text-base text-muted-foreground">{periodLine}</p>
             {blocks.length === 0 ? (
               <EmptyState title={t("ops.staff.reports.cannotShow")} offlineAware={false} />
             ) : (
@@ -432,7 +520,7 @@ export function StaffReports() {
                 <span className="flex min-w-0 flex-col">
                   <span className="text-base font-semibold">{kindName(s.templateId, s.templateName)}</span>
                   <span className="text-sm text-muted-foreground">
-                    {[rangeName(s.parameters?.timeRange), t("ops.staff.reports.madeOn", { when: f.dateTime(s.createdAt) })].filter(Boolean).join(" · ")}
+                    {[rangeName(s.parameters?.timeRange, s.parameters), t("ops.staff.reports.madeOn", { when: f.dateTime(s.createdAt) })].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 <Button

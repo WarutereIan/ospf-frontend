@@ -2156,6 +2156,26 @@ const ops = {
       count: { one: "1 farmer", other: "{count} farmers" },
       noneFiltered: "No farmers in this place or group.",
     },
+    reports: {
+      groups: {
+        money: "Money",
+        centres: "Centres and quality",
+        people: "People and the whole programme",
+        other: "Other reports",
+      },
+      about: {
+        financial: "Orders placed, the value of orders, kilograms sold and buyers' payments, by stage and by place.",
+        "transaction-evidence": "For audits: orders with and without a payment code, delivered orders and reported problems.",
+        operational: "Produce received and sent out by the centres, fresh stock now, grades, rejected produce and losses.",
+        "user-activity": "Accounts by role and status, new farmers and buyers, who signed in, farmers by place and farmer groups.",
+        performance: "One overview for the period: orders, value, people, stock and grades.",
+      },
+      custom: "Choose dates",
+      datesRequired: "Choose both dates.",
+      datesOrder: "The start date must be before the end date.",
+      datesFuture: "The start date cannot be in the future.",
+      page: "Page {page} of {pages}",
+    },
     actions: {
       FARMER_GROUP_DELETED: "Farmer group deleted",
       LISTING_CREATED: "Listing posted",

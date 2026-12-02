@@ -2237,6 +2237,26 @@ const ops: PartialMessages<typeof en> = {
       count: { one: "Mkulima 1", other: "Wakulima {count}" },
       noneFiltered: "Hakuna wakulima katika eneo au kikundi hiki.",
     },
+    reports: {
+      groups: {
+        money: "Fedha",
+        centres: "Vituo na ubora",
+        people: "Watu na mradi mzima",
+        other: "Ripoti nyingine",
+      },
+      about: {
+        financial: "Maagizo yaliyowekwa, thamani ya maagizo, kilo zilizouzwa na malipo ya wanunuzi, kwa hatua na kwa eneo.",
+        "transaction-evidence": "Kwa ukaguzi: maagizo yenye na yasiyo na namba ya malipo, maagizo yaliyofikishwa na matatizo yaliyoripotiwa.",
+        operational: "Mazao yaliyopokelewa na kutolewa na vituo, mazao mabichi sasa, madaraja, mazao yaliyokataliwa na hasara.",
+        "user-activity": "Akaunti kwa wadhifa na hali, wakulima na wanunuzi wapya, walioingia, wakulima kwa eneo na vikundi vya wakulima.",
+        performance: "Muhtasari mmoja wa kipindi: maagizo, thamani, watu, mazao na madaraja.",
+      },
+      custom: "Chagua tarehe",
+      datesRequired: "Chagua tarehe zote mbili.",
+      datesOrder: "Tarehe ya kuanza lazima iwe kabla ya tarehe ya mwisho.",
+      datesFuture: "Tarehe ya kuanza haiwezi kuwa ya baadaye.",
+      page: "Ukurasa {page} kati ya {pages}",
+    },
     actions: {
       FARMER_GROUP_DELETED: "Kikundi cha wakulima kimefutwa",
       LISTING_CREATED: "Tangazo limewekwa",
