@@ -27,7 +27,7 @@ import { createSourcingRequest } from "@/services/buyerService";
 import { DocumentPicker } from "@/components/tender/Documents";
 import { uploadPicked, type PickedFile } from "@/components/tender/upload";
 import { ChoiceGroup } from "./shared/ChoiceGroup";
-import { errorText, useBuyerLabels } from "./shared/ui";
+import { DateWords, errorText, useBuyerLabels } from "./shared/ui";
 import { BUYER_RFQS, rfqPath } from "./shared/rfq";
 import "@/i18n/ns/buyer";
 
@@ -350,6 +350,7 @@ export function BuyerRfqNew() {
                   }
                 }}
               />
+              <DateWords value={neededBy} />
               {(show("where") === t("buyer.rfq.form.neededRequired") || show("where") === t("buyer.requests.form.dateRequired")) && (
                 <FieldError>{show("where")}</FieldError>
               )}
@@ -358,6 +359,7 @@ export function BuyerRfqNew() {
               <Field>
                 <FieldLabel>{t("buyer.rfq.form.closesOn")}</FieldLabel>
                 <Input type="date" min={today} max={neededBy ? addDays(neededBy, -1) : undefined} value={closesOn} onChange={(e) => setClosesOn(e.target.value)} />
+                <DateWords value={closesOn} />
                 <FieldDescription>{t("buyer.rfq.form.closesHint")}</FieldDescription>
                 {(show("where") === t("buyer.rfq.form.closesRequired") || show("where") === t("buyer.rfq.form.closesBeforeNeeded")) && (
                   <FieldError>{show("where")}</FieldError>
@@ -391,6 +393,7 @@ export function BuyerRfqNew() {
               <Field>
                 <FieldLabel>{t("buyer.recurring.until")}</FieldLabel>
                 <Input type="date" min={neededBy || minNeeded} value={until} onChange={(e) => setUntil(e.target.value)} />
+                <DateWords value={until} />
                 <FieldDescription>{t("buyer.recurring.untilHint")}</FieldDescription>
                 {show("price") === t("buyer.recurring.untilRequired") && <FieldError>{show("price")}</FieldError>}
               </Field>

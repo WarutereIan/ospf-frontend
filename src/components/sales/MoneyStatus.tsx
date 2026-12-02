@@ -26,22 +26,22 @@ export function MoneyStatus({
 }) {
   return (
     <dl className={cn("grid gap-3 sm:grid-cols-2", className)}>
-      <div className="flex flex-col gap-1 rounded-xl border border-border bg-card p-4">
+      <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-4">
         <dt className="flex items-center gap-2 text-base font-semibold text-success-ink">
           <IconCircleCheck aria-hidden="true" className="size-5 shrink-0 text-success" />
-          {confirmedLabel}
+          <span className="min-w-0 wrap-anywhere">{confirmedLabel}</span>
         </dt>
         <dd>
-          <Money amount={confirmed} size="lg" />
+          <Money amount={confirmed} size="lg" className="wrap-anywhere" />
         </dd>
       </div>
-      <div className={cn("flex flex-col gap-1 rounded-xl border bg-card p-4", waiting > 0 ? "border-warning" : "border-border")}>
+      <div className={cn("flex min-w-0 flex-col gap-1 rounded-xl border bg-card p-4", waiting > 0 ? "border-warning" : "border-border")}>
         <dt className="flex items-center gap-2 text-base font-semibold text-warning-ink">
           <IconHourglass aria-hidden="true" className="size-5 shrink-0 text-warning" />
-          {waitingLabel}
+          <span className="min-w-0 wrap-anywhere">{waitingLabel}</span>
         </dt>
         <dd>
-          <Money amount={waiting} size="lg" />
+          <Money amount={waiting} size="lg" className="wrap-anywhere" />
           {waitingSub && <span className="block text-sm text-muted-foreground">{waitingSub}</span>}
         </dd>
       </div>

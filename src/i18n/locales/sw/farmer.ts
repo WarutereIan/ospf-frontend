@@ -774,6 +774,7 @@ const farmer: PartialMessages<typeof en> = {
   },
   /** Audit round 3 (farmer/buyer fix round). */
   a3: {
+    orderTitle: "Agizo …{ref}",
     looking: {
       title: "Wanunuzi wanaotafuta mazao",
       sendPrice: "Tuma bei yako",

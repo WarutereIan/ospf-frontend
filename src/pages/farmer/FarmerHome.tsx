@@ -69,11 +69,11 @@ function ActionCard({
 }) {
   return (
     <div className={cn("flex flex-col gap-3 rounded-xl bg-card p-4", tone === "warning" ? "border-2 border-warning" : "border border-border")}>
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", tone === "warning" ? "bg-warning-tint" : "bg-brand-orange-tint")}>
           <IconCmp aria-hidden="true" className={cn("size-6", tone === "warning" ? "text-warning" : "text-brand-orange")} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(10rem,100%)] flex-1 break-words">
           <h3 className="text-lg leading-snug font-bold">{title}</h3>
           {body && <div className="mt-1 text-base text-muted-foreground">{body}</div>}
         </div>
@@ -99,7 +99,7 @@ function RowLink({ to, children, icon: IconCmp }: { to: string; children: ReactN
   return (
     <Link to={to} className="flex min-h-14 items-center gap-3 px-4 py-2 text-base hover:bg-accent">
       {IconCmp && <IconCmp aria-hidden="true" className="size-6 shrink-0 text-primary" />}
-      <span className="min-w-0 flex-1">{children}</span>
+      <span className="min-w-0 flex-1 break-words">{children}</span>
       <IconChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
     </Link>
   );

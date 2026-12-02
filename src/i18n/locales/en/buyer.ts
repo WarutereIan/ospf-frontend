@@ -40,7 +40,7 @@ const buyer = {
     onTheWay: "On the way",
     received: "Received",
     stepDone: "{label}: done",
-    stepNow: "{label}: now",
+    stepNow: "{label}: waiting for this step",
     stepLater: "{label}: not yet",
   },
   groups: {
@@ -716,6 +716,7 @@ const buyer = {
   },
   /** Audit round 3 (farmer/buyer fix round). */
   a3: {
+    dateChosen: "Chosen: {date}",
     requests: {
       description: "Tell farmers what you need. They send prices; you choose.",
       kind: "Kind",
@@ -751,6 +752,22 @@ const buyer = {
     },
     offers: {
       orderMade: "Order made — you can pay the farmer now.",
+    },
+    buy: {
+      weighedAtCentre: "Weighed and graded at the centre",
+      harvestedLabel: "Harvested",
+      readyLabel: "Ready",
+      receivedOn: "At the centre since {date}",
+    },
+    pay: {
+      cash: "Cash",
+      cashRef: "Receipt number (optional)",
+      cashRefHint: "If the farmer gave you a receipt, type its number.",
+      cashNote: "Who received the cash, and where?",
+      cashNoteHint: "For example: Paid John at Kangundo centre on Tuesday.",
+      cashNoteRequired: "Write who received the cash and where.",
+      cashUnavailable: "Cash cannot be recorded yet. Choose M-Pesa or bank transfer.",
+      buttonMeans: "Pressing the button below tells the farmer you have sent the money.",
     },
   },
 };

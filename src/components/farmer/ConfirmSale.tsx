@@ -156,7 +156,7 @@ export function StockSaleCard({ sale, onDone }: { sale: StockSale; onDone: () =>
   const photo = sale.photos?.[0];
   return (
     <div className="flex flex-col gap-3 rounded-xl border-2 border-warning bg-card p-4">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         {photo ? (
           <img src={getImageFullUrl(photo)} alt={t("farmer.a3.confirm.photoAlt")} className="size-16 shrink-0 rounded-lg object-cover" loading="lazy" />
         ) : (
@@ -164,7 +164,7 @@ export function StockSaleCard({ sale, onDone }: { sale: StockSale; onDone: () =>
             <IconBuildingWarehouse aria-hidden="true" className="size-6 text-warning" />
           </span>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(10rem,100%)] flex-1 break-words">
           <h3 className="text-lg leading-snug font-bold">{text(sale)}</h3>
           {sale.grade && !isUngraded(sale.grade) && <p className="text-base text-muted-foreground">{gradeText(sale.grade)}</p>}
         </div>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { nairobiToday } from "@/lib/format";
 import { Link } from "react-router-dom";
-import { IconAdjustmentsHorizontal, IconBuildingWarehouse, IconCalendar, IconRoute, IconSearch, IconStarFilled, IconUser } from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal, IconBuildingWarehouse, IconCalendar, IconRoute, IconScale, IconSearch, IconStarFilled, IconUser } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -159,7 +159,7 @@ export function BuyerMarketplace() {
       {error !== undefined ? (
         <ErrorState error={error} onRetry={retry} />
       ) : loading && listings.length === 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           <SkeletonCard />
           <SkeletonCard />
         </div>
@@ -192,7 +192,7 @@ export function BuyerMarketplace() {
           />
         )
       ) : (
-        <ul aria-label={t("buyer.buy.listLabel")} className={cn("grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3", loading && "opacity-60")}>
+        <ul aria-label={t("buyer.buy.listLabel")} className={cn("grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3", loading && "opacity-60")}>
           {visible.map((l) => (
             <li key={l.id} className="flex min-w-0">
               <ListingCard
@@ -239,6 +239,8 @@ function ListingCard({
   const grade = gradeLetter(listing.qualityGrade);
   const place = centre?.name ?? listing.aggregationCenter?.name ?? listing.location ?? listing.subCounty ?? "";
   const readyDate = listing.expectedReadyAt && listing.expectedReadyAt.slice(0, 10) > nairobiToday() ? listing.expectedReadyAt : null;
+  // Stock-in listings without a recorded harvest day carry the delivery day (AUDIT3 §1): say so.
+  const harvestKnown = (listing as { harvestDateKnown?: boolean }).harvestDateKnown !== false;
 
   return (
     <article className="flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card">
@@ -269,6 +271,12 @@ function ListingCard({
             ) : null}
             <span className="text-sm text-muted-foreground">{labels.productType(listing.productType)}</span>
           </div>
+          {listing.batchId && (
+            <span className="inline-flex min-h-7 items-center gap-1 self-start rounded-full bg-info-tint px-2.5 text-sm font-semibold text-info-ink">
+              <IconScale aria-hidden="true" className="size-4 shrink-0 text-info" />
+              {t("buyer.a3.buy.weighedAtCentre")}
+            </span>
+          )}
           <p className="mt-auto flex flex-wrap items-baseline gap-x-1.5">
             <Money amount={listing.pricePerKg} size="lg" />
             <span className="text-base text-muted-foreground">{t("common.units.perKg")}</span>
@@ -315,23 +323,35 @@ function ListingCard({
         {(readyDate || listing.harvestDate) && (
           <div className="flex items-center gap-2 sm:col-span-2">
             <IconCalendar aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-            <dt className="sr-only">{t("buyer.origin.receivedAt")}</dt>
-            <dd>{readyDate ? t("buyer.buy.readyOn", { date: f.date(readyDate) }) : t("buyer.buy.harvested", { date: f.date(listing.harvestDate) })}</dd>
+            <dt className="sr-only">{readyDate ? t("buyer.a3.buy.readyLabel") : harvestKnown ? t("buyer.a3.buy.harvestedLabel") : t("buyer.origin.receivedAt")}</dt>
+            <dd>
+              {readyDate
+                ? t("buyer.buy.readyOn", { date: f.date(readyDate) })
+                : harvestKnown
+                  ? t("buyer.buy.harvested", { date: f.date(listing.harvestDate) })
+                  : t("buyer.a3.buy.receivedOn", { date: f.date(listing.harvestDate) })}
+            </dd>
           </div>
         )}
       </dl>
 
-      <div className="mt-auto flex flex-col gap-2 border-t border-border p-3 sm:flex-row">
-        <Button onClick={onOrder} className="w-full sm:flex-1 md:min-h-11" aria-label={t("buyer.buy.orderFrom", { farmer: farmer || variety })}>
-          {t("buyer.buy.order")}
-        </Button>
-        <Button variant="outline" onClick={onOffer} className="w-full sm:flex-1 md:min-h-11" aria-label={t("buyer.offers.offerTo", { farmer: farmer || variety })}>
-          {t("buyer.offers.offerPrice")}
-        </Button>
-        {onOrigin && (
-          <Button variant="ghost" onClick={onOrigin} className="w-full sm:flex-1 md:min-h-11">
-            {t("buyer.buy.whereFrom")}
+      <div className="mt-auto flex flex-col gap-2 border-t border-border p-3">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button onClick={onOrder} className="w-full sm:flex-1 md:min-h-11" aria-label={t("buyer.buy.orderFrom", { farmer: farmer || variety })}>
+            {t("buyer.buy.order")}
           </Button>
+          <Button variant="outline" onClick={onOffer} className="w-full sm:flex-1 md:min-h-11" aria-label={t("buyer.offers.offerTo", { farmer: farmer || variety })}>
+            {t("buyer.offers.offerPrice")}
+          </Button>
+        </div>
+        {onOrigin && (
+          <button
+            type="button"
+            onClick={onOrigin}
+            className="inline-flex min-h-12 items-center justify-center self-center text-base font-semibold text-primary underline underline-offset-4 sm:self-start"
+          >
+            {t("buyer.buy.whereFrom")}
+          </button>
         )}
       </div>
     </article>

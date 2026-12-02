@@ -443,7 +443,8 @@ export function FarmerOrderDetails() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <PageHeader
-        title={data?.orderNumber ?? t("farmer.orders.title")}
+        // Short enough for the phone top bar ("Order …005"); the full number is on the summary card.
+        title={data?.orderNumber ? t("farmer.a3.orderTitle", { ref: data.orderNumber.slice(-3) }) : t("farmer.orders.title")}
         back={{ to: PATHS.farmerOrders, label: t("farmer.order.back") }}
       />
       {data ? (

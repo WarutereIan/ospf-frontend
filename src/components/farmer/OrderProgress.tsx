@@ -74,7 +74,7 @@ export function OrderProgress({ status, history, paidAt, className }: Props) {
                 {!last && <span aria-hidden="true" className={cn("w-1 flex-1 rounded-full", done ? "bg-success" : "bg-border")} style={{ minHeight: "0.75rem" }} />}
               </div>
               <div className={cn("flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 pt-1.5", !last && "pb-3")}>
-                <span className={cn("text-base", done || current ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                <span className={cn("min-w-0 text-base wrap-anywhere", done || current ? "font-semibold text-foreground" : "text-muted-foreground")}>
                   {t(`status.farmerSteps.${s}`)}
                   {current && groupLabel && <span className="block text-sm font-normal text-muted-foreground">{t("status.farmerSteps.now", { label: groupLabel })}</span>}
                 </span>

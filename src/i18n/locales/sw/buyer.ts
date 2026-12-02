@@ -37,7 +37,7 @@ const buyer: PartialMessages<typeof en> = {
     onTheWay: "Iko njiani",
     received: "Umepokea",
     stepDone: "{label}: imekamilika",
-    stepNow: "{label}: sasa",
+    stepNow: "{label}: inasubiriwa",
     stepLater: "{label}: bado",
   },
   groups: {
@@ -708,6 +708,7 @@ const buyer: PartialMessages<typeof en> = {
   },
   /** Audit round 3 (farmer/buyer fix round). */
   a3: {
+    dateChosen: "Umechagua: {date}",
     requests: {
       description: "Waambie wakulima unachohitaji. Wanatuma bei; wewe unachagua.",
       kind: "Aina",
@@ -743,6 +744,22 @@ const buyer: PartialMessages<typeof en> = {
     },
     offers: {
       orderMade: "Agizo limewekwa — unaweza kumlipa mkulima sasa.",
+    },
+    buy: {
+      weighedAtCentre: "Imepimwa na kupangwa daraja kituoni",
+      harvestedLabel: "Ilivunwa",
+      readyLabel: "Tayari",
+      receivedOn: "Iko kituoni tangu {date}",
+    },
+    pay: {
+      cash: "Pesa taslimu",
+      cashRef: "Namba ya risiti (si lazima)",
+      cashRefHint: "Kama mkulima alikupa risiti, andika namba yake.",
+      cashNote: "Nani alipokea pesa, na wapi?",
+      cashNoteHint: "Kwa mfano: Nilimlipa John kituo cha Kangundo Jumanne.",
+      cashNoteRequired: "Andika nani alipokea pesa na wapi.",
+      cashUnavailable: "Pesa taslimu haziwezi kurekodiwa bado. Chagua M-Pesa au benki.",
+      buttonMeans: "Kubonyeza kitufe hapa chini kunamwambia mkulima kwamba umetuma pesa.",
     },
   },
 };
