@@ -36,6 +36,7 @@ import {
 import { getBatchVerifyUrl } from "@/services/traceabilityService";
 import { isUngraded } from "@/lib/grade";
 import { actionError, nairobiDate, normalizeKenyanPhone, parsePositive, useLoad, useVarietyLabel, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import { focusFirstError } from "@/lib/focus-first-error";
 import "@/i18n/ns/farmer";
 
 /** "09:00" on "2026-12-03" (Nairobi) → a Date. */
@@ -386,10 +387,13 @@ function BookSheet({ schedule, onClose, onBooked }: { schedule: PickupSchedule |
   const placeError = place.trim().length < 3 ? t("farmer.common.required") : null;
   const phoneError = !phoneNorm ? t("farmer.mpesa.invalid") : null;
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setTried(true);
-    if (kgError || placeError || phoneError) return;
+    if (kgError || placeError || phoneError) {
+      focusFirstError(e.currentTarget);
+      return;
+    }
     setBusy(true);
     try {
       await bookPickup(schedule.id, { quantity: kgNum!, location: place.trim(), contactPhone: phoneNorm!, variety: variety || undefined });
