@@ -11,6 +11,8 @@ import {
   IconChartBar,
   IconClipboardCheck,
   IconClipboardList,
+  IconArrowsExchange,
+  IconFileInvoice,
   IconFileText,
   IconHome,
   IconInfoCircle,
@@ -54,12 +56,18 @@ export const PATHS = {
   farmerPayments: "/dashboard/farmer/payments",
   farmerInputs: "/dashboard/farmer/inputs",
   leadApprovals: "/dashboard/lead-farmer",
+  farmerRfqs: "/dashboard/farmer/rfqs",
+  farmerOffers: "/dashboard/farmer/negotiations",
+  farmerSales: "/dashboard/farmer/sales",
 
   buyerBuy: "/dashboard/buyer/marketplace",
   buyerOrders: "/dashboard/buyer/orders",
   buyerTrack: "/dashboard/buyer/deliveries",
   buyerRequests: "/dashboard/buyer/sourcing-requests",
   buyerPayments: "/dashboard/buyer/payments",
+  buyerRfqs: "/dashboard/buyer/rfqs",
+  buyerOffers: "/dashboard/buyer/negotiations",
+  buyerSpending: "/dashboard/buyer/spending",
 
   aggToday: "/dashboard/aggregation/today",
   aggOverview: "/dashboard/aggregation",
@@ -151,6 +159,9 @@ const farmerSell = item("sell", "common.nav.sell", PATHS.farmerSell, IconPlant2)
 const farmerPickups = item("pickups", "common.nav.pickups", PATHS.farmerPickups, IconTruck);
 const farmerMore: NavItem[] = [
   item("payments", "common.nav.payments", PATHS.farmerPayments, IconCash),
+  item("rfqs", "common.nav.requestsForQuotes", PATHS.farmerRfqs, IconFileInvoice),
+  item("offers", "common.nav.priceOffers", PATHS.farmerOffers, IconArrowsExchange),
+  item("sales", "common.nav.mySales", PATHS.farmerSales, IconChartBar),
   item("inputs", "common.nav.buyInputs", PATHS.farmerInputs, IconSeeding),
   item("advice", "common.nav.advice", PATHS.farmerAdvice, IconBulb),
   profileItem,
@@ -181,7 +192,13 @@ const buyerBottom: NavItem[] = [
   item("track", "common.nav.track", PATHS.buyerTrack, IconTruckDelivery),
   item("requests", "common.nav.requests", PATHS.buyerRequests, IconFileText),
 ];
-const buyerMore: NavItem[] = [item("payments", "common.nav.payments", PATHS.buyerPayments, IconCash), profileItem];
+const buyerMore: NavItem[] = [
+  item("payments", "common.nav.payments", PATHS.buyerPayments, IconCash),
+  item("rfqs", "common.nav.requestsForQuotes", PATHS.buyerRfqs, IconFileInvoice),
+  item("offers", "common.nav.priceOffers", PATHS.buyerOffers, IconArrowsExchange),
+  item("spending", "common.nav.spending", PATHS.buyerSpending, IconChartBar),
+  profileItem,
+];
 const buyerNav: RoleNavigation = {
   bottom: buyerBottom,
   more: buyerMore,

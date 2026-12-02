@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
 import { Link } from "react-router-dom";
-import { IconCalendar, IconMapPin, IconPlus } from "@tabler/icons-react";
+import { IconCalendar, IconMapPin, IconPlus, IconRepeat } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataList } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -31,6 +31,7 @@ import {
   type SourcingRequest,
   type SupplierOffer,
 } from "@/services/buyerService";
+import { isMissingEndpoint, setSourcingRecurring, type RecurringAction } from "@/services/rfqService";
 import { ChoiceGroup } from "./shared/ChoiceGroup";
 import { errorText, useBuyerLabels } from "./shared/ui";
 import { firstName, gradeLetter, orderPath } from "./shared/stage";
@@ -52,6 +53,7 @@ export function SourcingRequests() {
   const [creating, setCreating] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [closing, setClosing] = useState<SourcingRequest | null>(null);
+  const [repeating, setRepeating] = useState<SourcingRequest | null>(null);
 
   const { data, error, loading, reload: load } = useLoad(() => getSourcingRequests(user?.id), [user?.id]);
   const requests = useMemo(() => [...(data ?? [])].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)), [data]);
@@ -98,6 +100,7 @@ export function SourcingRequests() {
           { id: "by", header: t("buyer.requests.form.date"), cell: (r) => f.date(r.deadline) },
           { id: "status", header: t("buyer.orders.columns.status"), cell: statusChip },
           { id: "offers", header: t("buyer.requests.seeOffers"), cell: (r) => offersLine(r), priority: 2 },
+          { id: "repeat", header: t("buyer.recurring.column"), cell: (r) => (r.isRecurring ? <RepeatLine request={r} /> : "—"), priority: 3 },
           {
             id: "actions",
             header: <span className="sr-only">{t("buyer.requests.seeOffers")}</span>,
@@ -107,6 +110,11 @@ export function SourcingRequests() {
                 <Button variant="outline" onClick={() => setViewingId(r.id)}>
                   {t("buyer.requests.seeOffers")}
                 </Button>
+                {r.isRecurring && r.recurringStatus !== "STOPPED" && (
+                  <Button variant="outline" onClick={() => setRepeating(r)}>
+                    {t("buyer.recurring.manage")}
+                  </Button>
+                )}
                 {isOpen(r) && (
                   <Button variant="ghost" onClick={() => setClosing(r)}>
                     {t("buyer.requests.close")}
@@ -138,11 +146,22 @@ export function SourcingRequests() {
                 )}
                 {num(r.pricePerUnit) > 0 && <li>{t("buyer.requests.targetPrice", { price: f.pricePerKg(r.pricePerUnit) })}</li>}
                 <li className={cn("font-semibold", pending ? "text-warning-ink" : "text-foreground")}>{offersLine(r)}</li>
+                {r.isRecurring && (
+                  <li className="flex items-center gap-2">
+                    <IconRepeat aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                    <RepeatLine request={r} />
+                  </li>
+                )}
               </ul>
               <div className="flex flex-col gap-2">
                 <Button variant={pending ? "default" : "outline"} className="w-full" onClick={() => setViewingId(r.id)}>
                   {t("buyer.requests.seeOffers")}
                 </Button>
+                {r.isRecurring && r.recurringStatus !== "STOPPED" && (
+                  <Button variant="outline" className="w-full" onClick={() => setRepeating(r)}>
+                    {t("buyer.recurring.manage")}
+                  </Button>
+                )}
                 {isOpen(r) && (
                   <Button variant="ghost" className="w-full" onClick={() => setClosing(r)}>
                     {t("buyer.requests.close")}
@@ -164,7 +183,93 @@ export function SourcingRequests() {
       />
       <OffersSheet request={viewing} title={viewing ? requestTitle(viewing) : ""} onClose={() => setViewingId(null)} onChanged={load} />
       <CloseRequestSheet request={closing} onClose={() => setClosing(null)} onClosed={load} />
+      <RepeatSheet request={repeating} onClose={() => setRepeating(null)} onDone={load} />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- Recurring requests
+
+type Repeat = "NONE" | "WEEKLY" | "FORTNIGHTLY" | "MONTHLY";
+const REPEATS: Repeat[] = ["NONE", "WEEKLY", "FORTNIGHTLY", "MONTHLY"];
+
+/** "Repeats weekly · next 9 Dec" / "Paused" / "Stopped". */
+function RepeatLine({ request }: { request: SourcingRequest }) {
+  const t = useT();
+  const f = useFormat();
+  const freq = request.recurringFrequency ?? "WEEKLY";
+  const status = request.recurringStatus ?? "ACTIVE";
+  if (status === "STOPPED") return <span>{t("buyer.recurring.stopped")}</span>;
+  if (status === "PAUSED") return <span>{t("buyer.recurring.paused", { freq: t(`buyer.recurring.freq.${freq}`) })}</span>;
+  return (
+    <span>
+      {request.nextCycleAt
+        ? t("buyer.recurring.activeNext", { freq: t(`buyer.recurring.freq.${freq}`), date: f.date(request.nextCycleAt) })
+        : t("buyer.recurring.active", { freq: t(`buyer.recurring.freq.${freq}`) })}
+      {request.recurringEndDate ? ` · ${t("buyer.recurring.untilShort", { date: f.date(request.recurringEndDate) })}` : ""}
+    </span>
+  );
+}
+
+function RepeatSheet({ request, onClose, onDone }: { request: SourcingRequest | null; onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const [busy, setBusy] = useState<RecurringAction | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmStop, setConfirmStop] = useState(false);
+  useEffect(() => {
+    setError(null);
+    setConfirmStop(false);
+  }, [request?.id]);
+  if (!request) return null;
+  const paused = request.recurringStatus === "PAUSED";
+
+  const run = async (action: RecurringAction) => {
+    setBusy(action);
+    setError(null);
+    try {
+      await setSourcingRecurring(request.id, action);
+      showSuccess(t(`buyer.recurring.done.${action}`));
+      onClose();
+      onDone();
+    } catch (e) {
+      setError(isMissingEndpoint(e) ? t("buyer.recurring.notAvailable") : errorText(t, e, "buyer.recurring.failed"));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && !busy && onClose()} title={t("buyer.recurring.sheetTitle")} className={SHEET_CLASS}>
+      <div className="flex flex-col gap-4 p-4">
+        <p className="text-base">
+          <RepeatLine request={request} />
+        </p>
+        <p className="text-base text-muted-foreground">{t("buyer.recurring.sheetBody")}</p>
+        <div role="alert" aria-live="assertive">
+          {error && <p className="rounded-lg bg-destructive-tint p-3 text-base font-semibold text-destructive-ink">{error}</p>}
+        </div>
+        {confirmStop ? (
+          <>
+            <p className="text-base font-semibold">{t("buyer.recurring.stopConfirmBody")}</p>
+            <Button variant="destructive" className="w-full" disabled={!!busy} onClick={() => run("stop")}>
+              {busy === "stop" ? t("common.states.saving") : t("buyer.recurring.stopConfirm")}
+            </Button>
+            <Button variant="outline" className="w-full" disabled={!!busy} onClick={() => setConfirmStop(false)}>
+              {t("buyer.recurring.keep")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button className="w-full" disabled={!!busy} onClick={() => run(paused ? "resume" : "pause")}>
+              {busy ? t("common.states.saving") : paused ? t("buyer.recurring.resume") : t("buyer.recurring.pause")}
+            </Button>
+            <Button variant="destructive-outline" className="w-full" disabled={!!busy} onClick={() => setConfirmStop(true)}>
+              {t("buyer.recurring.stop")}
+            </Button>
+          </>
+        )}
+      </div>
+    </Sheet>
   );
 }
 
@@ -193,6 +298,8 @@ function NewRequestSheet({ open, onOpenChange, onCreated }: { open: boolean; onO
   const [place, setPlace] = useState("");
   const [price, setPrice] = useState("");
   const [notes, setNotes] = useState("");
+  const [repeat, setRepeat] = useState<Repeat>("NONE");
+  const [until, setUntil] = useState("");
   const [tried1, setTried1] = useState(false);
   const [tried2, setTried2] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -213,6 +320,7 @@ function NewRequestSheet({ open, onOpenChange, onCreated }: { open: boolean; onO
   const dateError = tried2 && (!date || date < minDate) ? t("buyer.requests.form.dateRequired") : null;
   const placeError = tried2 && !place.trim() ? t("buyer.requests.form.placeRequired") : null;
   const priceError = tried2 && price && !(priceNum > 0) ? t("buyer.requests.form.priceInvalid") : null;
+  const untilError = tried2 && repeat !== "NONE" && (!until || !date || until <= date) ? t("buyer.recurring.untilRequired") : null;
 
   const next = (e: React.FormEvent) => {
     e.preventDefault();
@@ -224,6 +332,7 @@ function NewRequestSheet({ open, onOpenChange, onCreated }: { open: boolean; onO
     setTried2(true);
     setError(null);
     if (!date || date < minDate || !place.trim() || (price && !(priceNum > 0))) return;
+    if (repeat !== "NONE" && (!until || until <= date)) return;
     setBusy(true);
     try {
       await createSourcingRequest({
@@ -235,8 +344,13 @@ function NewRequestSheet({ open, onOpenChange, onCreated }: { open: boolean; onO
         deliveryLocation: place.trim(),
         pricePerUnit: price ? priceNum : undefined,
         description: notes.trim() || undefined,
+        ...(repeat !== "NONE"
+          ? { isRecurring: true, recurringFrequency: repeat, recurringEndDate: new Date(`${until}T12:00:00+03:00`).toISOString() }
+          : {}),
       });
-      showSuccess(t("buyer.requests.form.posted"));
+      showSuccess(repeat !== "NONE" ? t("buyer.recurring.posted") : t("buyer.requests.form.posted"));
+      setRepeat("NONE");
+      setUntil("");
       setKg("");
       setDate("");
       setPlace("");
@@ -310,6 +424,20 @@ function NewRequestSheet({ open, onOpenChange, onCreated }: { open: boolean; onO
               <FieldLabel>{t("buyer.requests.form.notes")}</FieldLabel>
               <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1000} />
             </Field>
+            <ChoiceGroup<Repeat>
+              legend={t("buyer.recurring.legend")}
+              value={repeat}
+              onChange={setRepeat}
+              columns={2}
+              choices={REPEATS.map((r) => ({ value: r, label: t(`buyer.recurring.choices.${r}`) }))}
+            />
+            {repeat !== "NONE" && (
+              <Field>
+                <FieldLabel>{t("buyer.recurring.until")}</FieldLabel>
+                <Input type="date" min={date || minDate} value={until} onChange={(e) => setUntil(e.target.value)} />
+                {untilError ? <FieldError>{untilError}</FieldError> : <FieldDescription>{t("buyer.recurring.untilHint")}</FieldDescription>}
+              </Field>
+            )}
           </div>
           <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card p-4">
             <div role="alert" aria-live="assertive">

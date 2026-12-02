@@ -202,6 +202,14 @@ export interface SourcingRequest {
   fulfilled?: number | null;
   createdAt: string;
   offers?: SupplierOffer[] | null;
+  /** Recurring requests (PARITY_CONTRACT_MARKETPLACE §3). */
+  isRecurring?: boolean | null;
+  recurringFrequency?: "WEEKLY" | "FORTNIGHTLY" | "MONTHLY" | null;
+  recurringEndDate?: string | null;
+  recurringStatus?: "ACTIVE" | "PAUSED" | "STOPPED" | null;
+  nextCycleAt?: string | null;
+  cycleNumber?: number | null;
+  parentRequestId?: string | null;
 }
 
 export interface Rating {
@@ -374,6 +382,9 @@ export interface CreateRequestInput {
   deliveryLocation: string;
   pricePerUnit?: number;
   description?: string;
+  isRecurring?: boolean;
+  recurringFrequency?: "WEEKLY" | "FORTNIGHTLY" | "MONTHLY";
+  recurringEndDate?: string;
 }
 
 export async function createSourcingRequest(input: CreateRequestInput): Promise<SourcingRequest> {

@@ -150,6 +150,36 @@ const status: PartialMessages<typeof en> = {
     COMPLETED: "Imekamilika",
     CANCELLED: "Imeghairiwa",
   },
+  rfq: {
+    DRAFT: "Rasimu — bado haijatumwa",
+    PUBLISHED: "Inapokea bei",
+    CLOSED: "Imefungwa kwa bei",
+    EVALUATING: "Bei zinalinganishwa",
+    AWARDED: "Imetolewa",
+    CANCELLED: "Imeghairiwa",
+  },
+  quote: {
+    DRAFT: "Bado haijatumwa",
+    SUBMITTED: "Bei imetumwa",
+    UNDER_REVIEW: "Inalinganishwa",
+    SHORTLISTED: "Inalinganishwa",
+    AWARDED: "Umeshinda — agizo limetengenezwa",
+    REJECTED: "Haikuchaguliwa",
+    WITHDRAWN: "Imeondolewa",
+  },
+  negotiation: {
+    PENDING: "Inasubiri jibu",
+    COUNTER_OFFER: "Bei mpya imetolewa",
+    ACCEPTED: "Bei imekubaliwa",
+    CONVERTED: "Bei imekubaliwa — agizo limetengenezwa",
+    REJECTED: "Imekataliwa",
+    EXPIRED: "Muda umeisha",
+  },
+  recurring: {
+    ACTIVE: "Inajirudia",
+    PAUSED: "Imesimamishwa kwa muda",
+    STOPPED: "Imesimamishwa",
+  },
   unknown: "Hali haijulikani",
 };
 

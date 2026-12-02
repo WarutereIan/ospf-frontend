@@ -30,7 +30,6 @@ export const loaders = {
   BuyerTrack: () => import("@/pages/buyer/BuyerTrack"),
   BuyerPayments: () => import("@/pages/buyer/BuyerPayments"),
   SourcingRequests: () => import("@/pages/buyer/SourcingRequests"),
-  NegotiationList: () => import("@/components/marketplace/NegotiationList"),
   PickupScheduleManagement: () => import("@/pages/transport/PickupScheduleManagement"),
   PickupScheduleDetails: () => import("@/pages/transport/PickupScheduleDetails"),
   Users: () => import("@/pages/staff/Users"),
@@ -66,6 +65,16 @@ export const loaders = {
   TransporterEarnings: () => import("@/pages/transport/TransporterEarnings"),
   MorePage: () => import("@/pages/MorePage"),
   NotificationsPage: () => import("@/pages/NotificationsPage"),
+  // Parity restore: requests for quotes, price offers, sales/spending (farmer + buyer, under "More")
+  BuyerRfqs: () => import("@/pages/buyer/BuyerRfqs"),
+  BuyerRfqNew: () => import("@/pages/buyer/BuyerRfqNew"),
+  BuyerRfqDetail: () => import("@/pages/buyer/BuyerRfqDetail"),
+  BuyerNegotiations: () => import("@/pages/buyer/BuyerNegotiations"),
+  BuyerSpending: () => import("@/pages/buyer/BuyerSpending"),
+  FarmerRfqs: () => import("@/pages/farmer/FarmerRfqs"),
+  FarmerRfqDetail: () => import("@/pages/farmer/FarmerRfqDetail"),
+  FarmerNegotiations: () => import("@/pages/farmer/FarmerNegotiations"),
+  FarmerSales: () => import("@/pages/farmer/FarmerSales"),
 };
 
 export type PageName = keyof typeof loaders;

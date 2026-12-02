@@ -64,7 +64,6 @@ import {
   LocationSalesSummary,
   Locations,
   MorePage,
-  NegotiationList,
   NotificationsPage,
   OfficerDashboard,
   OrderProcessing,
@@ -84,6 +83,15 @@ import {
   TransporterJobs,
   TransporterEarnings,
   Users,
+  BuyerRfqs,
+  BuyerRfqNew,
+  BuyerRfqDetail,
+  BuyerNegotiations,
+  BuyerSpending,
+  FarmerRfqs,
+  FarmerRfqDetail,
+  FarmerNegotiations,
+  FarmerSales,
 } from "@/routes/pages";
 
 /**
@@ -194,10 +202,13 @@ export function App() {
             <Route path="/dashboard/farmer/orders/:id" element={<FarmerOrderDetails />} />
             <Route path="/dashboard/farmer/orders" element={<FarmerOrders />} />
             <Route path="/dashboard/farmer/pickup-schedules" element={<FarmerPickups />} />
-            {/* Old farmer paths (RFQs, negotiations, analytics) now live under Sell */}
-            <Route path="/dashboard/farmer/rfqs" element={<Navigate to="/dashboard/farmer/sell" replace />} />
-            <Route path="/dashboard/farmer/negotiations" element={<Navigate to="/dashboard/farmer/sell" replace />} />
-            <Route path="/dashboard/farmer/analytics" element={<Navigate to="/dashboard/farmer/sell" replace />} />
+            {/* Requests for quotes, price offers and My sales (under "More") */}
+            <Route path="/dashboard/farmer/rfqs/:id" element={<FarmerRfqDetail />} />
+            <Route path="/dashboard/farmer/rfqs" element={<FarmerRfqs />} />
+            <Route path="/dashboard/farmer/negotiations/:id" element={<FarmerNegotiations />} />
+            <Route path="/dashboard/farmer/negotiations" element={<FarmerNegotiations />} />
+            <Route path="/dashboard/farmer/sales" element={<FarmerSales />} />
+            <Route path="/dashboard/farmer/analytics" element={<Navigate to="/dashboard/farmer/sales" replace />} />
             <Route path="/dashboard/farmer" element={<FarmerRootRedirect />} />
             {/* Buyer routes (DESIGN.md "Routes"): Buy · Orders · Track · Requests, Payments under More */}
             <Route path="/dashboard/buyer/orders/:id" element={<BuyerOrderDetails />} />
@@ -207,8 +218,12 @@ export function App() {
             <Route path="/dashboard/buyer/collection" element={<Navigate to="/dashboard/buyer/deliveries" replace />} />
             <Route path="/dashboard/buyer/rate/:orderId" element={<BuyerRateRedirect />} />
             <Route path="/dashboard/buyer/ratings" element={<Navigate to="/dashboard/buyer/orders?show=done" replace />} />
-            <Route path="/dashboard/buyer/rfqs" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
-            <Route path="/dashboard/buyer/negotiations" element={<Navigate to="/dashboard/buyer/sourcing-requests" replace />} />
+            <Route path="/dashboard/buyer/rfqs/new" element={<BuyerRfqNew />} />
+            <Route path="/dashboard/buyer/rfqs/:id" element={<BuyerRfqDetail />} />
+            <Route path="/dashboard/buyer/rfqs" element={<BuyerRfqs />} />
+            <Route path="/dashboard/buyer/negotiations/:id" element={<BuyerNegotiations />} />
+            <Route path="/dashboard/buyer/negotiations" element={<BuyerNegotiations />} />
+            <Route path="/dashboard/buyer/spending" element={<BuyerSpending />} />
             <Route path="/dashboard/buyer" element={<Navigate to="/dashboard/buyer/marketplace" replace />} />
             {/* Other Role-based Dashboards */}
             <Route path="/dashboard/county-officer" element={<OfficerDashboard />} />

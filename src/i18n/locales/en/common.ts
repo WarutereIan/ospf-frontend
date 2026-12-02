@@ -108,6 +108,10 @@ const common = {
     activityLogs: "Activity logs",
     analytics: "Analytics",
     changePassword: "Change password",
+    requestsForQuotes: "Requests for quotes",
+    priceOffers: "Price offers",
+    mySales: "My sales",
+    spending: "Spending",
   },
   shell: {
     skipToContent: "Skip to main content",
@@ -272,6 +276,27 @@ const common = {
     title: "Page not found",
     body: "This page does not exist or has moved. Check the link, or go back to the start.",
     code: "Error 404",
+  },
+  /** Documents on requests for quotes (attach, download). */
+  documents: {
+    download: "Download",
+    downloadNamed: "Download {name}",
+    removeNamed: "Remove {name}",
+    downloadFailed: "We could not download the document. Try again.",
+    downloadOffline: "No network. Check your data and try again.",
+    downloadGone: "This document is no longer available.",
+    add: "Attach a document",
+    full: "You attached the most allowed ({count})",
+    hint: "PDF, Word, Excel or a photo. Up to {count} files, 10 MB each.",
+    tooBig: "This file is bigger than 10 MB. Choose a smaller file.",
+    wrongType: "This type of file is not allowed. Use PDF, Word, Excel or a photo.",
+    empty: "This file is empty. Choose another file.",
+    tooMany: "You cannot attach more files.",
+    uploading: "Sending… {percent}%",
+    uploadingNamed: "Sending {name}",
+    uploaded: "Sent",
+    uploadFailed: "This file was not sent. Try again.",
+    uploadOffline: "No network. The file was not sent.",
   },
 };
 
