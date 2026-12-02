@@ -86,7 +86,7 @@ function Tiles({ today, capacityFallback, stockFallback }: { today: TodaySummary
   const capacity = today ? num(today.stock.totalCapacity) : capacityFallback;
   const pct = capacity > 0 ? Math.min(100, Math.round((stock / capacity) * 100)) : null;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3 lg:grid-cols-3">
       {today && (
         <>
           <Link to={PATHS.aggStockIn} className="flex min-h-12 min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-3 hover:bg-accent sm:p-4">
@@ -109,7 +109,7 @@ function Tiles({ today, capacityFallback, stockFallback }: { today: TodaySummary
           </Link>
         </>
       )}
-      <Link to={PATHS.aggStock} className="col-span-2 flex min-h-12 flex-col gap-2 rounded-xl border border-border bg-card p-4 hover:bg-accent lg:col-span-1">
+      <Link to={PATHS.aggStock} className="col-span-full flex min-h-12 flex-col gap-2 rounded-xl border border-border bg-card p-4 hover:bg-accent lg:col-span-1">
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
           <IconBuildingWarehouse aria-hidden="true" className="size-5 text-primary" />
           {t("ops.aggregation.today.inStock")}

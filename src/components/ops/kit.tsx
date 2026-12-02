@@ -148,7 +148,7 @@ export function Fact({ label, children, className }: { label: string; children: 
 }
 
 export function Facts({ children, className }: { children: ReactNode; className?: string }) {
-  return <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-3", className)}>{children}</dl>;
+  return <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-3 [overflow-wrap:anywhere]", className)}>{children}</dl>;
 }
 
 /** "Call 0712 345 678" as a 48 px tel: link. Renders nothing without a phone. */

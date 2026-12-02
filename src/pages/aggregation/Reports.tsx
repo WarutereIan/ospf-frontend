@@ -337,7 +337,7 @@ export function AggregationReports() {
                 {q && (
                   <OpsCard>
                     <h2 className="text-lg font-bold">{t("ops.aggregation.report.quality")}</h2>
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 [overflow-wrap:anywhere] sm:grid-cols-4">
                       {(["A", "B", "C", "UNGRADED"] as const).map((g) => (
                         <div key={g} className="flex flex-col">
                           <dt className="text-sm text-muted-foreground">{g === "UNGRADED" ? t("common.grade.ungradedShort") : grade(g)}</dt>

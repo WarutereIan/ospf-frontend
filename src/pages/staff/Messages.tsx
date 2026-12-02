@@ -206,7 +206,7 @@ export function Messages() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("ops.staff.messages.title")} description={isAdmin ? t("ops.staff.messages.descriptionAdmin") : t("ops.staff.messages.description")} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <OpsCard>
           <h2 className="text-xl font-bold">{t("ops.staff.messages.compose")}</h2>
           {area.error ? <ErrorState error={area.error} onRetry={area.reload} /> : null}
