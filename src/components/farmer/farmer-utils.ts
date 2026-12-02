@@ -2,10 +2,10 @@
  * Small helpers shared by the farmer and lead-farmer screens.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useCatalog } from "@/contexts/CatalogContext";
 import { isNetworkFailure } from "@/components/ui/error-state";
 import { translateIn, useT, type TFunction, type TranslationKey } from "@/i18n";
 import { isUngraded } from "@/lib/grade";
+import { useVarietyName } from "@/lib/labels";
 import { formatDate, nairobiToday } from "@/lib/format";
 import { farmerOrderGroup } from "@/lib/status";
 import "@/i18n/ns/farmer";
@@ -71,22 +71,8 @@ export function useGradeText(): (grade: string | null | undefined) => string {
   );
 }
 
-/** Variety code (KENYA, SPK004…) → its display name from the catalog. */
-export function useVarietyLabel(): (code: string | null | undefined) => string {
-  const { varieties } = useCatalog();
-  return useCallback(
-    (code) => {
-      if (!code) return "";
-      const hit = varieties.find((v) => v.code.toUpperCase() === code.toUpperCase());
-      if (hit?.label) return hit.label;
-      // Unknown code: "SOME_CODE" → "Some code" (never a raw enum on screen).
-      if (/^[A-Z0-9]+\d/.test(code)) return code; // SPK004-style names stay as they are
-      const words = code.toLowerCase().replace(/_/g, " ");
-      return words.charAt(0).toUpperCase() + words.slice(1);
-    },
-    [varieties],
-  );
-}
+/** Variety code (KENYA, SPK004…) → its name (the same words on every role's screens). */
+export const useVarietyLabel = useVarietyName;
 
 /** Message for a failed action: network text when offline, else the action's own message. */
 export function actionError(t: TFunction, error: unknown, fallback: TranslationKey): string {

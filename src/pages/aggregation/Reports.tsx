@@ -127,7 +127,7 @@ export function AggregationReports() {
           </OpsCard>
           <Section id="by-variety" title={t("ops.aggregation.reports.byVariety")}>
             <div className="rounded-xl border border-border bg-card">
-              <Table label={t("ops.aggregation.reports.byVariety")}>
+              <Table label={`${t("ops.aggregation.reports.byVariety")} – ${t("common.table.scrollHint")}`}>
                 <TableHeader>
                   <TableRow>
                     <TableHead scope="col">{t("ops.common.variety.label")}</TableHead>

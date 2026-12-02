@@ -9,6 +9,8 @@ const ops = {
     notAllowed: "You are not allowed to do this.",
     tooMany: "Too many tries. Wait a minute and try again.",
     callPhone: "Call {phone}",
+    /** Call link named after the person; the number is read after it. */
+    callName: "Call {name}",
     decrease: "Less {label}",
     increase: "More {label}",
     unknownFarmer: "Farmer",
@@ -160,6 +162,13 @@ const ops = {
       },
       startAction: "Start preparing",
       markReadyAction: "Mark ready for collection",
+      readyAndReleaseAction: "Ready for collection",
+      markReadyOnlyAction: "Only mark as ready",
+      markReadyDriverAction: "Ready for the driver",
+      handOverAction: "Hand over to the driver",
+      batchOptionBy: "Delivered {date} by {farmer} · {kg} · {grade}",
+      batchOptionDate: "Delivered {date} · {kg} · {grade}",
+      batchDays: { one: "1 day old", other: "{count} days old" },
       releaseAction: "Release to buyer",
       collectedAction: "Buyer has collected it",
       started: "{order}: preparing.",
@@ -185,7 +194,6 @@ const ops = {
       releaseFailed: "Could not release this order. Check the batch and try again.",
       releaseQty: "Quantity to release",
       batch: "Take it from batch",
-      batchOption: "{code} · {kg} · {grade} · {days} days old",
       batchHint: "The oldest batch that has enough is chosen for you.",
       noBatch: "No stock of this variety found at the centre. Saving will try the order's own batch.",
     },
@@ -404,16 +412,6 @@ const ops = {
   inputs: {
     nav: {
       sales: "Sales",
-    },
-    units: {
-      cutting: { one: "1 cutting", other: "{n} cuttings" },
-      bag: { one: "1 bag", other: "{n} bags" },
-      kg: { one: "1 kg", other: "{n} kg" },
-      piece: { one: "1 piece", other: "{n} pieces" },
-      litre: { one: "1 litre", other: "{n} litres" },
-      packet: { one: "1 packet", other: "{n} packets" },
-      book: { one: "1 book", other: "{n} books" },
-      bundle: { one: "1 bundle", other: "{n} bundles" },
     },
     categories: {
       PLANTING_MATERIAL: "Vines and planting material",

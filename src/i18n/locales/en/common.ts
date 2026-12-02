@@ -114,10 +114,11 @@ const common = {
     openMenu: "Open menu",
     closeMenu: "Close menu",
     moreTitle: "More",
+    /** Bell link name: starts with the badge text `{shown}` ("3", "9+") — WCAG 2.5.3. */
     notificationsUnread: {
       zero: "Notifications",
-      one: "Notifications, 1 unread",
-      other: "Notifications, {count} unread",
+      one: "{shown} unread notification",
+      other: "{shown} unread notifications",
     },
     signedInAs: "Signed in as {name}",
     signedInAsRole: "Signed in as {name} ({role})",
@@ -200,6 +201,47 @@ const common = {
     kg: "kg",
     currency: "KSh",
     perKg: "per kg",
+    /** Input units with their number: {n} is the formatted number. */
+    count: {
+      cutting: { one: "1 cutting", other: "{n} cuttings" },
+      bag: { one: "1 bag", other: "{n} bags" },
+      kg: { one: "1 kg", other: "{n} kg" },
+      piece: { one: "1 piece", other: "{n} pieces" },
+      litre: { one: "1 litre", other: "{n} litres" },
+      packet: { one: "1 packet", other: "{n} packets" },
+      book: { one: "1 book", other: "{n} books" },
+      bundle: { one: "1 bundle", other: "{n} bundles" },
+    },
+    /** One unit, as in "KSh 5 per cutting". */
+    name: {
+      cutting: "cutting",
+      bag: "bag",
+      kg: "kg",
+      piece: "piece",
+      litre: "litre",
+      packet: "packet",
+      book: "book",
+      bundle: "bundle",
+    },
+    /** Several units without a number, as in "How many cuttings?". */
+    plural: {
+      cutting: "cuttings",
+      bag: "bags",
+      kg: "kg",
+      piece: "pieces",
+      litre: "litres",
+      packet: "packets",
+      book: "books",
+      bundle: "bundles",
+    },
+  },
+  /** Sweet potato varieties (catalog codes); the same names on every role's screens. */
+  varieties: {
+    KENYA: "Kenya",
+    SPK004: "Kakamega (SPK004)",
+    KAKAMEGA: "Kakamega",
+    KABODE: "Kabode",
+    OTHER: "Other variety",
   },
   form: {
     required: "Required",
@@ -218,7 +260,18 @@ const common = {
   notifications: {
     title: "Notifications",
     empty: "No notifications yet.",
+    /** Chip on one notification card. */
     unread: "Unread",
+    allRead: "All notifications marked as read.",
+    markAllFailed: "Could not mark them as read. Try again.",
+    /** Screen-reader name of the pop-up messages area; {hotkey} is the keyboard shortcut (F8). */
+    toastRegion: "Messages ({hotkey})",
+    toastLabel: "Message",
+  },
+  notFound: {
+    title: "Page not found",
+    body: "This page does not exist or has moved. Check the link, or go back to the start.",
+    code: "Error 404",
   },
 };
 

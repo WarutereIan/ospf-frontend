@@ -336,7 +336,7 @@ function ListingCard({ listing, onEdit }: { listing: FarmerListing; onEdit: () =
   const photo = listing.photos?.[0];
   return (
     <div className={returned ? "flex flex-col gap-3 rounded-xl border-2 border-warning bg-card p-4" : "flex flex-col gap-3 rounded-xl border border-border bg-card p-4"}>
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         {photo ? (
           <img src={getImageFullUrl(photo)} alt="" className="size-16 shrink-0 rounded-lg object-cover" loading="lazy" />
         ) : (
@@ -344,8 +344,8 @@ function ListingCard({ listing, onEdit }: { listing: FarmerListing; onEdit: () =
             <IconPhoto aria-hidden="true" className="size-7 text-muted-foreground" />
           </span>
         )}
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold">
+        <div className="min-w-[min(8rem,100%)] flex-1">
+          <p className="text-lg font-bold break-words">
             {variety(listing.variety)}
             {!isUngraded(listing.qualityGrade) && (
               <span className="font-semibold text-muted-foreground"> · {gradeText(listing.qualityGrade)}</span>
@@ -425,9 +425,9 @@ export function FarmerSell() {
             <div className="overflow-hidden rounded-xl border border-border bg-card">
               <ul className="divide-y divide-border">
                 {home.data.prices.map((p) => (
-                  <li key={`${p.variety}-${p.grade}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
+                  <li key={`${p.variety}-${p.grade}`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
                     <span className="min-w-0 text-base font-semibold">{t("farmer.home.priceRow", { variety: variety(p.variety), grade: p.grade })}</span>
-                    <Money amount={p.avgPricePerKg} perKg className="shrink-0" />
+                    <Money amount={p.avgPricePerKg} perKg className="ml-auto min-w-0 text-right wrap-anywhere" />
                   </li>
                 ))}
               </ul>

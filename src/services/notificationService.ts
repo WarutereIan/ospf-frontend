@@ -146,12 +146,8 @@ export async function markNotificationAsRead(id: string): Promise<ApiResponse<No
  * Backend: PUT /api/v1/notifications/read-all
  */
 export async function markAllNotificationsAsRead(): Promise<{ count: number }> {
-  try {
-    return await apiPut<{ count: number }>('/notifications/read-all');
-  } catch (error) {
-    console.error('Error marking all notifications as read:', error);
-    return { count: 0 };
-  }
+  // Throws on failure so the screen can say so (never a fake success).
+  return await apiPut<{ count: number }>('/notifications/read-all');
 }
 
 /**

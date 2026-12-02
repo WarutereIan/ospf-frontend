@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAllowedRolesForPath } from "@/lib/route-config";
@@ -58,7 +58,7 @@ function useRouteFocus(pathname: string) {
  * Provides <main id="main-content">, the skip link, route focus management,
  * a route-level error boundary and a skeleton Suspense fallback.
  */
-export function Layout() {
+export function Layout({ children }: { children?: ReactNode } = {}) {
   const { isAuthenticated, isLoading, user } = useAuth();
   const { pathname } = useLocation();
   const t = useT();
@@ -135,7 +135,7 @@ export function Layout() {
           >
             <RouteErrorBoundary resetKey={pathname}>
               <Suspense fallback={<PageSkeleton />}>
-                <Outlet />
+                {children ?? <Outlet />}
               </Suspense>
             </RouteErrorBoundary>
           </main>

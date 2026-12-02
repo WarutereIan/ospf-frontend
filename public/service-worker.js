@@ -10,33 +10,90 @@
 const CACHE_NAME = 'ofsp-push-v1';
 const STATIC_CACHE_NAME = 'ofsp-static-v2';
 // Offline support (app shell + hashed build assets). Bump the version to drop old caches.
-const SHELL_CACHE = 'ofsp-shell-v1';
-const ASSET_CACHE = 'ofsp-assets-v1';
+const SHELL_CACHE = 'ofsp-shell-v2';
+const ASSET_CACHE = 'ofsp-assets-v2';
 const KEEP_CACHES = [CACHE_NAME, STATIC_CACHE_NAME, SHELL_CACHE, ASSET_CACHE];
 const SHELL_URL = '/';
 const OFFLINE_URL = '/offline.html';
+const OFFLINE_SCRIPT_URL = '/offline.js';
 const LANDING_URL = '/landing-page.html';
-const MAX_ASSETS = 160;
+const STATIC_URLS = [
+  '/icon-192x192.png',
+  '/badge-72x72.png',
+  '/sweet-potato_1.svg',
+  '/landing-page.css',
+  '/KOICA_official_logo_in_english.png',
+  '/concern-logo.png',
+  '/County-Government-of-Machakos.webp',
+];
+const MAX_ASSETS = 200;
 const NAVIGATION_TIMEOUT_MS = 6000;
+
+/*
+ * Cache keys are plain URLs and every lookup ignores Vary: module scripts and
+ * stylesheets are requested with `crossorigin` (CORS mode, may carry Origin),
+ * while servers answer with `Vary: Origin`. Matching the stored response
+ * strictly made offline reloads miss the cache and render a blank page.
+ */
+const MATCH = { ignoreVary: true };
+
+function cacheKey(url) {
+  const u = new URL(url, self.location.origin);
+  return u.origin + u.pathname + u.search;
+}
+
+/** Hashed JS/CSS referenced by an HTML document (entry script, modulepreload, stylesheet). */
+function assetUrlsIn(text) {
+  return Array.from(new Set((text.match(/\/assets\/[^"'\s)?#]+/g) || []).map((u) => cacheKey(u))));
+}
+
+/** Fetch and store hashed assets that are not cached yet (plus fonts/images a CSS file references). */
+async function cacheAssets(urls) {
+  const cache = await caches.open(ASSET_CACHE);
+  await Promise.all(
+    urls.map(async (url) => {
+      try {
+        if (await cache.match(url, MATCH)) return;
+        const response = await fetch(url, { cache: 'reload', credentials: 'same-origin' });
+        if (!response.ok) return;
+        if (url.endsWith('.css')) {
+          const nested = assetUrlsIn(await response.clone().text()).filter((u) => u !== url);
+          await cache.put(url, response);
+          await cacheAssets(nested);
+          return;
+        }
+        await cache.put(url, response);
+      } catch {
+        /* offline or gone after a deploy: try again next time */
+      }
+    }),
+  );
+}
+
+/** Store a fresh index.html and make sure every asset it needs to boot is cached. */
+async function storeShell(response) {
+  const html = await response.clone().text();
+  const shell = await caches.open(SHELL_CACHE);
+  await shell.put(SHELL_URL, response);
+  await cacheAssets(assetUrlsIn(html));
+  trimAssets();
+}
 
 /** Cache index.html and the hashed JS/CSS it references, so the app opens offline. */
 async function precacheShell() {
-  const shell = await caches.open(SHELL_CACHE);
   try {
     const response = await fetch(SHELL_URL, { cache: 'reload' });
-    if (!response.ok) return;
-    const html = await response.clone().text();
-    await shell.put(SHELL_URL, response);
-    const assetUrls = Array.from(new Set(html.match(/\/assets\/[^"'\s)]+/g) || []));
-    const assets = await caches.open(ASSET_CACHE);
-    await Promise.all(assetUrls.map((url) => assets.add(url).catch(() => undefined)));
+    if (response.ok) await storeShell(response);
   } catch (err) {
     console.warn('[Service Worker] Shell precache failed:', err);
   }
-  try {
-    await shell.add(new Request(OFFLINE_URL, { cache: 'reload' }));
-  } catch {
-    /* offline.html exists only in production builds */
+  const shell = await caches.open(SHELL_CACHE);
+  for (const url of [OFFLINE_URL, OFFLINE_SCRIPT_URL]) {
+    try {
+      await shell.add(new Request(url, { cache: 'reload' }));
+    } catch {
+      /* offline.html exists only in production builds */
+    }
   }
 }
 
@@ -46,11 +103,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     Promise.all([
       caches.open(STATIC_CACHE_NAME).then((cache) =>
-        // Notification icons (they exist in /public).
-        cache.addAll(['/icon-192x192.png', '/badge-72x72.png', '/sweet-potato_1.svg']).catch((err) => {
-          console.warn('[Service Worker] Cache addAll failed:', err);
-          // Don't fail installation if cache fails
-        })
+        Promise.all(STATIC_URLS.map((url) => cache.add(url).catch(() => undefined))),
       ),
       precacheShell(),
     ])
@@ -78,53 +131,96 @@ self.addEventListener('activate', (event) => {
   return self.clients.claim();
 });
 
-/** Keep the asset cache bounded (old hashed files pile up across deploys). */
+/** Keep the asset cache bounded (old hashed files pile up across deploys); never drop the shell's files. */
 async function trimAssets() {
   const cache = await caches.open(ASSET_CACHE);
   const keys = await cache.keys();
   const excess = keys.length - MAX_ASSETS;
-  for (let i = 0; i < excess; i++) await cache.delete(keys[i]);
+  if (excess <= 0) return;
+  const shellResponse = await (await caches.open(SHELL_CACHE)).match(SHELL_URL);
+  const keep = new Set(shellResponse ? assetUrlsIn(await shellResponse.text()) : []);
+  let removed = 0;
+  for (const key of keys) {
+    if (removed >= excess) break;
+    if (keep.has(cacheKey(key.url))) continue;
+    await cache.delete(key, MATCH);
+    removed++;
+  }
 }
 
-/** Hashed files never change: cache first, fill the cache on a miss. */
+/** Hashed files never change: cache first (by URL, whatever the request mode), fill the cache on a miss. */
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
+  const key = cacheKey(request.url);
+  const cached = await cache.match(key, MATCH);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok && response.type === 'basic') {
-    await cache.put(request, response.clone());
+  if (response.ok && (response.type === 'basic' || response.type === 'cors')) {
+    await cache.put(key, response.clone());
     if (cacheName === ASSET_CACHE) trimAssets();
   }
   return response;
+}
+
+/** Small files that may change (offline page): network first, cached copy when offline. */
+async function networkFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const key = cacheKey(request.url);
+  try {
+    const response = await fetch(request);
+    if (response.ok) await cache.put(key, response.clone());
+    return response;
+  } catch (err) {
+    const cached = await cache.match(key, MATCH);
+    if (cached) return cached;
+    throw err;
+  }
 }
 
 function timeout(ms) {
   return new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
 }
 
+/** True when every hashed file the cached shell needs to start is in the cache. */
+async function shellCanBoot(cachedShell) {
+  const urls = assetUrlsIn(await cachedShell.clone().text()).filter((u) => /\.(js|css)$/.test(u));
+  if (urls.length === 0) return false;
+  const cache = await caches.open(ASSET_CACHE);
+  const found = await Promise.all(urls.map((u) => cache.match(u, MATCH)));
+  return found.every(Boolean);
+}
+
+async function offlineResponse() {
+  const shell = await caches.open(SHELL_CACHE);
+  const offline = await shell.match(OFFLINE_URL, MATCH);
+  return offline || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+}
+
 /**
  * Page loads: network first (fresh index.html after a deploy), falling back to
- * the cached shell when offline or on a very slow connection, and finally to
- * the offline page. The landing page falls back only to itself or offline.html.
+ * the cached shell when offline or on a very slow connection — but only if all
+ * of its files are cached; otherwise the offline page (it reloads by itself
+ * when the network is back), never a blank screen. The landing page falls back
+ * only to itself or offline.html.
  */
-async function handleNavigation(request) {
+async function handleNavigation(event) {
+  const { request } = event;
   const url = new URL(request.url);
   const isLanding = url.pathname === LANDING_URL;
   const shell = await caches.open(SHELL_CACHE);
-  const cachedShell = isLanding ? await shell.match(LANDING_URL) : await shell.match(SHELL_URL);
+  const cachedShell = await shell.match(isLanding ? LANDING_URL : SHELL_URL, MATCH);
   try {
     const network = fetch(request);
     const response = await (cachedShell ? Promise.race([network, timeout(NAVIGATION_TIMEOUT_MS)]) : network);
     const type = response.headers.get('content-type') || '';
     if (response.ok && type.includes('text/html')) {
-      shell.put(isLanding ? LANDING_URL : SHELL_URL, response.clone());
+      if (isLanding) event.waitUntil(shell.put(LANDING_URL, response.clone()));
+      else event.waitUntil(storeShell(response.clone()).catch(() => undefined));
     }
     return response;
   } catch {
-    if (cachedShell) return cachedShell;
-    const offline = await shell.match(OFFLINE_URL);
-    return offline || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+    if (cachedShell && (isLanding || (await shellCanBoot(cachedShell)))) return cachedShell;
+    return offlineResponse();
   }
 }
 
@@ -137,14 +233,18 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname === '/service-worker.js') return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(handleNavigation(request));
+    event.respondWith(handleNavigation(event));
     return;
   }
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(cacheFirst(request, ASSET_CACHE));
     return;
   }
-  if (['/icon-192x192.png', '/badge-72x72.png', '/sweet-potato_1.svg'].includes(url.pathname)) {
+  if (url.pathname === OFFLINE_SCRIPT_URL || url.pathname === OFFLINE_URL || url.pathname === '/landing-page.css') {
+    event.respondWith(networkFirst(request, url.pathname === '/landing-page.css' ? STATIC_CACHE_NAME : SHELL_CACHE));
+    return;
+  }
+  if (STATIC_URLS.includes(url.pathname)) {
     event.respondWith(cacheFirst(request, STATIC_CACHE_NAME));
   }
 });
@@ -267,5 +367,15 @@ self.addEventListener('message', (event) => {
 
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  }
+  // The page lists the hashed files it loaded before this worker controlled it
+  // (the current page's lazy chunks), so they are available offline too.
+  if (event.data && event.data.type === 'CACHE_ASSETS' && Array.isArray(event.data.urls)) {
+    const urls = event.data.urls
+      .filter((u) => typeof u === 'string')
+      .map((u) => new URL(u, self.location.origin))
+      .filter((u) => u.origin === self.location.origin && u.pathname.startsWith('/assets/'))
+      .map((u) => cacheKey(u.href));
+    event.waitUntil(cacheAssets(urls));
   }
 });

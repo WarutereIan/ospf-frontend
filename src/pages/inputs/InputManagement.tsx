@@ -105,7 +105,7 @@ export default function InputManagement() {
           <OpsCard as="article">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <h3 className="text-lg font-bold">{p.name}</h3>
+                <h2 className="text-lg font-bold">{p.name}</h2>
                 <p className="text-base text-muted-foreground">{t(`ops.inputs.categories.${categoryCode(p.category) as (typeof INPUT_CATEGORIES)[number]}`)}</p>
               </div>
               <span className="text-right">

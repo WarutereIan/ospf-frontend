@@ -39,7 +39,7 @@ function PaymentCard({ payment }: { payment: FarmerPayment }) {
       <p className="text-base">
         {payment.transactionReference ? (
           <>
-            {t("farmer.common.mpesaCode")}: <span className="font-semibold tracking-wide tabular-nums">{payment.transactionReference}</span>
+            {t("farmer.common.mpesaCode")}: <span className="font-semibold tracking-wide tabular-nums wrap-anywhere">{payment.transactionReference}</span>
           </>
         ) : (
           <span className="text-muted-foreground">{t("farmer.payments.noCode")}</span>

@@ -244,6 +244,18 @@ function OrderView({ order, reload }: { order: FarmerOrder; reload: () => void }
                 </Button>
               ) : null}
             </Row>
+            <Row label={t("farmer.order.handoverLabel")}>
+              {order.fulfillmentType === "request_transport"
+                ? order.deliveryAddress
+                  ? t("farmer.order.handoverTransport", { place: order.deliveryAddress })
+                  : t("farmer.order.handoverTransportNoPlace")
+                : t("farmer.order.handoverBuyerCollects")}
+            </Row>
+            {order.notes?.trim() && (
+              <Row label={t("farmer.order.buyerNoteLabel")}>
+                <span className="break-words whitespace-pre-line">{order.notes.trim()}</span>
+              </Row>
+            )}
             <Row label={t("farmer.order.placedLabel")}>{f.date(order.placedAt ?? order.createdAt)}</Row>
           </dl>
         </section>

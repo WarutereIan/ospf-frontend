@@ -8,18 +8,14 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { isApiError } from "@/lib/api-client";
 import { isNetworkFailure } from "@/components/ui/error-state";
 import { STAGE_TONE, completedSteps, firstName, gradeLetter, type BuyerStage } from "./stage";
+import { useVarietyName } from "@/lib/labels";
 import "@/i18n/ns/buyer";
 
 /** Labels for codes the API returns (variety, grade, product type, stage). */
 export function useBuyerLabels() {
   const t = useT();
-  const variety = useCallback(
-    (code: string | null | undefined) => {
-      const c = String(code ?? "").trim().toUpperCase();
-      return c ? t.dynamic(`buyer.varieties.${c}`, undefined, code ?? "") : t("buyer.varieties.OTHER");
-    },
-    [t],
-  );
+  const varietyName = useVarietyName();
+  const variety = useCallback((code: string | null | undefined) => varietyName(code || "OTHER"), [varietyName]);
   const grade = useCallback(
     (g: string | null | undefined) => {
       if (isUngraded(g)) return t("common.grade.ungraded");
@@ -72,13 +68,14 @@ export function StepProgress({ stage, delivery }: { stage: BuyerStage; delivery:
               aria-hidden="true"
               className={cn(
                 "flex h-2 w-full rounded-full",
-                isDone ? "bg-success" : isNow ? "bg-primary" : "bg-border",
+                // The current step is outlined, not filled: it has not happened yet.
+                isDone ? "bg-success" : isNow ? "border-2 border-primary bg-card" : "bg-border",
               )}
             />
             <span
               aria-hidden="true"
               className={cn(
-                "text-sm leading-tight break-words",
+                "text-sm leading-tight wrap-anywhere hyphens-auto",
                 isDone ? "font-semibold text-success-ink" : isNow ? "font-semibold text-foreground" : "text-muted-foreground",
               )}
             >

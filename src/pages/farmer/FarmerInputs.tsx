@@ -30,6 +30,7 @@ import {
   type InputProduct,
 } from "@/services/farmerService";
 import { actionError, useLoad, markFarmerActionDone } from "@/components/farmer/farmer-utils";
+import { useUnitLabels } from "@/lib/labels";
 import "@/i18n/ns/farmer";
 
 type Tab = "buy" | "mine";
@@ -41,14 +42,14 @@ function useCategoryLabel() {
 
 function ProductCard({ product, onOrder }: { product: InputProduct; onOrder: () => void }) {
   const t = useT();
-  const f = useFormat();
+  const units = useUnitLabels();
   const category = useCategoryLabel();
   const image = product.images?.[0];
   const seller = personName(product.provider);
   const out = product.stock <= 0;
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         {image ? (
           <img src={getImageFullUrl(image)} alt="" className="size-16 shrink-0 rounded-lg object-cover" loading="lazy" />
         ) : (
@@ -56,14 +57,14 @@ function ProductCard({ product, onOrder }: { product: InputProduct; onOrder: () 
             <IconSeeding aria-hidden="true" className="size-8 text-brand-orange" />
           </span>
         )}
-        <div className="min-w-0 flex-1">
-          <p className="text-lg leading-snug font-bold">{product.name}</p>
+        <div className="min-w-[min(8rem,100%)] flex-1">
+          <p className="text-lg leading-snug font-bold break-words">{product.name}</p>
           <p className="text-sm text-muted-foreground">{category(product.category)}</p>
         </div>
       </div>
       <p>
         <Money amount={product.price} size="lg" />
-        <span className="text-base text-muted-foreground"> / {product.unit}</span>
+        <span className="text-base text-muted-foreground"> / {units.name(product.unit)}</span>
       </p>
       {product.description && <p className="text-base">{product.description}</p>}
       <ul className="flex flex-col gap-1 text-base">
@@ -81,7 +82,7 @@ function ProductCard({ product, onOrder }: { product: InputProduct; onOrder: () 
         )}
         <li className="flex items-start gap-2">
           <IconPackage aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-          {out ? t("farmer.inputs.outOfStock") : t("farmer.inputs.inStock", { count: f.number(product.stock, 0), unit: product.unit })}
+          {out ? t("farmer.inputs.outOfStock") : t("farmer.inputs.inStock", { qty: units.qty(product.stock, product.unit) })}
         </li>
       </ul>
       <Button className="w-full sm:w-auto sm:self-start" onClick={onOrder} disabled={out}>
@@ -94,6 +95,7 @@ function ProductCard({ product, onOrder }: { product: InputProduct; onOrder: () 
 function OrderSheet({ product, onClose, onOrdered }: { product: InputProduct | null; onClose: () => void; onOrdered: () => void }) {
   const t = useT();
   const f = useFormat();
+  const units = useUnitLabels();
   const [qty, setQty] = useState("");
   const [deliver, setDeliver] = useState(false);
   const [notes, setNotes] = useState("");
@@ -144,9 +146,9 @@ function OrderSheet({ product, onClose, onOrdered }: { product: InputProduct | n
   return (
     <Sheet open onOpenChange={(o) => !o && !busy && onClose()} title={t("farmer.inputs.form.title", { name: product.name })}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4 p-4">
-        <p className="text-base font-semibold">{t("farmer.inputs.form.price", { price: f.money(product.price), unit: product.unit })}</p>
+        <p className="text-base font-semibold">{t("farmer.inputs.form.price", { price: f.money(product.price), unit: units.name(product.unit) })}</p>
         <Field>
-          <FieldLabel>{t("farmer.inputs.form.qtyLabel", { unit: product.unit })}</FieldLabel>
+          <FieldLabel>{t("farmer.inputs.form.qtyLabel", { unit: units.plural(product.unit) })}</FieldLabel>
           <Input inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} />
           <FieldDescription>{t("farmer.inputs.form.qtyHint", { count: f.number(product.stock, 0) })}</FieldDescription>
           {tried && qtyError && <FieldError>{qtyError}</FieldError>}
@@ -203,6 +205,7 @@ function OrderSheet({ product, onClose, onOrdered }: { product: InputProduct | n
 function InputOrderCard({ order }: { order: InputOrder }) {
   const t = useT();
   const f = useFormat();
+  const units = useUnitLabels();
   const seller = personName(order.input?.provider);
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
@@ -211,7 +214,7 @@ function InputOrderCard({ order }: { order: InputOrder }) {
         <StatusChip kind="inputOrder" status={order.status} />
       </div>
       <p className="text-lg font-bold">{order.input?.name}</p>
-      <p className="text-base">{t("farmer.inputs.quantityLine", { count: f.number(order.quantity, 0), unit: order.unit ?? order.input?.unit ?? "" })}</p>
+      <p className="text-base">{t("farmer.inputs.quantityLine", { qty: units.qty(order.quantity, order.unit ?? order.input?.unit) })}</p>
       <Money amount={order.totalAmount} size="lg" label={t("farmer.inputs.form.total")} />
       {order.transportFee > 0 && <p className="text-sm text-muted-foreground">{t("farmer.inputs.transportLine", { amount: f.money(order.transportFee) })}</p>}
       {seller && <p className="text-base">{t("farmer.inputs.seller", { name: seller })}</p>}

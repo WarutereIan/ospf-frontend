@@ -30,7 +30,7 @@ interface TrackItem {
   transport?: TransportRequest;
 }
 
-const STAGE_ORDER: BuyerStage[] = ["delivered", "collected", "readyToCollect", "onTheWay", "preparing"];
+const STAGE_ORDER: BuyerStage[] = ["delivered", "collected", "readyToCollect", "onTheWay", "releasing", "preparing"];
 
 /**
  * Track: collection and deliveries in one list, with honest states — only paid
@@ -149,7 +149,7 @@ function TrackCard({ item, centre }: { item: TrackItem; centre?: Centre }) {
             )}
             <li className="flex items-start gap-2">
               <IconTruckDelivery aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-              <span>{providerName ? t("buyer.track.driverAccepted", { name: providerName }) : t("buyer.track.noDriverYet")}</span>
+              <span>{providerName ? t(stage === "delivered" ? "buyer.track.deliveredBy" : "buyer.track.driverAccepted", { name: providerName }) : t("buyer.track.noDriverYet")}</span>
             </li>
             <li className="flex items-start gap-2">
               <IconCash aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
@@ -177,7 +177,7 @@ function TrackCard({ item, centre }: { item: TrackItem; centre?: Centre }) {
       </ul>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Link to={orderPath(order.id)} className={cn(buttonVariants({ variant: stage === "preparing" || stage === "onTheWay" ? "outline" : "default" }), "w-full sm:w-auto")}>
+        <Link to={orderPath(order.id)} className={cn(buttonVariants({ variant: stage === "preparing" || stage === "releasing" || stage === "onTheWay" ? "outline" : "default" }), "w-full sm:w-auto")}>
           {t("buyer.track.open")}
         </Link>
         {delivery && driverPhone && (

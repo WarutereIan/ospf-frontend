@@ -5,10 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/landing/build-landing.mjs && tsc -b && vite build",
+    "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:landing": "node scripts/landing/build-landing.mjs",
     "i18n:review": "node scripts/kiswahili-review.mjs"
   },
   "dependencies": {

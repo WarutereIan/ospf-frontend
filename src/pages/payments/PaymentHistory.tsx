@@ -129,12 +129,12 @@ export function PaymentHistory() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Payment History</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">Payment history</h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">
             View all your payment transactions and receipts
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => handleExport("csv")}>
             <IconDownload className="mr-2 h-4 w-4" />
             Export CSV
@@ -151,8 +151,9 @@ export function PaymentHistory() {
         <CardContent className="pt-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
-              <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <IconSearch aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                aria-label="Search payments"
                 placeholder="Search by payment ID, order ID, or farmer name..."
                 className="pl-10"
                 value={searchTerm}
@@ -160,7 +161,7 @@ export function PaymentHistory() {
               />
             </div>
             <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value || "all")}>
-              <SelectTrigger className="w-full md:w-[200px]">
+              <SelectTrigger className="w-full md:w-[200px]" aria-label="Filter by status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -196,7 +197,7 @@ export function PaymentHistory() {
             </div>
           ) : filteredTransactions.length > 0 ? (
             <div className="rounded-md border">
-              <Table>
+              <Table label="Payment transactions">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Payment ID</TableHead>

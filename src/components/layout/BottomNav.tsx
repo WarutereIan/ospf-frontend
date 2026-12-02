@@ -59,11 +59,11 @@ export function BottomNav({ items, moreItems }: { items: NavItem[]; moreItems: N
                   aria-current={isActive ? "page" : undefined}
                   className={cn(cellClass, isActive ? "text-primary" : "text-muted-foreground hover:text-foreground")}
                 >
-                  <span className={cn("relative flex h-8 w-14 items-center justify-center rounded-full", isActive && "bg-brand-orange-tint")}>
+                  <span className={cn("relative flex h-8 w-14 max-w-full items-center justify-center rounded-full", isActive && "bg-brand-orange-tint")}>
                     <Icon aria-hidden="true" className="size-6" stroke={isActive ? 2.25 : 1.75} />
                     <NavBadge badgeKey={item.badgeKey} className="absolute -top-1 right-0" />
                   </span>
-                  <span className="max-w-full">
+                  <span className="max-w-full [overflow-wrap:anywhere]">
                     {t(item.labelKey)}
                     <NavBadge badgeKey={item.badgeKey} labelKey={item.badgeLabelKey} srOnly />
                   </span>
@@ -85,10 +85,10 @@ export function BottomNav({ items, moreItems }: { items: NavItem[]; moreItems: N
               }}
               className={cn(cellClass, moreActive ? "text-primary" : "text-muted-foreground hover:text-foreground")}
             >
-              <span className={cn("flex h-8 w-14 items-center justify-center rounded-full", moreActive && "bg-brand-orange-tint")}>
+              <span className={cn("flex h-8 w-14 max-w-full items-center justify-center rounded-full", moreActive && "bg-brand-orange-tint")}>
                 <IconDots aria-hidden="true" className="size-6" />
               </span>
-              <span>{t("common.nav.more")}</span>
+              <span className="max-w-full [overflow-wrap:anywhere]">{t("common.nav.more")}</span>
             </a>
           </li>
         </ul>

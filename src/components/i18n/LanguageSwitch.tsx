@@ -33,7 +33,8 @@ export function LanguageSwitch({ variant = "full", className }: LanguageSwitchPr
             type="button"
             lang={opt.value}
             aria-pressed={active}
-            aria-label={variant === "compact" || opt.value === "en" ? opt.long : undefined}
+            // The name starts with the visible text ("EN – English"), WCAG 2.5.3 label in name.
+            aria-label={text === opt.long ? undefined : `${opt.short} – ${opt.long}`}
             onClick={() => {
               if (!active) setLanguage(opt.value);
             }}

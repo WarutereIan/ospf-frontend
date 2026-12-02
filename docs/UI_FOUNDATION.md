@@ -23,15 +23,23 @@ f.date(d) /* 1 Dec 2026 */  f.time(d) /* 4:35 pm (en) / 16:35 (sw) */  f.relativ
   type; Kiswahili is `PartialMessages<typeof en>`: a missing key falls back to English and logs once in
   dev. Never hard-code copy (either language) in components.
 - Namespaces: `common` (buttons, nav, states, errors, offline, empty, help, time), `status` (shared
-  with SMS/USSD — use the helpers below), and stubs for you to fill: `farmer`, `buyer`, `ops`, `auth`,
-  `landing`. Group keys by screen (`farmer.home.title`). Add a new namespace in both `index.ts` files.
+  with SMS/USSD — use the helpers below), `auth`, and the role namespaces `farmer`, `buyer`, `ops`. Group keys by screen (`farmer.home.title`). Add a new namespace in both `index.ts` files.
 - After changing Kiswahili, run `npm run i18n:review` (regenerates `docs/KISWAHILI_REVIEW.md`).
 - Outside React (services, toasts): `translate(key, vars)` uses the current language.
-- Language sync (`LanguageSync`, contract §1): after sign-in the server's `preferredLanguage` wins;
-  otherwise the device choice is pushed; otherwise farmers/lead farmers get Kiswahili. A 400 from an
-  older backend is ignored (choice stays local).
+- Default language is **English** for everyone (PRODUCT.md "Languages"): the first visit is English
+  whatever the phone's language or the role. Language sync (`LanguageSync`, contract §1): after sign-in
+  the server's `preferredLanguage` wins; otherwise the device choice is pushed; otherwise English (the
+  server's `effectiveLanguage` is ignored). A 400 from an older backend is ignored (choice stays local).
 - Formatters without hooks: `src/lib/format.ts` (`formatMoney`, `formatKg`, `formatDate`,
   `formatDateTime`, `formatRelativeDay`, `nairobiToday`), always Africa/Nairobi.
+
+## Shared labels — `src/lib/labels.ts`, `src/lib/notification-links.ts`
+
+`useVarietyName()` (variety code → the same translated name on every role's screens; "Other variety" /
+"Aina nyingine") and `useUnitLabels()` (`qty(200, "cutting")` → "200 cuttings" / "vipandikizi 200",
+`name(unit)` for "per cutting", `plural(unit)`); unknown units stay as typed (data). `notificationHref(actionUrl,
+role)` maps old notification links (`/orders/:id`, `/transport/:id`, …) to the role's screen; the same paths are
+redirect routes in `App.tsx`. Server notification titles/messages are shown as sent (the server translates).
 
 ## Status words — `src/lib/status.ts`
 
@@ -78,8 +86,13 @@ barrel — otherwise leaflet/recharts/jsPDF land in your page chunk.
 - Nav badges: give a `NavItem` a `badgeKey` (+ plural `badgeLabelKey`) and publish the count from a screen that
   already loads it with `setNavBadge(key, n)` (`src/lib/nav-badges.ts`); the bottom nav and sidebar show it with no
   extra request (used for the lead farmer's pending approvals).
-- Offline: `public/service-worker.js` caches the shell and hashed `/assets/*` (cache-first) and serves the
-  cached shell / generated `offline.html` for navigations when offline. API calls are never cached.
+- Offline: `public/service-worker.js` caches the shell and hashed `/assets/*` (cache-first, keyed by URL,
+  matched with `ignoreVary` — `crossorigin` module/CSS requests vs `Vary: Origin` must never miss). Each fresh
+  index.html (install and every online navigation) re-caches the JS/CSS it references (and the fonts its CSS
+  references); `main.tsx` also hands the worker the chunks loaded before it took control. Offline navigations get
+  the cached shell only when all its files are cached, else the generated `offline.html` (+ `/offline.js`: shows the
+  chosen language, reloads itself when the network is back). `RouteErrorBoundary` retries on `online`. API calls
+  are never cached.
 
 ## Roles and session
 
@@ -105,4 +118,5 @@ Only `common`, `status` and `auth` ship in the main bundle. The role namespaces 
 `ops`) are registered by the modules that use them: any file that uses `farmer.*` keys starts with
 `import "@/i18n/ns/farmer";` (same for `buyer`, `ops`), so the strings land in that role's chunks.
 Shell code that every role loads (navigation, top bar, More sheet) must use `common.*` keys only.
-`landing` is build-time only (scripts/landing). Types still cover every key.
+Types still cover every key. The public landing page (`public/landing-page.html`) is static English
+HTML outside the i18n system.

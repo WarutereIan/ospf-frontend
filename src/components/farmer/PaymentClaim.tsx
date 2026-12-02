@@ -21,7 +21,7 @@ export function PaymentClaimText({ info }: { info: PaymentClaimInfo }) {
         {info.code ? (
           <p className="mt-1 text-base">
             {t("farmer.common.mpesaCode")}:{" "}
-            <span className="font-bold tracking-wide tabular-nums">{info.code}</span>
+            <span className="font-bold tracking-wide tabular-nums wrap-anywhere">{info.code}</span>
           </p>
         ) : (
           <p className="mt-1 text-base text-muted-foreground">{t("farmer.common.noCode")}</p>

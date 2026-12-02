@@ -16,6 +16,7 @@ import { isNetworkFailure } from "@/components/ui/error-state";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import type { TranslationKey } from "@/i18n";
+import { useVarietyName } from "@/lib/labels";
 import "@/i18n/ns/ops";
 
 // ------------------------------------------------------------------ data
@@ -275,7 +276,7 @@ export function Stepper({
   const t = useT();
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v)));
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-2">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
       <Button
         type="button"
         variant="outline"
@@ -321,16 +322,17 @@ export function InlineError({ children }: { children: ReactNode }) {
   );
 }
 
-/** Variety code (KENYA, SPK004…) → translated name. */
+/** Variety code (KENYA, SPK004…) → translated name (shared with farmer and buyer screens). */
 export function useVarietyLabel() {
   const t = useT();
+  const name = useVarietyName();
   return useCallback(
     (code: string | null | undefined) => {
-      const c = String(code ?? "").trim().toUpperCase();
+      const c = String(code ?? "").trim();
       if (!c) return t("ops.common.varietyUnknown");
-      return t.dynamic(`ops.common.variety.${c}`, undefined, code ?? "");
+      return name(c);
     },
-    [t],
+    [t, name],
   );
 }
 

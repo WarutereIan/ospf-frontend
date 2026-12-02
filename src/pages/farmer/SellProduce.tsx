@@ -371,7 +371,7 @@ export function SellProduce() {
       </div>
 
       <div
-        className="sticky z-30 -mx-4 mt-6 flex gap-2 border-t border-border bg-card px-4 py-3 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0"
+        className="sticky z-30 -mx-4 mt-6 flex flex-wrap gap-2 border-t border-border bg-card px-4 py-3 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0"
         style={{ bottom: "var(--shell-bottom-offset, 0px)" }}
       >
         <Button type="button" variant="outline" className="flex-1 md:flex-none" onClick={back} disabled={busy}>

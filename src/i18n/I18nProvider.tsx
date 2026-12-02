@@ -19,11 +19,9 @@ function storeLanguage(lang: Language) {
   }
 }
 
-/** Before sign-in and without a stored choice: Kiswahili when the phone prefers it, else English. */
+/** English unless the person chose a language on this device (PRODUCT.md "Languages"). */
 function initialLanguage(stored: Language | null): Language {
-  if (stored) return stored;
-  const preferred = typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : [];
-  return preferred.some((l) => l?.toLowerCase().startsWith("sw")) ? "sw" : "en";
+  return stored ?? "en";
 }
 
 /**

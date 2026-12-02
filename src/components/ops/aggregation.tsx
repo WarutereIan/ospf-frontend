@@ -272,17 +272,26 @@ export function needsRelease(o: MarketOrder): boolean {
   return RELEASE_STATUSES.includes(o.status) && !o.stockOutRecorded;
 }
 
-/** Order card: ORD number, buyer, what and how much, status, one action (open the order). */
-export function CenterOrderCard({ order, actionLabel }: { order: MarketOrder; actionLabel?: string }) {
+/**
+ * Order card: what and how much as the heading ("Kabode · 120 kg"), ORD number and buyer under it,
+ * status, one action (open the order). `level` 2 when the list has no section heading above it.
+ */
+export function CenterOrderCard({ order, actionLabel, level = 3 }: { order: MarketOrder; actionLabel?: string; level?: 2 | 3 }) {
   const t = useT();
+  const f = useFormat();
   const variety = useVarietyLabel();
   const grade = useGradeLabel();
+  const Heading = level === 2 ? "h2" : "h3";
   return (
     <OpsCard as="article">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-lg font-bold tabular-nums">{order.orderNumber}</h3>
-          <p className="text-base text-muted-foreground">{personName(order.buyer, t("ops.common.unknownBuyer"))}</p>
+          <Heading className="text-lg font-bold">
+            {variety(order.variety)} · {f.kg(order.quantity)}
+          </Heading>
+          <p className="text-base text-muted-foreground wrap-anywhere">
+            {order.orderNumber} · {personName(order.buyer, t("ops.common.unknownBuyer"))}
+          </p>
         </div>
         <StatusChip kind="order" status={order.status} />
       </div>

@@ -78,7 +78,12 @@ export function AggregationOrderDetails() {
   if (!o) return <PageSkeleton />;
 
   const done = stepsDone(o);
-  const run = async (fn: () => Promise<unknown>, successKey: Parameters<typeof t>[0], failKey: Parameters<typeof t>[0]) => {
+  const callLabel = (p: Parameters<typeof personName>[0]) => {
+    const first = personName(p, "").split(/\s+/)[0];
+    return first ? t("ops.common.callName", { name: first }) : undefined;
+  };
+  const selfPickup = o.fulfillmentType !== "request_transport";
+  const run = async (fn: () => Promise<unknown>, successKey: Parameters<typeof t>[0], failKey: Parameters<typeof t>[0]): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
@@ -87,21 +92,41 @@ export function AggregationOrderDetails() {
       showSuccess(msg);
       announce(msg);
       await order.reload();
+      return true;
     } catch (e) {
       setError(errorText(e, failKey));
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
   let action: { label: string; onClick: () => void; variant?: "default" | "success" } | null = null;
+  /** The single step, kept reachable when the primary action combines two steps. */
+  let secondary: { label: string; onClick: () => void } | null = null;
   let waitingNote: string | null = null;
   if (o.status === "READY_TO_PROCESS") {
     action = { label: t("ops.aggregation.orders.startAction"), onClick: () => run(() => aggApi.startProcessing(o.id), "ops.aggregation.orders.started", "ops.aggregation.orders.actionFailed") };
   } else if (o.status === "PROCESSING") {
-    action = { label: t("ops.aggregation.orders.markReadyAction"), onClick: () => run(() => aggApi.readyForCollection(o.id), "ops.aggregation.orders.markedReady", "ops.aggregation.orders.actionFailed") };
+    const markReady = () => run(() => aggApi.readyForCollection(o.id), "ops.aggregation.orders.markedReady", "ops.aggregation.orders.actionFailed");
+    if (selfPickup) {
+      // One tap for the usual case: mark ready, then confirm the batch and release (the dialog).
+      action = {
+        label: t("ops.aggregation.orders.readyAndReleaseAction"),
+        onClick: async () => {
+          if (await markReady()) setReleaseOpen(true);
+        },
+      };
+      secondary = { label: t("ops.aggregation.orders.markReadyOnlyAction"), onClick: markReady };
+    } else {
+      action = { label: t("ops.aggregation.orders.markReadyDriverAction"), onClick: markReady };
+    }
   } else if (RELEASE_STATUSES.includes(o.status) && !o.stockOutRecorded) {
-    action = { label: t("ops.aggregation.orders.releaseAction"), onClick: () => setReleaseOpen(true), variant: "success" };
+    action = {
+      label: selfPickup ? t("ops.aggregation.orders.releaseAction") : t("ops.aggregation.orders.handOverAction"),
+      onClick: () => setReleaseOpen(true),
+      variant: "success",
+    };
   } else if (o.status === "RELEASED" && o.fulfillmentType !== "request_transport") {
     action = { label: t("ops.aggregation.orders.collectedAction"), onClick: () => run(() => aggApi.markCollected(o.id), "ops.aggregation.orders.collected", "ops.aggregation.orders.actionFailed") };
   } else if (o.status === "RELEASED") {
@@ -119,7 +144,11 @@ export function AggregationOrderDetails() {
 
   return (
     <div className="flex flex-col gap-5 pb-24 md:pb-0">
-      <PageHeader title={o.orderNumber} back={back} description={personName(o.buyer, t("ops.common.unknownBuyer"))} />
+      <PageHeader
+        title={`${variety(o.variety)} · ${f.kg(o.quantity)}`}
+        back={back}
+        description={`${o.orderNumber} · ${personName(o.buyer, t("ops.common.unknownBuyer"))}`}
+      />
       <div>
         <StatusChip kind="order" status={o.status} />
       </div>
@@ -132,12 +161,12 @@ export function AggregationOrderDetails() {
             <li
               key={s}
               className={cn(
-                "flex min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-base",
+                "flex min-h-12 min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-base",
                 isDone ? "border-success bg-success-tint text-success-ink" : isCurrent ? "border-primary font-semibold" : "border-border text-muted-foreground",
               )}
             >
               {isDone ? <IconCheck aria-hidden="true" className="size-5 shrink-0" /> : <IconCircleDashed aria-hidden="true" className="size-5 shrink-0" />}
-              <span>
+              <span className="min-w-0 wrap-anywhere hyphens-auto">
                 {stepLabel[s]}
                 <span className="sr-only">
                   {" "}
@@ -173,14 +202,14 @@ export function AggregationOrderDetails() {
 
       <OpsCard>
         <Facts className="grid-cols-1 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <Fact label={t("ops.common.buyer")}>{personName(o.buyer, t("ops.common.unknownBuyer"))}</Fact>
-            <TelLink phone={o.buyer?.phone} variant="inline" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Fact label={t("ops.common.farmer")}>{personName(o.farmer, t("ops.common.unknownFarmer"))}</Fact>
-            <TelLink phone={o.farmer?.phone} variant="inline" />
-          </div>
+          <Fact label={t("ops.common.buyer")}>
+            <span className="block">{personName(o.buyer, t("ops.common.unknownBuyer"))}</span>
+            <TelLink phone={o.buyer?.phone} variant="inline" label={callLabel(o.buyer)} />
+          </Fact>
+          <Fact label={t("ops.common.farmer")}>
+            <span className="block">{personName(o.farmer, t("ops.common.unknownFarmer"))}</span>
+            <TelLink phone={o.farmer?.phone} variant="inline" label={callLabel(o.farmer)} />
+          </Fact>
         </Facts>
       </OpsCard>
 
@@ -189,9 +218,16 @@ export function AggregationOrderDetails() {
 
       {action && (
         <StickyAction>
-          <Button size="lg" variant={action.variant ?? "default"} className="w-full md:w-auto" disabled={busy} onClick={action.onClick}>
-            {busy ? t("common.states.saving") : action.label}
-          </Button>
+          <div className="flex flex-col gap-2 md:flex-row">
+            <Button size="lg" variant={action.variant ?? "default"} className="w-full md:w-auto" disabled={busy} onClick={action.onClick}>
+              {busy ? t("common.states.saving") : action.label}
+            </Button>
+            {secondary && (
+              <Button size="lg" variant="outline" className="w-full md:w-auto" disabled={busy} onClick={secondary.onClick}>
+                {secondary.label}
+              </Button>
+            )}
+          </div>
         </StickyAction>
       )}
 
@@ -299,12 +335,10 @@ function ReleaseDialog({
             onValueChange={setBatchId}
             options={batches.map((b) => ({
               value: b.batchId,
-              label: t("ops.aggregation.orders.batchOption", {
-                code: b.batchId,
-                kg: f.kg(b.quantity),
-                grade: grade(b.qualityGrade),
-                days: daysSince(b.stockInDate),
-              }),
+              label: (personName(b.farmer, b.farmerName ?? "")
+                ? t("ops.aggregation.orders.batchOptionBy", { date: f.date(b.stockInDate), farmer: personName(b.farmer, b.farmerName ?? "").split(/\s+/)[0], kg: f.kg(b.quantity), grade: grade(b.qualityGrade) })
+                : t("ops.aggregation.orders.batchOptionDate", { date: f.date(b.stockInDate), kg: f.kg(b.quantity), grade: grade(b.qualityGrade) })) +
+                ` (${t("ops.aggregation.orders.batchDays", { count: daysSince(b.stockInDate) })})`,
             }))}
           />
           <FieldDescription>{t("ops.aggregation.orders.batchHint")}</FieldDescription>

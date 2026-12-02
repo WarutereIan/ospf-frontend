@@ -162,14 +162,15 @@ function OrderForm({ listing }: { listing: Listing }) {
       </div>
 
       <div className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-card p-4">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <span className="text-base text-muted-foreground">{t("buyer.orderSheet.total")}</span>
           <Money amount={total} size="lg" />
         </div>
         <div role="alert" aria-live="assertive">
           {formError && <p className="rounded-lg bg-destructive-tint p-3 text-base font-semibold text-destructive-ink">{formError}</p>}
         </div>
-        <Button type="submit" size="lg" disabled={busy} className="w-full">
+        {/* No "Place order — KSh 0": the button waits for a quantity. */}
+        <Button type="submit" size="lg" disabled={busy || total <= 0} className="w-full">
           {busy ? t("buyer.orderSheet.placing") : t("buyer.orderSheet.submit", { amount: f.money(total) })}
         </Button>
       </div>
